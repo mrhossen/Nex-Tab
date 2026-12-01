@@ -1,0 +1,277 @@
+import { expect, seed, test } from './fixtures';
+
+// Keep every test offline: any web address the page opens gets a tiny local reply.
+test.beforeEach(async ({ context }) => {
+  await context.route(/^https?:\/\//, (route) => route.fulfill({ contentType: 'text/html', body: '<title>stub</title>ok' }));
+});
+
+const bm = (name: string, url: string, key?: string) => ({ name, url, ...(key ? { key } : {}) });
+
+test.describe('search bar', () => {
+  test('opens an address in the same tab', async ({ newtab }) => {
+    await newtab.fill('#q', 'example.com/page');
+    await newtab.press('#q', 'Enter');
+    await expect(newtab).toHaveURL('https://example.com/page');
+  });
+
+  test('sends other text to the default search engine', async ({ newtab }) => {
+    await newtab.fill('#q', 'best pizza near me');
+    await newtab.press('#q', 'Enter');
+    await expect(newtab).toHaveURL(/[?&]q=best(\+|%20)pizza(\+|%20)near(\+|%20)me/);
+  });
+
+  test('shows a globe for addresses and clears with Esc', async ({ newtab }) => {
+    await newtab.fill('#q', 'github.com');
+    await expect(newtab.locator('#icon-globe')).toBeVisible();
+    await newtab.press('#q', 'Escape');
+    await expect(newtab.locator('#q')).toHaveValue('');
+    await expect(newtab.locator('#icon-search')).toBeVisible();
+  });
+
+  test('/ moves the cursor to the bar', async ({ newtab }) => {
+    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
+    await newtab.keyboard.press('/');
+    await expect(newtab.locator('#q')).toBeFocused();
+  });
+
+  test('can be turned off', async ({ newtab }) => {
+    await seed(newtab, { settings: { search: false } });
+    await expect(newtab.locator('#bar')).toBeHidden();
+    await newtab.reload();
+    await expect(newtab.locator('#bar')).toBeHidden();
+  });
+});
+
+test.describe('bookmarks', () => {
+  test('add with the + button, keep after a reload, and sync', async ({ newtab }) => {
+    await newtab.click('#addBtn');
+    await newtab.fill('#bmUrl', 'github.com');
+    await newtab.click('#bmSave');
+    const tile = newtab.locator('#tiles .tile');
+    await expect(tile).toHaveCount(1);
+    await expect(tile).toHaveAttribute('href', 'https://github.com');
+    await expect(newtab.locator('.tile-name')).toHaveText('Github');
+    await newtab.waitForTimeout(400);
+    const stored = await newtab.evaluate(() => chrome.storage.sync.get('set0'));
+    expect((stored.set0 as { items: { url: string }[] }).items[0].url).toBe('https://github.com');
+    await newtab.reload();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+  });
+
+  test('rejects an address that is not a web address', async ({ newtab }) => {
+    await newtab.click('#addBtn');
+    await newtab.fill('#bmUrl', 'not an address');
+    await newtab.click('#bmSave');
+    await expect(newtab.locator('#bmError')).toHaveText(/web address/);
+  });
+
+  test('a sticky letter shows when Chrome has no icon', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('Nowhere', 'https://never-visited.example')] } });
+    await expect(newtab.locator('.tile-icon')).not.toHaveClass(/has-fav/);
+    await expect(newtab.locator('.tile-letter')).toHaveText('N');
+  });
+
+  test('number keys open a bookmark', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com'), bm('B', 'https://b.example.com')] } });
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(2);
+    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
+    await newtab.keyboard.press('2');
+    await expect(newtab).toHaveURL('https://b.example.com/');
+  });
+
+  test('Alt and an arrow key reorder', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com'), bm('B', 'https://b.example.com')] } });
+    await newtab.locator('#tiles .tile').first().focus();
+    await newtab.keyboard.press('Alt+ArrowRight');
+    await expect(newtab.locator('.tile-name')).toHaveText(['B', 'A']);
+  });
+
+  test('paste a link to add it', async ({ newtab }) => {
+    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
+    await newtab.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData('text', 'https://news.ycombinator.com');
+      document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+    });
+    await expect(newtab.locator('#editor')).toBeVisible();
+    await expect(newtab.locator('#bmUrl')).toHaveValue('news.ycombinator.com');
+  });
+
+  test('site shortcuts search a site from the bar', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('GitHub', 'https://github.com', 'gh'), bm('Blog', 'https://blog.example.com', 'b')] } });
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(2);
+    await newtab.fill('#q', 'gh react');
+    await expect(newtab.locator('#result')).toContainText('Search GitHub for “react”');
+    await newtab.press('#q', 'Enter');
+    await expect(newtab).toHaveURL('https://github.com/search?q=react');
+  });
+
+  test('a site outside the table is searched through the default engine', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('Blog', 'https://blog.example.com', 'b')] } });
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await newtab.fill('#q', 'b hello');
+    await newtab.press('#q', 'Enter');
+    await expect(newtab).toHaveURL(/q=site(%3A|:)blog\.example\.com/);
+  });
+
+  test('bookmark sets switch with the arrow keys', async ({ newtab }) => {
+    await seed(newtab, {
+      settings: { sets: '2' },
+      set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] },
+      set1: { name: 'Work', items: [bm('W', 'https://w.example.com')] },
+    });
+    await expect(newtab.locator('.set-tab')).toHaveText(['Home', 'Work']);
+    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
+    await newtab.keyboard.press('ArrowRight');
+    await expect(newtab.locator('.tile-name')).toHaveText(['W']);
+  });
+});
+
+test.describe('settings', () => {
+  test('Glass applies at once and is there in the first frame after a reload', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await expect(newtab.locator('#panel')).toHaveClass(/open/);
+    await newtab.click('label[for="set-theme-glass"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#panel')).not.toHaveClass(/open/);
+    // The first-paint script sets the theme before the page's own code runs.
+    await newtab.addInitScript(() => {
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState === 'interactive') (window as unknown as { firstTheme: string }).firstTheme = document.getElementById('stage')!.dataset.theme!;
+      });
+    });
+    await newtab.reload();
+    expect(await newtab.evaluate(() => (window as unknown as { firstTheme: string }).firstTheme)).toBe('glass');
+  });
+
+  test('a change in one tab shows in another', async ({ context, extId, newtab }) => {
+    const other = await context.newPage();
+    await other.goto(`chrome-extension://${extId}/newtab.html`);
+    await newtab.click('#gear');
+    await newtab.click('label[for="set-scheme-dark"]');
+    await expect(other.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
+  });
+
+  test('a look code moves the look to another browser', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('label[for="set-theme-glass"]');
+    await newtab.click('label[for="bg-aurora"]');
+    const code = await newtab.inputValue('#lookCode');
+    expect(code).toMatch(/^NX1-[0-9A-Z]{14}$/);
+    await newtab.click('#reset');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'minimal');
+    await newtab.fill('#lookIn', code);
+    await newtab.click('#lookApply');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'aurora');
+    await newtab.fill('#lookIn', 'NX1-NOTACODE00000');
+    await newtab.click('#lookApply');
+    await expect(newtab.locator('#lookNote')).toContainText('not a NexChrome look code');
+  });
+
+  test('with the bar and bookmarks off the page still links to settings', async ({ newtab }) => {
+    await seed(newtab, { settings: { search: false, bookmarks: false } });
+    await expect(newtab.locator('#empty')).toBeVisible();
+    await newtab.click('#emptyOpen');
+    await expect(newtab.locator('#panel')).toHaveClass(/open/);
+  });
+});
+
+test.describe('widgets', () => {
+  test('a sticky note keeps its text after a reload', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Sticky note' }).click();
+    await newtab.locator('.w-note').fill('hello from a note');
+    await newtab.waitForTimeout(1500);
+    await newtab.reload();
+    await expect(newtab.locator('.w-note')).toHaveValue('hello from a note');
+  });
+
+  test('no more than 3 on the page, and remove offers Undo', async ({ newtab }) => {
+    await newtab.click('#gear');
+    for (const name of ['To-do list', 'Year progress', 'Countdown']) {
+      await newtab.getByRole('button', { name, exact: true }).click();
+      await newtab.click('#gear');
+    }
+    await expect(newtab.locator('.widget')).toHaveCount(3);
+    await expect(newtab.getByRole('button', { name: 'Sticky note' })).toBeDisabled();
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Remove Year progress' }).click();
+    await expect(newtab.locator('.widget')).toHaveCount(2);
+    await newtab.getByRole('button', { name: 'Undo' }).click();
+    await expect(newtab.locator('.widget')).toHaveCount(3);
+  });
+
+  test('arrow keys move a card', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Year progress' }).click();
+    const card = newtab.locator('.widget');
+    const before = await card.boundingBox();
+    await newtab.locator('.w-head').focus();
+    await newtab.keyboard.press('Shift+ArrowRight');
+    await newtab.keyboard.press('Shift+ArrowDown');
+    const after = await card.boundingBox();
+    expect(after!.x).toBeGreaterThan(before!.x);
+    expect(after!.y).toBeGreaterThan(before!.y);
+  });
+});
+
+test.describe('focus', () => {
+  test('the experimental setting reloads once and puts the cursor in the bar', async ({ newtab, extId }) => {
+    await seed(newtab, { settings: { focusBar: true } });
+    await newtab.waitForTimeout(200);
+    await newtab.goto(`chrome-extension://${extId}/newtab.html`);
+    await expect(newtab).toHaveURL(`chrome-extension://${extId}/newtab.html?f=1`);
+    await expect(newtab.locator('#q')).toBeFocused();
+  });
+
+  test('is off by default, so the page never reloads itself', async ({ newtab, extId }) => {
+    await newtab.waitForTimeout(300);
+    await expect(newtab).toHaveURL(`chrome-extension://${extId}/newtab.html`);
+  });
+});
+
+test.describe('photo', () => {
+  test('a photo is shrunk, kept on this device and painted from its color first', async ({ newtab }) => {
+    await seed(newtab, { settings: { theme: 'glass' } });
+    await newtab.click('#gear');
+    await newtab.click('label[for="bg-photo"]');
+    await newtab.setInputFiles('#photoInput', 'public/icons/icon128.png');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+    await expect.poll(() => newtab.evaluate(() => document.getElementById('stage')!.style.getPropertyValue('--photo'))).toMatch(/^url\("blob:/);
+    expect(await newtab.evaluate(() => JSON.parse(localStorage.getItem('nx-photo')!).avg)).toMatch(/^#[0-9a-f]{6}$/);
+    await newtab.reload();
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+    await expect.poll(() => newtab.evaluate(() => document.getElementById('stage')!.style.getPropertyValue('--photo'))).toMatch(/^url\("blob:/);
+  });
+
+  test('another device without the photo falls back to a built-in style', async ({ newtab }) => {
+    await seed(newtab, { settings: { theme: 'glass', bg: 'photo' } });
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
+  });
+});
+
+test('a backup file exports and imports settings, bookmarks and widgets', async ({ newtab }) => {
+  await seed(newtab, {
+    settings: { theme: 'glass', bmShape: 'pill' },
+    set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] },
+    wl: ['y1'],
+    w_y1: { id: 'y1', type: 'year', fx: 1, fy: 1, w: 240, h: 130, d: {} },
+  });
+  await expect(newtab.locator('.widget')).toHaveCount(1);
+  await newtab.click('#gear');
+  const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+  const file = await download.path();
+  await newtab.click('#reset');
+  await newtab.evaluate(() => chrome.storage.sync.clear());
+  await newtab.reload();
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'minimal');
+  await newtab.click('#gear');
+  await newtab.setInputFiles('#backupInput', file);
+  await expect(newtab.locator('#backupNote')).toHaveText('Imported your settings, bookmarks and widgets.');
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+  await expect(newtab.locator('.tile-name')).toHaveText(['A']);
+  await expect(newtab.locator('.widget')).toHaveCount(1);
+});

@@ -1,0 +1,55 @@
+# Build decisions
+
+Decisions made while building, on top of the plan. Each says what was chosen and why.
+
+## Keyboard focus on a new tab (build step 2)
+
+Chrome gives keyboard focus to its own address bar when a new tab opens, and an override page cannot take
+it. Decision, as the plan proposed:
+
+- **Default: accept it.** Our bar is the visual anchor and takes the cursor on click, `/` or Cmd/Ctrl+K.
+- **Opt-in setting, "Focus the search bar on new tab" (experimental).** On load the page asks
+  `chrome.tabs.update` to open `newtab.html?f=1` in the same tab. A navigation started by the browser hands
+  focus to the page, and the page then focuses the bar. The cost: one extra page load (about 20 ms
+  locally), and Chrome's address bar shows the extension's address instead of being empty.
+
+The page tests check the reload and that the bar is focused afterwards. Headless Chrome has no address bar,
+so whether the cursor truly leaves Chrome's own bar has to be confirmed by hand in desktop Chrome on macOS
+and Windows (see `audit.md`). If it does not, the setting should be removed before submission.
+
+## Glass blur budget
+
+The plan caps blurred elements at about 10. The preview blurred every bookmark tile, which is up to 12 on
+its own. Tiles are small and the built-in wallpapers are already soft, so in Glass they use a slightly
+stronger fill with no blur of their own. Blur stays on the bar, the panel, the editor and widgets: 5
+blurred elements with Glass and 3 widgets on the page.
+
+## Readability on every Glass background
+
+`scripts/contrast.py` measures text against all 7 backgrounds in 6 palettes, light and dark (84 looks).
+Bookmark names sit straight on the wallpaper, so in Glass they use full ink with a soft halo. The Horizon
+sun is dimmer in dark appearance; before that, names over it measured 2.7:1. The lowest now is 5.2:1.
+
+## Sync storage
+
+Settings, each bookmark set and each widget are separate `chrome.storage.sync` items. Writes are batched
+(250 ms, or 1.2 s while typing in a widget), so typing a note costs one write per pause and stays far inside
+Chrome's 120 writes per minute. A page ignores the echo of its own writes, and a card someone is typing in
+is not redrawn by a change from another tab.
+
+## Site icons
+
+Icons come from `chrome-extension://<id>/_favicon/?pageUrl=…`. Chrome returns a generic globe for sites it
+has no icon for, so the page compares each icon with the one returned for an address that can't exist
+(`nexchrome-no-such-site.invalid`) and shows the colored letter when they match. The letter is drawn
+underneath, so nothing flashes.
+
+## Bookmarks are links
+
+Tiles are real `<a href>` links, so Cmd/Ctrl-click, middle-click and the context menu work as on any page.
+"Open links in: New tab" adds `target="_blank"`.
+
+## Zen mode
+
+The page starts visible and fades after 3.5 idle seconds. The preview started hidden, which made a fresh
+tab look empty.

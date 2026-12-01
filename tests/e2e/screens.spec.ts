@@ -1,0 +1,47 @@
+// Screenshots for review and for the store listing. Runs only with SHOTS=<folder>.
+import { seed, test } from './fixtures';
+
+const dir = process.env.SHOTS;
+test.skip(!dir, 'set SHOTS to a folder to take screenshots');
+
+const items = [
+  ['GitHub', 'https://github.com', 'gh'], ['Gmail', 'https://mail.google.com'], ['YouTube', 'https://youtube.com', 'yt'],
+  ['Figma', 'https://figma.com'], ['Notion', 'https://notion.so'], ['Wikipedia', 'https://wikipedia.org', 'w'],
+].map(([name, url, key]) => ({ name, url, ...(key ? { key } : {}) }));
+
+const shots: [string, Record<string, unknown>, boolean?][] = [
+  ['minimal-light', { scheme: 'light' }],
+  ['minimal-dark', { scheme: 'dark' }],
+  ['glass-glow', { theme: 'glass', scheme: 'light' }],
+  ['glass-aurora-dark', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2' }],
+  ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, true],
+  ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'horizon', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
+  ['minimal-panel-dark', { scheme: 'dark' }, true],
+];
+
+for (const [name, settings, panel] of shots) {
+  test(name, async ({ newtab }) => {
+    await seed(newtab, { settings, set0: { name: 'Home', items } });
+    await newtab.reload();
+    if (panel) {
+      await newtab.click('#gear');
+      await newtab.waitForTimeout(450);
+    }
+    await newtab.waitForTimeout(250);
+    await newtab.screenshot({ path: `${dir}/${name}.png` });
+  });
+}
+
+test('glass-widgets', async ({ newtab }) => {
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '5' },
+    set0: { name: 'Home', items },
+    wl: ['n1', 't1', 'y1'],
+    w_n1: { id: 'n1', type: 'note', fx: 0, fy: 0, w: 240, h: 200, d: { text: 'Call the bank before 3\n\nPick up the books', color: 0 } },
+    w_t1: { id: 't1', type: 'todo', fx: 1, fy: 0, w: 260, h: 220, d: { items: [{ t: 'Review the plan', done: true }, { t: 'Ship the extension', done: false }] } },
+    w_y1: { id: 'y1', type: 'year', fx: 1, fy: 1, w: 240, h: 130, d: {} },
+  });
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/glass-widgets.png` });
+});
