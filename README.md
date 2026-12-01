@@ -1,0 +1,71 @@
+# NexChrome
+
+A calm new tab page for Chrome: one search bar, the bookmarks you add yourself, and an optional frosted
+glass look. It is built to weigh almost nothing.
+
+- **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 6 color
+  palettes, or your own photo.
+- **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
+- **Bookmarks** you add by hand, with the site's own icon or a colored letter. Up to 3 sets of 12.
+- **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
+  photo, zen mode, a share code for your look, and a backup file.
+- **Widgets** you can drag and resize: sticky notes, to-do, today's focus, countdown, focus timer, habit
+  dots, your own lines, year progress. Off by default, at most 3 at once.
+
+## How light it is
+
+No background worker, no scripts on other sites, no network requests, no third-party code. The page
+loads about 15 KB (compressed) at first paint; the settings panel, editor, photo and widget code load
+only when used. `npm run size` enforces the budget in CI.
+
+| Measure | Budget | Now |
+| --- | --- | --- |
+| First paint, compressed | 25 KB | ~15 KB |
+| All code, compressed | 40 KB | ~33 KB |
+| Background processes, content scripts, network requests | 0 | 0 |
+| Permissions | storage, search, favicon | the same |
+
+## Try it
+
+```sh
+npm ci
+npm run build
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `dist`
+folder. Open a new tab. Chrome asks once whether to keep the new page.
+
+## Develop
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the extension into `dist/` |
+| `npm run dev` | Rebuilds on every change (reload the tab to see it) |
+| `npm run typecheck` / `npm run lint` | TypeScript strict mode and ESLint |
+| `npm test` | Unit tests (Vitest): address-or-search rules, settings, look codes, widget data |
+| `npm run test:e2e` | Page tests (Playwright) against the built extension in Chromium |
+| `npm run size` | The weight budget. Fails when anything is over |
+| `npm run zip` | Packs `dist/` into `release/nexchrome-<version>.zip` for the Web Store |
+
+Every pull request runs all of these in GitHub Actions and attaches the installable zip.
+
+## Layout
+
+```
+src/newtab.html      the page
+src/boot.ts          first-paint script: sets the theme before anything paints
+src/main.ts          search bar, bookmarks, page keys, sync
+src/core/            pure logic: settings schema, address parsing, bookmarks, look code, storage
+src/ui/              loaded on demand: settings panel, bookmark editor, photo
+src/widgets/         loaded on demand: the widget frame and the 8 widgets
+src/styles/          core.css at first paint; panel, editor and widget styles load with their code
+docs/                decisions, audit results and the Web Store submission notes
+store/               store screenshots and promo tile
+```
+
+Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget), with
+a `localStorage` copy so the first frame is right. A custom photo stays on the device in IndexedDB.
+
+## Privacy
+
+NexChrome collects nothing and sends nothing anywhere. See [PRIVACY.md](PRIVACY.md).
