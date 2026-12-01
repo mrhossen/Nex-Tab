@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, periodOf, readSettings } from '../../src/core/settings';
+import { DEFAULTS, greeting, periodOf, readSettings } from '../../src/core/settings';
 import { decodeLook, encodeLook } from '../../src/core/look';
 import { cleanItems, hueOf, nameFor, readSets, siteSearchUrl } from '../../src/core/bookmarks';
 
@@ -76,5 +76,19 @@ describe('bookmarks', () => {
     expect(siteSearchUrl('https://bn.wikipedia.org', 'x')).toBe('https://bn.wikipedia.org/w/index.php?search=x');
     expect(siteSearchUrl('https://google.com', 'x')).toBeNull();
     expect(siteSearchUrl('https://blog.example.com', 'x')).toBeNull();
+  });
+});
+
+describe('welcome message', () => {
+  it.each([[5, 'Good morning'], [11, 'Good morning'], [12, 'Good afternoon'], [16, 'Good afternoon'], [17, 'Good evening'], [23, 'Good evening'], [2, 'Good evening']])(
+    'hour %i says %s',
+    (h, text) => expect(greeting(h, '')).toBe(text),
+  );
+  it('adds the name when there is one', () => {
+    expect(greeting(8, 'Rahat')).toBe('Good morning, Rahat');
+  });
+  it('tidies the saved name', () => {
+    expect(readSettings({ name: '   Rahat    Hossen  ' }).name).toBe('Rahat Hossen');
+    expect(readSettings({ name: 42 }).name).toBe('');
   });
 });

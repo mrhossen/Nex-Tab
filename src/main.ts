@@ -7,7 +7,7 @@ import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
 import { go, openUrl } from './core/nav';
 import { paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
-import { readSettings } from './core/settings';
+import { greeting, readSettings } from './core/settings';
 import { cache, loadAll, onRemoteChange, stable } from './core/store';
 import { loadEditor, loadPanel, loadPhoto, loadWidgets } from './lazy';
 
@@ -189,6 +189,15 @@ input.addEventListener('keydown', (e) => {
   }
 });
 
+/* ---------- Welcome line ----------
+   Worked out when the page opens and when the tab comes back into view. No timer runs. */
+function renderGreeting(): void {
+  const el = $('greet');
+  el.hidden = !app.s.greet;
+  if (app.s.greet) el.textContent = greeting(new Date().getHours(), app.s.name);
+}
+document.addEventListener('visibilitychange', () => !document.hidden && renderGreeting());
+
 /* ---------- Apply settings ---------- */
 let lastSetsJson = '';
 function apply(): void {
@@ -197,6 +206,7 @@ function apply(): void {
   renderBookmarks();
   renderSets();
   $('empty').hidden = s.search || s.bookmarks;
+  renderGreeting();
   if (s.theme === 'glass' && s.bg === 'photo' && app.photo) void loadPhoto().then((m) => m.showPhoto());
   else stage.style.removeProperty('--photo');
   zen.wake();

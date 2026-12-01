@@ -10,7 +10,7 @@ const items = [
 ].map(([name, url, key]) => ({ name, url, ...(key ? { key } : {}) }));
 
 const shots: [string, Record<string, unknown>, boolean?][] = [
-  ['minimal-light', { scheme: 'light' }],
+  ['minimal-light', { scheme: 'light', name: 'Rahat' }],
   ['minimal-dark', { scheme: 'dark' }],
   ['glass-glow', { theme: 'glass', scheme: 'light' }],
   ['glass-aurora-dark', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2' }],

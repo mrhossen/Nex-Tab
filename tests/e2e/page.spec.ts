@@ -275,3 +275,16 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
   await expect(newtab.locator('.tile-name')).toHaveText(['A']);
   await expect(newtab.locator('.widget')).toHaveCount(1);
 });
+
+test('the welcome message greets by name and can be turned off', async ({ newtab }) => {
+  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening)$/);
+  await newtab.click('#gear');
+  await newtab.fill('#greetName', 'Rahat');
+  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening), Rahat$/);
+  await newtab.waitForTimeout(400);
+  await newtab.reload();
+  await expect(newtab.locator('#greet')).toHaveText(/, Rahat$/);
+  await newtab.click('#gear');
+  await newtab.click('label[for="greetOn"]');
+  await expect(newtab.locator('#greet')).toBeHidden();
+});

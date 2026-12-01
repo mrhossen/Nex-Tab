@@ -56,6 +56,10 @@ export interface Settings {
   numKeys: boolean;
   zen: boolean;
   focusBar: boolean;
+  /** A welcome line above the search bar, such as Good morning, Rahat. */
+  greet: boolean;
+  /** The name in the welcome line. Empty leaves it out. */
+  name: string;
   /** The bookmark set on screen, 0 to 2. */
   set: number;
 }
@@ -65,11 +69,11 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmFill: 'plain', bmIcon: 'site', sets: '1',
   bg: 'glow', wall: '1', dim: 15,
-  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false,
+  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -94,7 +98,14 @@ export function readSettings(saved: unknown): Settings {
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
+  if (typeof src.name === 'string') out.name = src.name.replace(/\s+/g, ' ').trim().slice(0, 24);
   if (src.set === 1 || src.set === 2) out.set = src.set;
   if (out.set >= Number(out.sets)) out.set = 0;
   return out;
+}
+
+/** The welcome line for an hour of the day: morning 5 to 12, afternoon 12 to 17, evening after that. */
+export function greeting(hour: number, name: string): string {
+  const part = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
+  return name ? `${part}, ${name}` : part;
 }

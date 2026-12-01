@@ -65,6 +65,7 @@ function sync(): void {
     else if (document.activeElement !== el) el.value = String(v);
   });
   $('dimOut').textContent = s.dim + '%';
+  $('greetName').hidden = !s.greet;
   panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
     el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && s.bg === 'photo') || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
   });
@@ -102,6 +103,7 @@ panel.addEventListener('input', (e) => {
   if (!key) return;
   if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
   else if (el.type === 'range') setSettings({ [key]: Number(el.value) } as Partial<Settings>);
+  else if ('text' in el.dataset) setSettings({ [key]: el.value } as Partial<Settings>);
   else if (el.checked) {
     if (key === 'bg' && el.value === 'photo' && !app.photo) {
       $('photoInput').click();
