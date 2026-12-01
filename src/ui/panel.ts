@@ -1,0 +1,269 @@
+// The settings panel. It loads the first time the gear is pressed. Every change applies at once,
+// saves to chrome.storage.sync, and shows in every open new tab.
+import '../styles/panel.css';
+import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage } from '../app';
+import { readSets } from '../core/bookmarks';
+import { decodeLook, encodeLook } from '../core/look';
+import { BGS, CHOICES, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
+import { loadAll } from '../core/store';
+import { loadPhoto, loadWidgets } from '../lazy';
+import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
+import { PANEL_HTML } from './markup';
+
+stage.insertAdjacentHTML('beforeend', PANEL_HTML);
+const panel = $('panel');
+const gear = $('gear');
+panel.inert = true;
+
+/* ---------- Build the repeated controls ---------- */
+const radio = (name: string, id: string, value: string, key?: string) => {
+  const r = node('input', { type: 'radio', name, id, value });
+  if (key) r.dataset.key = key;
+  return r;
+};
+panel.querySelectorAll<HTMLElement>('[data-seg]').forEach((el) => {
+  const key = el.dataset.seg as keyof typeof CHOICES;
+  for (const [value, label] of CHOICES[key]) {
+    const id = `set-${key}-${value}`;
+    el.append(radio(`set-${key}`, id, value, key), node('label', { htmlFor: id, textContent: label }));
+  }
+});
+WALLS.forEach((name, i) => {
+  const id = `wall-${i + 1}`;
+  const lab = node('label', { htmlFor: id, className: 'swatch', title: name }, [node('span', { className: 'vh', textContent: name })]);
+  lab.dataset.wall = String(i + 1);
+  $('swatches').append(radio('set-wall', id, String(i + 1), 'wall'), lab);
+});
+const PLUS = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg>';
+BGS.forEach(([value, name]) => {
+  const id = `bg-${value}`;
+  const prev = node('span', { className: 'bgprev bgart' });
+  prev.dataset.bg = value;
+  if (value === 'photo') prev.innerHTML = PLUS;
+  $('bgStyles').append(radio('set-bg', id, value, 'bg'), node('label', { htmlFor: id, className: 'bg-opt' }, [prev, name]));
+});
+
+/* Time of day: the buttons only preview each part of the day. Nothing is saved. */
+let todTry: 'now' | Period = 'now';
+([['now', 'Now'], ...Object.entries(PERIODS).map(([k, v]) => [k, v[0]])] as [typeof todTry, string][]).forEach(([value, label]) => {
+  const id = `tod-try-${value}`;
+  const r = radio('todTry', id, value);
+  r.addEventListener('change', () => {
+    todTry = value;
+    sync();
+  });
+  $('todTry').append(r, node('label', { htmlFor: id, textContent: label }));
+});
+
+/* ---------- Keep the controls in step with the settings ---------- */
+function sync(): void {
+  const s = app.s;
+  panel.querySelectorAll<HTMLInputElement>('input[data-key]').forEach((el) => {
+    const v = s[el.dataset.key as keyof Settings];
+    if (el.type === 'radio') el.checked = el.value === String(v);
+    else if (el.type === 'checkbox') el.checked = v === true;
+    else if (document.activeElement !== el) el.value = String(v);
+  });
+  $('dimOut').textContent = s.dim + '%';
+  panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
+    el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && s.bg === 'photo') || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
+  });
+  panel.querySelectorAll<HTMLElement>('[data-bm-only]').forEach((el) => (el.hidden = !s.bookmarks));
+  $('swatches').inert = s.tod;
+  $('todTry').hidden = !s.tod;
+  if (!s.tod) todTry = 'now';
+  panel.querySelectorAll<HTMLInputElement>('input[name="todTry"]').forEach((el) => (el.checked = el.value === todTry));
+  const period = todTry === 'now' ? periodOf(new Date().getHours()) : todTry;
+  if (s.tod) stage.dataset.wall = PERIODS[period][1];
+  $('todNote').textContent = s.tod
+    ? `Showing ${PERIODS[period][0].toLowerCase()}: ${WALLS[Number(PERIODS[period][1]) - 1]} colors. The buttons above only preview each part of the day.`
+    : 'Colors change on their own through morning, day, evening and night.';
+  const hasPhoto = !!app.photo;
+  if (hasPhoto) stage.dataset.hasPhoto = '';
+  else delete stage.dataset.hasPhoto;
+  $('photoBtn').textContent = hasPhoto ? 'Change photo' : 'Choose photo';
+  if (!photoMsg) $('photoNote').textContent = hasPhoto ? 'Your photo, shrunk to fit the screen.' : 'No photo yet.';
+  if (hasPhoto && s.theme === 'glass') void loadPhoto().then((m) => m.showPhoto());
+  const n = Number(s.sets);
+  $('setNames').hidden = n < 2;
+  app.sets.forEach((set, i) => {
+    const el = $<HTMLInputElement>('setName' + i);
+    el.hidden = i >= n;
+    if (document.activeElement !== el) el.value = set.name;
+  });
+  $<HTMLInputElement>('lookCode').value = encodeLook(s);
+  renderWidgetAdds();
+}
+app.listeners.add(sync);
+
+panel.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement;
+  const key = el.dataset?.key;
+  if (!key) return;
+  if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
+  else if (el.type === 'range') setSettings({ [key]: Number(el.value) } as Partial<Settings>);
+  else if (el.checked) {
+    if (key === 'bg' && el.value === 'photo' && !app.photo) {
+      $('photoInput').click();
+      sync();
+      return;
+    }
+    setSettings({ [key]: el.value } as Partial<Settings>);
+  }
+});
+$('reset').addEventListener('click', () => {
+  todTry = 'now';
+  resetSettings();
+});
+
+[0, 1, 2].forEach((i) =>
+  $('setName' + i).addEventListener('input', (e) => {
+    app.sets[i].name = (e.target as HTMLInputElement).value.trim().slice(0, 12) || readSets([])[i].name;
+    saveSet(i);
+    app.apply();
+  }),
+);
+
+/* ---------- Photo ---------- */
+let photoMsg = '';
+$('photoBtn').addEventListener('click', () => $('photoInput').click());
+$('photoInput').addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  photoMsg = 'Adding your photo…';
+  $('photoNote').textContent = photoMsg;
+  try {
+    await (await loadPhoto()).choosePhoto(file);
+    photoMsg = '';
+  } catch {
+    photoMsg = 'That file could not be read as an image.';
+  }
+  sync();
+  if (photoMsg) $('photoNote').textContent = photoMsg;
+});
+
+/* ---------- Widgets ---------- */
+const PLUS_SMALL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
+function renderWidgetAdds(): void {
+  const full = widgetCounts.total >= MAX_WIDGETS;
+  $('wAdds').replaceChildren(
+    ...(Object.entries(WTYPES) as [WType, (typeof WTYPES)[WType]][]).map(([type, T]) => {
+      const have = widgetCounts[type] ?? 0;
+      const b = node('button', { type: 'button', className: 'w-add', innerHTML: PLUS_SMALL });
+      b.append(node('span', { textContent: T.name }));
+      b.disabled = full || have >= T.max;
+      b.title = full ? 'Remove a widget to add another.' : have >= T.max ? `${T.max === 1 ? 'Only one' : `Up to ${T.max}`} on the page.` : `Add ${T.name}`;
+      b.addEventListener('click', () => {
+        togglePanel(false);
+        void loadWidgets().then((m) => m.addWidget(type));
+      });
+      return b;
+    }),
+  );
+  $('wNote').textContent = full
+    ? `${MAX_WIDGETS} widgets is the limit. Remove one from its top bar to add another.`
+    : `Up to ${MAX_WIDGETS} on the page at once. Drag a widget by its top bar to move it, and by its corner to resize it.`;
+  $('wTidy').hidden = widgetCounts.total === 0;
+}
+$('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));
+addEventListener('nexchrome:widgets', renderWidgetAdds);
+
+/* ---------- Share this look ---------- */
+$('lookCopy').addEventListener('click', async () => {
+  const field = $<HTMLInputElement>('lookCode'), note = $('lookNote');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    note.textContent = 'Copied. Anyone can paste it into their settings to get this look.';
+  } catch {
+    field.focus();
+    field.select();
+    note.textContent = 'The code is selected. Copy it with Ctrl+C or Cmd+C.';
+  }
+});
+function applyLook(): void {
+  const look = decodeLook($<HTMLInputElement>('lookIn').value), note = $('lookNote');
+  if (!look) {
+    note.textContent = 'That is not a NexChrome look code. Check it and try again.';
+    return;
+  }
+  if (look.bg === 'photo' && !app.photo) look.bg = 'glow';
+  todTry = 'now';
+  $<HTMLInputElement>('lookIn').value = '';
+  setSettings(look);
+  note.textContent = 'Look applied. Your bookmarks did not change.';
+}
+$('lookApply').addEventListener('click', applyLook);
+$('lookIn').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    applyLook();
+  }
+});
+
+/* ---------- Backup: one JSON file with settings, bookmark sets and widgets. No photo. ---------- */
+$('backupExport').addEventListener('click', async () => {
+  const all = (await loadAll()) ?? {};
+  const ids = Array.isArray(all.wl) ? all.wl : [];
+  const widgets = ids.map((id) => all['w_' + id]).filter(Boolean);
+  const data = JSON.stringify({ app: 'NexChrome', v: 1, settings: app.s, sets: app.sets, widgets }, null, 2);
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  const filename = 'nexchrome-backup.json';
+  const a = node('a', { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('backupNote').textContent = `Saved ${filename}.`;
+});
+$('backupImport').addEventListener('click', () => $('backupInput').click());
+$('backupInput').addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0], note = $('backupNote');
+  input.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 512 * 1024) throw new Error('too big');
+    const data = JSON.parse(await file.text());
+    if (!data || data.app !== 'NexChrome' || !Array.isArray(data.sets)) throw new Error('not a backup');
+    app.s = readSettings(data.settings);
+    if (app.s.bg === 'photo' && !app.photo) app.s.bg = 'glow';
+    app.sets = readSets(data.sets);
+    saveSettings();
+    [0, 1, 2].forEach(saveSet);
+    if (Array.isArray(data.widgets)) await (await loadWidgets()).replaceAll(data.widgets);
+    todTry = 'now';
+    app.apply();
+    note.textContent = 'Imported your settings, bookmarks and widgets.';
+  } catch {
+    note.textContent = 'That file is not a NexChrome backup.';
+  }
+});
+
+/* ---------- Open and close ---------- */
+export function togglePanel(open = !panel.classList.contains('open')): void {
+  panel.classList.toggle('open', open);
+  panel.inert = !open;
+  gear.setAttribute('aria-expanded', String(open));
+  gear.setAttribute('aria-label', open ? 'Close settings' : 'Open settings');
+  if (open) {
+    sync();
+    $('closePanel').focus({ preventScroll: true });
+  } else {
+    if (todTry !== 'now') {
+      todTry = 'now';
+      app.apply();
+    }
+    if (panel.contains(document.activeElement)) gear.focus();
+  }
+}
+$('closePanel').addEventListener('click', () => togglePanel(false));
+stage.addEventListener('pointerdown', (e) => {
+  const t = e.target as Element;
+  if (document.querySelector('dialog[open]') || !panel.classList.contains('open')) return;
+  if (!panel.contains(t) && !gear.contains(t) && !t.closest('#emptyOpen')) togglePanel(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && panel.classList.contains('open') && !document.querySelector('dialog[open]')) togglePanel(false);
+});

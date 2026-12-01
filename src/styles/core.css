@@ -1,0 +1,309 @@
+/* NexChrome core styles: tokens, both themes, wallpapers, search bar and bookmarks. Loaded at first paint. */
+/* Layout: one full-bleed stage. A search bar sits a little above centre; everything else is optional.
+   Two themes share the same markup: Minimal (opaque surfaces) and Glass (blurred surfaces over a wallpaper). */
+:root, .stage[data-scheme="light"] {
+  --bg: #f3f4f7; --surface: #ffffff; --fg: #14161b; --muted: #636b7a;
+  --hairline: rgb(20 26 44 / .11); --accent: #3157e0; --accent-soft: rgb(49 87 224 / .18);
+  --shadow-rgb: 22 28 45; --track: rgb(20 26 44 / .07); --thumb: #ffffff;
+  --wall-l: .9; --wall-c: .085; --wall-base-l: .955; --wall-base-c: .028; --orb-dl: -.1;
+  --glass-rgb: 255 255 255; --glass-a-subtle: .66; --glass-a-regular: .42; --glass-a-strong: .22;
+  --glass-edge: rgb(255 255 255 / .72); --glass-hi: rgb(255 255 255 / .9);
+  --glass-ink: #14161b; --glass-muted: rgb(20 22 27 / .68);
+  --glass-track: rgb(20 26 44 / .09); --glass-thumb: rgb(255 255 255 / .82); --glass-ring: rgb(255 255 255 / .62);
+  --sun-l: .97; --sun-glow: .5; --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1014; --surface: #191c22; --fg: #eef0f4; --muted: #99a1b0;
+    --hairline: rgb(255 255 255 / .11); --accent: #8aa4ff; --accent-soft: rgb(138 164 255 / .24);
+    --shadow-rgb: 0 0 0; --track: rgb(255 255 255 / .08); --thumb: #2b2f39;
+    --wall-l: .42; --wall-c: .13; --wall-base-l: .19; --wall-base-c: .05; --orb-dl: .06;
+    --glass-rgb: 18 20 28; --glass-a-subtle: .6; --glass-a-regular: .4; --glass-a-strong: .22;
+    --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
+    --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
+    --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
+    --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"], .stage[data-scheme="dark"] {
+  --bg: #0e1014; --surface: #191c22; --fg: #eef0f4; --muted: #99a1b0;
+  --hairline: rgb(255 255 255 / .11); --accent: #8aa4ff; --accent-soft: rgb(138 164 255 / .24);
+  --shadow-rgb: 0 0 0; --track: rgb(255 255 255 / .08); --thumb: #2b2f39;
+  --wall-l: .42; --wall-c: .13; --wall-base-l: .19; --wall-base-c: .05; --orb-dl: .06;
+  --glass-rgb: 18 20 28; --glass-a-subtle: .6; --glass-a-regular: .4; --glass-a-strong: .22;
+  --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
+  --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
+  --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
+  --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); }
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Stage and theme mapping ---------- */
+.stage {
+  --ink: var(--fg); --ink-muted: var(--muted);
+  --surface-fill: var(--surface); --surface-edge: var(--hairline); --surface-hi: transparent;
+  --surface-shadow: 0 1px 2px rgb(var(--shadow-rgb) / .05), 0 10px 30px rgb(var(--shadow-rgb) / .07);
+  --ring: var(--accent-soft); --focus-edge: var(--accent); --seg-track: var(--track); --seg-thumb: var(--thumb);
+  --dim: .15;
+  position: relative; height: 100%; min-height: 420px; overflow: hidden; overflow: clip;
+  background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.4;
+}
+.stage[data-theme="glass"] {
+  --ink: var(--glass-ink); --ink-muted: var(--glass-muted);
+  --glass-a: var(--glass-a-regular); --surface-blur: 28px;
+  --surface-fill: rgb(var(--glass-rgb) / var(--glass-a)); --surface-edge: var(--glass-edge); --surface-hi: var(--glass-hi);
+  --surface-shadow: 0 12px 40px rgb(var(--shadow-rgb) / .16);
+  --ring: var(--glass-ring); --focus-edge: var(--glass-edge); --seg-track: var(--glass-track); --seg-thumb: var(--glass-thumb);
+}
+.stage[data-theme="glass"][data-strength="subtle"] { --glass-a: var(--glass-a-subtle); --surface-blur: 16px; }
+.stage[data-theme="glass"][data-strength="strong"] { --glass-a: var(--glass-a-strong); --surface-blur: 40px; }
+/* Colors from your photo: the accent and a light glass tint take the photo's main hue (--ph). */
+.stage[data-photo-tint] {
+  --accent: oklch(var(--acc-l) var(--acc-c) var(--ph)); --accent-soft: oklch(var(--acc-l) var(--acc-c) var(--ph) / .24);
+  --surface-fill: color-mix(in oklab, rgb(var(--glass-rgb) / var(--glass-a)) 86%, oklch(var(--acc-l) var(--acc-c) var(--ph) / var(--glass-a)));
+}
+
+.surface {
+  background: var(--surface-fill); border: 1px solid var(--surface-edge);
+  box-shadow: var(--surface-shadow), inset 0 1px 0 var(--surface-hi);
+  transition: background-color .3s, border-color .3s, box-shadow .3s;
+}
+.stage[data-theme="glass"] .surface {
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(170%);
+  backdrop-filter: blur(var(--surface-blur)) saturate(170%);
+}
+
+/* ---------- Wallpaper (Glass only) ---------- */
+.stage[data-wall="1"], .swatch[data-wall="1"] { --h1: 305; --h2: 255; --h3: 200; --h4: 345; --cm: 1; }
+.stage[data-wall="2"], .swatch[data-wall="2"] { --h1: 205; --h2: 175; --h3: 235; --h4: 150; --cm: 1; }
+.stage[data-wall="3"], .swatch[data-wall="3"] { --h1: 45; --h2: 20; --h3: 75; --h4: 350; --cm: 1; }
+.stage[data-wall="4"], .swatch[data-wall="4"] { --h1: 325; --h2: 285; --h3: 355; --h4: 265; --cm: 1; }
+.stage[data-wall="5"], .swatch[data-wall="5"] { --h1: 145; --h2: 115; --h3: 185; --h4: 95; --cm: 1; }
+.stage[data-wall="6"], .swatch[data-wall="6"] { --h1: 250; --h2: 262; --h3: 240; --h4: 275; --cm: .32; }
+.wall, .scrim { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+.stage[data-theme="glass"] .wall, .stage[data-theme="glass"] .scrim { opacity: 1; visibility: visible; transition: opacity .4s, visibility 0s; }
+/* Background art. Each style is pure CSS drawn from the palette's four hues, so any style works with any palette.
+   Lengths are in em: the wall sets 1em = 1vmin, and the small previews in settings scale the same art down. */
+.bgart {
+  --c1: oklch(var(--wall-l) calc(var(--wall-c) * var(--cm)) var(--h1));
+  --c2: oklch(var(--wall-l) calc(var(--wall-c) * var(--cm)) var(--h2));
+  --c3: oklch(var(--wall-l) calc(var(--wall-c) * var(--cm)) var(--h3));
+  --c4: oklch(var(--wall-l) calc(var(--wall-c) * var(--cm)) var(--h4));
+  --v1: oklch(calc(var(--wall-l) + var(--orb-dl)) calc((var(--wall-c) + .06) * var(--cm)) var(--h1));
+  --v2: oklch(calc(var(--wall-l) + var(--orb-dl)) calc((var(--wall-c) + .06) * var(--cm)) var(--h2));
+  --v3: oklch(calc(var(--wall-l) + var(--orb-dl)) calc((var(--wall-c) + .06) * var(--cm)) var(--h3));
+  --d3: oklch(calc(var(--wall-l) - .14) calc((var(--wall-c) + .02) * var(--cm)) var(--h3));
+  --d4: oklch(calc(var(--wall-l) - .22) calc((var(--wall-c) + .02) * var(--cm)) var(--h4));
+  --base: oklch(var(--wall-base-l) calc(var(--wall-base-c) * var(--cm)) var(--h2));
+  overflow: hidden; background: var(--base);
+}
+.wall { font-size: 1vmin; }
+.bgart::after { content: ""; position: absolute; inset: 0; }
+
+/* Glow: soft corner light and three floating orbs. */
+.bgart[data-bg="glow"] {
+  background:
+    radial-gradient(60% 55% at 14% 18%, var(--c1), transparent 72%), radial-gradient(55% 50% at 88% 12%, var(--c2), transparent 72%),
+    radial-gradient(60% 60% at 80% 90%, var(--c3), transparent 72%), radial-gradient(55% 55% at 8% 88%, var(--c4), transparent 72%), var(--base);
+}
+.bgart[data-bg="glow"]::after {
+  opacity: .85;
+  background:
+    radial-gradient(circle at 30% 44%, var(--v2) 0 12em, transparent 16em),
+    radial-gradient(circle at 70% 50%, var(--v1) 0 9em, transparent 13em),
+    radial-gradient(circle at 62% 70%, var(--v3) 0 4em, transparent 7em);
+}
+/* Swirl: a blurred colour wheel with a calm centre. */
+.bgart[data-bg="swirl"]::after {
+  inset: -25%; filter: blur(6em); opacity: .95;
+  background: radial-gradient(closest-side at 50% 52%, var(--base), transparent), conic-gradient(from 200deg at 50% 52%, var(--v1), var(--v2), var(--v3), var(--c4), var(--v1));
+}
+/* Aurora: slanted curtains of light that fade toward the bottom. */
+.bgart[data-bg="aurora"] { background: linear-gradient(to bottom, var(--d4), var(--base) 75%); }
+.bgart[data-bg="aurora"]::after {
+  inset: -30% -25% -10%; filter: blur(3.5em); opacity: .85; transform: skewY(-12deg);
+  background: linear-gradient(100deg, transparent 14%, var(--v1) 22%, transparent 32%, var(--v2) 42%, transparent 50%, var(--v3) 60%, transparent 68%, var(--v1) 78%, transparent 88%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 78%); mask-image: linear-gradient(to bottom, #000 30%, transparent 78%);
+}
+/* Bokeh: out-of-focus lights of different sizes. */
+.bgart[data-bg="bokeh"] { background: radial-gradient(90% 80% at 50% 45%, var(--c2), transparent 75%), var(--base); }
+.bgart[data-bg="bokeh"]::after {
+  opacity: .75;
+  background:
+    radial-gradient(circle at 18% 22%, var(--v1) 0 6em, transparent 7.5em), radial-gradient(circle at 80% 18%, var(--v3) 0 9em, transparent 10.5em),
+    radial-gradient(circle at 64% 74%, var(--v2) 0 7em, transparent 8.5em), radial-gradient(circle at 26% 78%, var(--v3) 0 10em, transparent 11.5em),
+    radial-gradient(circle at 90% 62%, var(--v1) 0 4em, transparent 5.2em), radial-gradient(circle at 46% 12%, var(--v2) 0 3em, transparent 4em),
+    radial-gradient(circle at 8% 52%, var(--v2) 0 5em, transparent 6.2em), radial-gradient(circle at 72% 42%, var(--v1) 0 3.5em, transparent 4.6em),
+    radial-gradient(circle at 38% 50%, var(--v3) 0 2.5em, transparent 3.5em);
+}
+/* Horizon: sky, a low sun and a sharp horizon line. */
+.bgart[data-bg="horizon"] { background: linear-gradient(to bottom, var(--c2) 0%, var(--c1) 40%, var(--c4) 63%, var(--d3) 63.2%, var(--d4) 100%); }
+.bgart[data-bg="horizon"]::after {
+  background:
+    radial-gradient(circle at 50% 63%, oklch(var(--sun-l) .06 85) 0 11em, oklch(calc(var(--sun-l) - .05) .1 70 / var(--sun-glow)) 11.4em, transparent 26em);
+  -webkit-mask-image: linear-gradient(to bottom, #000 63%, transparent 63%); mask-image: linear-gradient(to bottom, #000 63%, transparent 63%);
+}
+/* Dunes: overlapping hills with crisp edges. */
+.bgart[data-bg="dunes"] { background: linear-gradient(to bottom, var(--c2), var(--base) 60%); }
+.bgart[data-bg="dunes"]::after {
+  background:
+    radial-gradient(70% 38% at 85% 100%, var(--d4) 0 99%, transparent 100%),
+    radial-gradient(80% 42% at 18% 100%, var(--d3) 0 99%, transparent 100%),
+    radial-gradient(90% 50% at 60% 100%, var(--v1) 0 99%, transparent 100%),
+    radial-gradient(70% 55% at 5% 100%, var(--c4) 0 99%, transparent 100%);
+}
+/* Dots: a fine dot grid over soft colour. */
+.bgart[data-bg="dots"] {
+  background:
+    radial-gradient(circle, var(--d3) 0 .22em, transparent .3em) 0 0 / 3em 3em,
+    radial-gradient(60% 60% at 20% 25%, var(--c1), transparent 70%), radial-gradient(60% 60% at 85% 80%, var(--c3), transparent 70%), var(--base);
+}
+/* Photo: the person's own image, shrunk to screen size when it was added. */
+.bgart[data-bg="photo"] { background: var(--photo, linear-gradient(transparent, transparent)) center / cover no-repeat, var(--photo-avg, var(--base)); }
+.stage[data-theme="glass"] .scrim { opacity: var(--dim); background: rgb(var(--scrim-rgb)); }
+
+/* ---------- Centre: bar, result line, shortcuts ---------- */
+.center {
+  position: relative; z-index: 1; height: 100%;
+  display: grid; grid-template-rows: 1fr auto 1.7fr;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.stack { grid-row: 2; width: 100%; max-width: 640px; min-width: 0; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+
+.bar { width: 100%; height: 56px; border-radius: 28px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px; }
+.bar:focus-within { border-color: var(--focus-edge); box-shadow: var(--surface-shadow), inset 0 1px 0 var(--surface-hi), 0 0 0 4px var(--ring); }
+.bar-icon { display: grid; place-items: center; width: 20px; height: 20px; color: var(--ink-muted); flex: none; }
+.bar-icon svg { grid-area: 1 / 1; }
+.bar input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 17px; color: var(--ink); }
+.bar input::placeholder { color: var(--ink-muted); opacity: 1; }
+.key { flex: none; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 7px; border: 1px solid var(--surface-edge); font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+.stage[data-theme="minimal"] .key { background: var(--track); border-color: transparent; }
+
+.result { min-height: 21px; margin: 0; font-size: 14px; text-align: center; color: var(--ink-muted); text-wrap: balance; overflow-wrap: anywhere; }
+.result strong { color: var(--ink); font-weight: 600; }
+
+/* Bookmarks: the person's own list, below the bar. */
+/* Style is set by four attributes on the list: data-shape, data-size, data-fill, data-labels. */
+.tiles {
+  --icon: 52px; --letter: 19px; --radius: calc(var(--icon) * .3);
+  list-style: none; margin: 6px 0 0; padding: 0; width: 100%;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 8px;
+}
+.tiles[data-size="s"] { --icon: 42px; --letter: 16px; }
+.tiles[data-size="l"] { --icon: 66px; --letter: 24px; }
+.tiles[data-shape="circle"] { --radius: 50%; }
+.tiles[data-shape="square"] { --radius: calc(var(--icon) * .14); }
+.tile-wrap { position: relative; min-width: 0; }
+.tile { width: 100%; min-width: 0; border: 0; background: none; color: inherit; text-decoration: none; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; border-radius: 14px; transition: transform .18s; }
+.tile-icon {
+  --mono: oklch(var(--mono-l) var(--mono-c) var(--hue));
+  position: relative; width: var(--icon); height: var(--icon); border-radius: var(--radius);
+  display: grid; place-items: center; font-size: var(--letter); font-weight: 650; letter-spacing: -.01em;
+  color: var(--mono); transition: transform .18s, box-shadow .18s;
+}
+.tile:hover .tile-icon { transform: translateY(-2px); }
+.tile-name { max-width: 100%; font-size: 12px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tiles[data-size="l"] .tile-name { font-size: 13px; }
+.tiles[data-labels="off"] .tile-name { display: none; }
+
+/* Colour styles. Plain keeps the theme's surface (glass in Glass). */
+.tiles[data-fill="tint"] .tile-icon { background: oklch(var(--tint-l) var(--tint-c) var(--hue) / var(--tint-a)); border-color: oklch(var(--mono-l) var(--mono-c) var(--hue) / .22); }
+.tiles[data-fill="solid"] .tile-icon { background: linear-gradient(160deg, oklch(.7 .15 var(--hue)), oklch(.56 .17 var(--hue))); border-color: transparent; color: #fff; box-shadow: 0 6px 16px oklch(.5 .15 var(--hue) / .3), inset 0 1px 0 rgb(255 255 255 / .3); }
+.tiles[data-fill="outline"] .tile-icon { background: none; border: 1.5px solid var(--mono); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Pill: a row of chips, a small badge and the name side by side. */
+.tiles[data-shape="pill"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; --icon: 30px; --letter: 14px; --radius: 50%; }
+.tiles[data-shape="pill"][data-size="s"] { --icon: 24px; --letter: 12px; }
+.tiles[data-shape="pill"][data-size="l"] { --icon: 36px; --letter: 16px; }
+.tiles[data-shape="pill"] .tile {
+  flex-direction: row; gap: 9px; padding: 5px 16px 5px 5px; border-radius: 999px;
+  background: var(--surface-fill); border: 1px solid var(--surface-edge); box-shadow: var(--surface-shadow), inset 0 1px 0 var(--surface-hi);
+}
+.stage[data-theme="glass"] .tiles[data-shape="pill"] .tile { -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(170%); backdrop-filter: blur(var(--surface-blur)) saturate(170%); }
+.tiles[data-shape="pill"] .tile:hover { transform: translateY(-1px); }
+.tiles[data-shape="pill"] .tile:hover .tile-icon { transform: none; }
+.tiles[data-shape="pill"] .tile-icon { border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tiles[data-shape="pill"][data-fill="plain"] .tile-icon { background: oklch(var(--tint-l) var(--tint-c) var(--hue) / var(--tint-a)); }
+.tiles[data-shape="pill"][data-fill="outline"] .tile-icon { border: 1.5px solid var(--mono); }
+.tiles[data-shape="pill"] .tile-name { font-size: 14px; color: var(--ink); }
+
+/* Site icons: the website's own icon, centred on the tile. Solid turns into a white tile, like an app icon. */
+.tile-fav { width: 54%; height: 54%; object-fit: contain; pointer-events: none; }
+.tiles[data-shape="pill"] .tile-fav { width: 70%; height: 70%; }
+.tiles[data-fill="solid"] .tile-icon.has-fav { background: #fff; box-shadow: 0 6px 16px rgb(var(--shadow-rgb) / .18), inset 0 0 0 1px rgb(0 0 0 / .06); }
+.tiles[data-shape="pill"][data-fill="plain"] .tile-icon.has-fav { background: none; }
+.tiles[data-shape="pill"][data-labels="off"] .tile { padding: 5px; }
+
+.tile-edit { position: absolute; top: -4px; right: calc(50% - var(--icon) / 2 - 8px); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--ink); opacity: 0; transition: opacity .15s; }
+.tiles[data-shape="pill"] .tile-edit { top: -8px; right: -6px; }
+.tile-wrap:hover .tile-edit, .tile-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .tile-edit { opacity: .85; } }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Number keys: a small badge on the first nine tiles, shown while Shift is held. */
+.tile-num { position: absolute; top: -4px; left: calc(50% - var(--icon) / 2 - 8px); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--fg); color: var(--bg); opacity: 0; transition: opacity .12s; pointer-events: none; }
+.tiles[data-shape="pill"] .tile-num { top: -8px; left: -6px; }
+.stage[data-hints] .tile-num { opacity: 1; }
+.tile.pressed .tile-icon { transform: scale(.9); }
+/* Bookmark sets: names under the tiles. */
+.sets { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
+.set-tab { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; color: var(--ink-muted); }
+.set-tab[aria-selected="true"] { background: var(--seg-track); color: var(--ink); font-weight: 600; }
+.bm-empty { margin: 4px 0 0; font-size: 14px; color: var(--ink-muted); text-align: center; }
+.empty { margin: 0; max-width: 34ch; text-align: center; font-size: 15px; color: var(--ink-muted); text-wrap: balance; }
+.empty button { border: 0; background: none; padding: 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.gear { position: absolute; z-index: 2; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; color: var(--ink); opacity: .5; transition: opacity .2s, transform .3s; }
+.gear:hover, .gear:focus-visible, .gear[aria-expanded="true"] { opacity: 1; transform: rotate(30deg); }
+.add-btn { right: auto; left: calc(16px + env(safe-area-inset-left, 0px)); }
+.add-btn:hover, .add-btn:focus-visible { transform: rotate(90deg); }
+.add-btn:disabled { opacity: .2; cursor: not-allowed; transform: none; }
+/* Zen mode: everything but the background fades out while the page is idle. */
+.center { transition: opacity .6s; }
+.stage[data-zen="idle"] .center, .stage[data-zen="idle"] .gear, .stage[data-zen="idle"] .widgets { opacity: 0; }
+button:focus-visible, .switch input:focus-visible + span, input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Fallbacks from the plan ---------- */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .stage[data-theme="glass"] { --surface-fill: var(--surface); --surface-edge: var(--hairline); --surface-hi: transparent; }
+  .stage[data-theme="glass"] .surface { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .stage[data-theme="glass"] { --glass-a: .86; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .stage *::before, .stage *::after { transition: none !important; }
+}
+
+/* Dragging a bookmark to a new spot. */
+.tile-wrap.dragging { opacity: .35; }
+.tile-wrap.drop-before::before { content: ""; position: absolute; left: -5px; top: 8px; width: 2px; height: var(--icon); border-radius: 2px; background: var(--accent); }
+/* The fallback letter sits under the site icon until the icon is known to be real. */
+.tile-icon.has-fav .tile-letter { visibility: hidden; }
+.tile-fav { position: absolute; inset: 0; margin: auto; }
+.tile-fav[data-pending] { opacity: 0; }
+/* The search bar can be turned off. */
+.stage[data-search="off"] .bar, .stage[data-search="off"] .result { display: none; }
+/* Glass keeps blur to a few surfaces (the bar, the panel, widgets): at most about 10 at once.
+   Bookmark tiles are small, so a slightly stronger fill reads as glass without a blur of their own. */
+.stage[data-theme="glass"] .tile-icon.surface, .stage[data-theme="glass"] .tile-edit.surface,
+.stage[data-theme="glass"] .tiles[data-shape="pill"] .tile {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: rgb(var(--glass-rgb) / calc(var(--glass-a) + .2));
+}
+.stage[data-theme="glass"] .tiles[data-fill="tint"] .tile-icon { background: oklch(var(--tint-l) var(--tint-c) var(--hue) / var(--tint-a)); }
+.stage[data-theme="glass"] .tiles[data-fill="outline"] .tile-icon { background: none; }
+.stage[data-theme="glass"] .tiles[data-fill="solid"] .tile-icon { background: linear-gradient(160deg, oklch(.7 .15 var(--hue)), oklch(.56 .17 var(--hue))); }
+.stage[data-theme="glass"] .tiles[data-fill="solid"] .tile-icon.has-fav { background: #fff; }
+/* Bookmark names sit right on the wallpaper in Glass, so they use full ink with a soft halo. */
+.stage[data-theme="glass"] .tiles:not([data-shape="pill"]) .tile-name { color: var(--ink); text-shadow: 0 0 6px rgb(var(--scrim-rgb) / .45); }
