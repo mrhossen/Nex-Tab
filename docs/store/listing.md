@@ -17,7 +17,7 @@ NexChrome replaces the new tab page with something quiet: one search bar, the si
 
 • Search or type an address. Searches go to your default search engine, the same one Chrome's address bar uses.
 • Your bookmarks, added by hand with the + button. Each shows the site's own icon, or a colored letter. Keep up to 3 sets, such as Home and Work.
-• Two looks. Minimal, in light and dark. Or Glass: frosted panels over 7 soft backgrounds in 6 colors, or your own photo.
+• Two looks. Minimal, in light and dark. Or Glass: frosted panels over 7 soft backgrounds in 12 colors, or your own photo.
 • A welcome line, such as "Good morning, Sam", that follows the time of day. Turn it off any time.
 • Small extras: press 1–9 to open a bookmark, paste a link to add it, type "gh react" to search a site, colors that follow the time of day, zen mode, and a code to share your look.
 • Optional widgets you can drag and resize: sticky notes, a to-do list, today's focus, countdowns, a focus timer, habit dots, your own lines and year progress.

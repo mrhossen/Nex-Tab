@@ -15,7 +15,7 @@ const shots: [string, Record<string, unknown>, boolean?][] = [
   ['glass-glow', { theme: 'glass', scheme: 'light' }],
   ['glass-aurora-dark', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2' }],
   ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, true],
-  ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'horizon', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
+  ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
   ['minimal-panel-dark', { scheme: 'dark' }, true],
 ];
 

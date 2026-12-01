@@ -28,7 +28,7 @@ export function decodeLook(code: string): Look | null {
     dim: parseInt(m[1].slice(6, 8), 36), bmShape: pick('bmShape', 8), bmSize: pick('bmSize', 9), bmFill: pick('bmFill', 10),
     bmIcon: pick('bmIcon', 11), bmLabels: n(12),
   };
-  if (Object.values(raw).some((v) => v === undefined) || !/^[1-6]$/.test(raw.wall) || raw.tod > 1 || raw.bmLabels > 1 || !(raw.dim >= 0 && raw.dim <= 60)) {
+  if (Object.values(raw).some((v) => v === undefined) || !/^([1-9]|1[0-2])$/.test(raw.wall) || raw.tod > 1 || raw.bmLabels > 1 || !(raw.dim >= 0 && raw.dim <= 60)) {
     return null;
   }
   return { ...raw, tod: raw.tod === 1, bmLabels: raw.bmLabels === 1 } as Look;

@@ -9,15 +9,15 @@ test.skip(!dir, 'set AUDIT to a folder to run the readability audit');
 const items = ['GitHub', 'Gmail', 'YouTube', 'Figma', 'Notion', 'Wikipedia'].map((name, i) => ({ name, url: `https://s${i}.example.com` }));
 
 test('backgrounds', async ({ newtab }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
   await seed(newtab, { set0: { name: 'Home', items } });
   await newtab.addStyleTag({ content: '.tile-name, .tile-letter, #q::placeholder { color: transparent !important; } .tile-icon { visibility: hidden; }' });
   for (const scheme of ['light', 'dark']) {
-    for (const bg of ['glow', 'swirl', 'aurora', 'bokeh', 'horizon', 'dunes', 'dots']) {
-      for (const wall of ['1', '2', '3', '4', '5', '6']) {
+    for (const bg of ['glow', 'swirl', 'aurora', 'bokeh', 'plain', 'gradient', 'halo']) {
+      for (const wall of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']) {
         await seed(newtab, { settings: { theme: 'glass', scheme, bg, wall } });
         await newtab.waitForFunction(([b, w]) => document.getElementById('wall')!.dataset.bg === b && document.getElementById('stage')!.dataset.wall === w, [bg, wall]);
-        await newtab.waitForTimeout(80);
+        await newtab.waitForTimeout(520); // stays under the sync storage limit of 120 writes a minute
         const names = await newtab.locator('.tile-name').first().boundingBox();
         const last = await newtab.locator('.tile-name').last().boundingBox();
         await newtab.screenshot({ path: `${dir}/${scheme}-${bg}-${wall}-names.png`, clip: { x: names!.x, y: names!.y, width: last!.x + last!.width - names!.x, height: names!.height } });

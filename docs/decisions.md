@@ -26,9 +26,8 @@ blurred elements with Glass and 3 widgets on the page.
 
 ## Readability on every Glass background
 
-`scripts/contrast.py` measures text against all 7 backgrounds in 6 palettes, light and dark (84 looks).
-Bookmark names sit straight on the wallpaper, so in Glass they use full ink with a soft halo. The Horizon
-sun is dimmer in dark appearance; before that, names over it measured 2.7:1. The lowest now is 5.2:1.
+`scripts/contrast.py` measures text against all 7 backgrounds in 12 palettes, light and dark (168 looks).
+Bookmark names sit straight on the wallpaper, so in Glass they use full ink with a soft halo. The lowest now is 5.2:1.
 
 ## Sync storage
 

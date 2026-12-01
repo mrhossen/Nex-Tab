@@ -10,7 +10,7 @@
   --glass-edge: rgb(255 255 255 / .72); --glass-hi: rgb(255 255 255 / .9);
   --glass-ink: #14161b; --glass-muted: rgb(20 22 27 / .68);
   --glass-track: rgb(20 26 44 / .09); --glass-thumb: rgb(255 255 255 / .82); --glass-ring: rgb(255 255 255 / .62);
-  --sun-l: .97; --sun-glow: .5; --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
+  --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
@@ -24,7 +24,7 @@
     --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
     --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
     --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
-    --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+    --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
     color-scheme: dark;
   }
 }
@@ -37,7 +37,7 @@
   --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
   --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
   --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
-  --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+  --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
   color-scheme: dark;
 }
 
@@ -91,6 +91,12 @@ button { cursor: pointer; }
 .stage[data-wall="4"], .swatch[data-wall="4"] { --h1: 325; --h2: 285; --h3: 355; --h4: 265; --cm: 1; }
 .stage[data-wall="5"], .swatch[data-wall="5"] { --h1: 145; --h2: 115; --h3: 185; --h4: 95; --cm: 1; }
 .stage[data-wall="6"], .swatch[data-wall="6"] { --h1: 250; --h2: 262; --h3: 240; --h4: 275; --cm: .32; }
+.stage[data-wall="7"], .swatch[data-wall="7"] { --h1: 75; --h2: 85; --h3: 65; --h4: 95; --cm: .32; }
+.stage[data-wall="8"], .swatch[data-wall="8"] { --h1: 150; --h2: 160; --h3: 140; --h4: 170; --cm: .32; }
+.stage[data-wall="9"], .swatch[data-wall="9"] { --h1: 15; --h2: 5; --h3: 25; --h4: 355; --cm: .32; }
+.stage[data-wall="10"], .swatch[data-wall="10"] { --h1: 215; --h2: 225; --h3: 205; --h4: 235; --cm: .32; }
+.stage[data-wall="11"], .swatch[data-wall="11"] { --h1: 300; --h2: 310; --h3: 290; --h4: 320; --cm: .32; }
+.stage[data-wall="12"], .swatch[data-wall="12"] { --h1: 260; --h2: 255; --h3: 265; --h4: 250; --cm: .06; }
 .wall, .scrim { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
 .stage[data-theme="glass"] .wall, .stage[data-theme="glass"] .scrim { opacity: 1; visibility: visible; transition: opacity .4s, visibility 0s; }
 /* Background art. Each style is pure CSS drawn from the palette's four hues, so any style works with any palette.
@@ -147,28 +153,12 @@ button { cursor: pointer; }
     radial-gradient(circle at 8% 52%, var(--v2) 0 5em, transparent 6.2em), radial-gradient(circle at 72% 42%, var(--v1) 0 3.5em, transparent 4.6em),
     radial-gradient(circle at 38% 50%, var(--v3) 0 2.5em, transparent 3.5em);
 }
-/* Horizon: sky, a low sun and a sharp horizon line. */
-.bgart[data-bg="horizon"] { background: linear-gradient(to bottom, var(--c2) 0%, var(--c1) 40%, var(--c4) 63%, var(--d3) 63.2%, var(--d4) 100%); }
-.bgart[data-bg="horizon"]::after {
-  background:
-    radial-gradient(circle at 50% 63%, oklch(var(--sun-l) .06 85) 0 11em, oklch(calc(var(--sun-l) - .05) .1 70 / var(--sun-glow)) 11.4em, transparent 26em);
-  -webkit-mask-image: linear-gradient(to bottom, #000 63%, transparent 63%); mask-image: linear-gradient(to bottom, #000 63%, transparent 63%);
-}
-/* Dunes: overlapping hills with crisp edges. */
-.bgart[data-bg="dunes"] { background: linear-gradient(to bottom, var(--c2), var(--base) 60%); }
-.bgart[data-bg="dunes"]::after {
-  background:
-    radial-gradient(70% 38% at 85% 100%, var(--d4) 0 99%, transparent 100%),
-    radial-gradient(80% 42% at 18% 100%, var(--d3) 0 99%, transparent 100%),
-    radial-gradient(90% 50% at 60% 100%, var(--v1) 0 99%, transparent 100%),
-    radial-gradient(70% 55% at 5% 100%, var(--c4) 0 99%, transparent 100%);
-}
-/* Dots: a fine dot grid over soft colour. */
-.bgart[data-bg="dots"] {
-  background:
-    radial-gradient(circle, var(--d3) 0 .22em, transparent .3em) 0 0 / 3em 3em,
-    radial-gradient(60% 60% at 20% 25%, var(--c1), transparent 70%), radial-gradient(60% 60% at 85% 80%, var(--c3), transparent 70%), var(--base);
-}
+/* Plain: one soft color. */
+.bgart[data-bg="plain"] { background: color-mix(in oklab, var(--c2) 55%, var(--base)); }
+/* Gradient: a smooth diagonal blend. */
+.bgart[data-bg="gradient"] { background: linear-gradient(135deg, var(--c1), color-mix(in oklab, var(--c2) 50%, var(--base)) 55%, var(--c3)); }
+/* Halo: a soft glow from the top. */
+.bgart[data-bg="halo"] { background: radial-gradient(85% 70% at 50% -5%, var(--v2), transparent 72%), var(--base); }
 /* Photo: the person's own image, shrunk to screen size when it was added. */
 .bgart[data-bg="photo"] { background: var(--photo, linear-gradient(transparent, transparent)) center / cover no-repeat, var(--photo-avg, var(--base)); }
 .stage[data-theme="glass"] .scrim { opacity: var(--dim); background: rgb(var(--scrim-rgb)); }

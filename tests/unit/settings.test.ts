@@ -25,6 +25,15 @@ describe('readSettings', () => {
   });
 });
 
+describe('backgrounds and colors', () => {
+  it('takes the 12 palettes and falls back to Glow for a removed background', () => {
+    expect(readSettings({ wall: '12' }).wall).toBe('12');
+    expect(readSettings({ wall: 13 }).wall).toBe('1');
+    expect(readSettings({ bg: 'dunes' }).bg).toBe('glow');
+    expect(readSettings({ bg: 'plain' }).bg).toBe('plain');
+  });
+});
+
 describe('time of day', () => {
   it.each([[5, 'morning'], [10, 'morning'], [11, 'day'], [16, 'day'], [17, 'evening'], [20, 'evening'], [21, 'night'], [0, 'night'], [4, 'night']])(
     'hour %i is %s',
@@ -34,14 +43,15 @@ describe('time of day', () => {
 
 describe('look code', () => {
   it('round-trips every look setting', () => {
-    const s = readSettings({ theme: 'glass', scheme: 'dark', bg: 'dunes', wall: '5', tod: true, strength: 'strong', dim: 42, bmShape: 'pill', bmSize: 'l', bmFill: 'solid', bmIcon: 'letter', bmLabels: false });
+    const s = readSettings({ theme: 'glass', scheme: 'dark', bg: 'halo', wall: '5', tod: true, strength: 'strong', dim: 42, bmShape: 'pill', bmSize: 'l', bmFill: 'solid', bmIcon: 'letter', bmLabels: false });
     const code = encodeLook(s);
     expect(code).toMatch(/^NX1-[0-9A-Z]{14}$/);
     expect(decodeLook(code)).toEqual({
-      theme: 'glass', scheme: 'dark', bg: 'dunes', wall: '5', tod: true, strength: 'strong', dim: 42,
+      theme: 'glass', scheme: 'dark', bg: 'halo', wall: '5', tod: true, strength: 'strong', dim: 42,
       bmShape: 'pill', bmSize: 'l', bmFill: 'solid', bmIcon: 'letter', bmLabels: false,
     });
     expect(decodeLook(code.toLowerCase())).not.toBeNull();
+    expect(decodeLook(encodeLook(readSettings({ theme: 'glass', wall: '12' })))?.wall).toBe('12');
   });
   it('refuses a code with a wrong check character or bad values', () => {
     const code = encodeLook(DEFAULTS);

@@ -3,7 +3,7 @@
 A calm new tab page for Chrome: one search bar, the bookmarks you add yourself, and an optional frosted
 glass look. It is built to weigh almost nothing.
 
-- **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 6 color
+- **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 12 color
   palettes, or your own photo.
 - **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter. Up to 3 sets of 12.

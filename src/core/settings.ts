@@ -20,11 +20,11 @@ type ChoiceValue<K extends ChoiceKey> = (typeof CHOICES)[K][number][0];
 
 /** Background styles for Glass. All are CSS only, except Photo. */
 export const BGS = [['glow', 'Glow'], ['swirl', 'Swirl'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh'],
-  ['horizon', 'Horizon'], ['dunes', 'Dunes'], ['dots', 'Dots'], ['photo', 'Photo']] as const;
+  ['plain', 'Plain'], ['gradient', 'Gradient'], ['halo', 'Halo'], ['photo', 'Photo']] as const;
 export type Bg = (typeof BGS)[number][0];
 
 /** The six color palettes, numbered 1 to 6 in the CSS. */
-export const WALLS = ['Aurora', 'Lagoon', 'Peach', 'Orchid', 'Meadow', 'Slate'] as const;
+export const WALLS = ['Aurora', 'Lagoon', 'Peach', 'Orchid', 'Meadow', 'Slate', 'Sand', 'Sage', 'Rose', 'Mist', 'Lilac', 'Graphite'] as const;
 
 /** Time of day: each part of the day uses one of the six palettes. */
 export const PERIODS = {
@@ -95,7 +95,7 @@ export function readSettings(saved: unknown): Settings {
     if (CHOICES[k].some(([v]) => v === src[k])) o[k] = src[k];
   }
   if (typeof src.wall === 'string' || typeof src.wall === 'number') {
-    if (/^[1-6]$/.test(String(src.wall))) out.wall = String(src.wall);
+    if (/^([1-9]|1[0-2])$/.test(String(src.wall))) out.wall = String(src.wall);
   }
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
   if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(160, Math.max(60, Math.round(src.greetSize / 5) * 5));
