@@ -189,7 +189,7 @@ $('lookCopy').addEventListener('click', async () => {
 function applyLook(): void {
   const look = decodeLook($<HTMLInputElement>('lookIn').value), note = $('lookNote');
   if (!look) {
-    note.textContent = 'That is not a NexChrome look code. Check it and try again.';
+    note.textContent = 'That is not a Nex Tab look code. Check it and try again.';
     return;
   }
   if (look.bg === 'photo' && !app.photo) look.bg = 'glow';
@@ -211,9 +211,9 @@ $('backupExport').addEventListener('click', async () => {
   const all = (await loadAll()) ?? {};
   const ids = Array.isArray(all.wl) ? all.wl : [];
   const widgets = ids.map((id) => all['w_' + id]).filter(Boolean);
-  const data = JSON.stringify({ app: 'NexChrome', v: 1, settings: app.s, sets: app.sets, widgets }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  const filename = 'nexchrome-backup.json';
+  const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
   document.body.append(a);
   a.click();
@@ -230,7 +230,7 @@ $('backupInput').addEventListener('change', async (e) => {
   try {
     if (file.size > 512 * 1024) throw new Error('too big');
     const data = JSON.parse(await file.text());
-    if (!data || data.app !== 'NexChrome' || !Array.isArray(data.sets)) throw new Error('not a backup');
+    if (!data || !['Nex Tab', 'NexChrome'].includes(data.app) || !Array.isArray(data.sets)) throw new Error('not a backup');
     app.s = readSettings(data.settings);
     if (app.s.bg === 'photo' && !app.photo) app.s.bg = 'glow';
     app.sets = readSets(data.sets);
@@ -241,7 +241,7 @@ $('backupInput').addEventListener('change', async (e) => {
     app.apply();
     note.textContent = 'Imported your settings, bookmarks and widgets.';
   } catch {
-    note.textContent = 'That file is not a NexChrome backup.';
+    note.textContent = 'That file is not a Nex Tab backup.';
   }
 });
 

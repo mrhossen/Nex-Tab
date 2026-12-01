@@ -34,6 +34,6 @@ These need a real desktop Chrome, which CI does not have:
 
 1. **Focus setting** on macOS and Windows: with it on, Cmd+T / Ctrl+T then typing should go to our bar.
 2. **Glass on integrated graphics**: open the panel with Glass and 3 widgets; it should slide smoothly.
-3. **Task Manager**: Chrome menu → More tools → Task manager, compare the NexChrome tab with a normal one.
+3. **Task Manager**: Chrome menu → More tools → Task manager, compare the Nex Tab tab with a normal one.
 4. **Sync across two computers**: a bookmark and a widget added on one show up on the other.
 5. **Site icons** for sites you have visited show the real icon; an unvisited site shows its letter.

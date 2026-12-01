@@ -1,4 +1,4 @@
-/* NexChrome core styles: tokens, both themes, wallpapers, search bar and bookmarks. Loaded at first paint. */
+/* Nex Tab core styles: tokens, both themes, wallpapers, search bar and bookmarks. Loaded at first paint. */
 /* Layout: one full-bleed stage. A search bar sits a little above centre; everything else is optional.
    Two themes share the same markup: Minimal (opaque surfaces) and Glass (blurred surfaces over a wallpaper). */
 :root, .stage[data-scheme="light"] {

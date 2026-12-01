@@ -23,7 +23,7 @@ export function flush(): void {
     const items = Object.fromEntries(pending);
     pending.clear();
     for (const [k, v] of Object.entries(items)) written.set(k, [...(written.get(k) ?? []).slice(-2), stable(v)]);
-    chrome.storage.sync.set(items).catch((e) => console.warn('NexChrome: could not save', e));
+    chrome.storage.sync.set(items).catch((e) => console.warn('Nex Tab: could not save', e));
   }
   if (removals.size) {
     const keys = [...removals];

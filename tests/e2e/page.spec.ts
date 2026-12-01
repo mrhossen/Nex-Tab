@@ -168,7 +168,7 @@ test.describe('settings', () => {
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'aurora');
     await newtab.fill('#lookIn', 'NX1-NOTACODE00000');
     await newtab.click('#lookApply');
-    await expect(newtab.locator('#lookNote')).toContainText('not a NexChrome look code');
+    await expect(newtab.locator('#lookNote')).toContainText('not a Nex Tab look code');
   });
 
   test('with the bar and bookmarks off the page still links to settings', async ({ newtab }) => {

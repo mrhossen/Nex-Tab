@@ -1,4 +1,4 @@
-// Packs dist/ into release/nexchrome-<version>.zip for the Chrome Web Store. No dependencies.
+// Packs dist/ into release/nex-tab-<version>.zip for the Chrome Web Store. No dependencies.
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
@@ -44,6 +44,6 @@ const end = Buffer.alloc(22);
 end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length / 2, 8); end.writeUInt16LE(central.length / 2, 10);
 end.writeUInt32LE(centralBuf.length, 12); end.writeUInt32LE(offset, 16);
 mkdirSync('release', { recursive: true });
-const out = `release/nexchrome-${version}.zip`;
+const out = `release/nex-tab-${version}.zip`;
 writeFileSync(out, Buffer.concat([...local, centralBuf, end]));
 console.log(`wrote ${out}`);

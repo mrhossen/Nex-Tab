@@ -2,7 +2,7 @@
 
 Paste these into the Developer Dashboard. Assets are in `store/`.
 
-**Name:** NexChrome (see the naming risk in `policy-review.md` before submitting)
+**Name:** Nex Tab
 
 **Summary (132 characters max):**
 A calm new tab: one search bar, your own bookmarks, and an optional frosted glass look. No tracking, no network.
@@ -13,7 +13,7 @@ A calm new tab: one search bar, your own bookmarks, and an optional frosted glas
 
 ## Description
 
-NexChrome replaces the new tab page with something quiet: one search bar, the sites you choose, and nothing else unless you ask for it.
+Nex Tab replaces the new tab page with something quiet: one search bar, the sites you choose, and nothing else unless you ask for it.
 
 • Search or type an address. Searches go to your default search engine, the same one Chrome's address bar uses.
 • Your bookmarks, added by hand with the + button. Each shows the site's own icon, or a colored letter. Keep up to 3 sets, such as Home and Work.
@@ -22,7 +22,7 @@ NexChrome replaces the new tab page with something quiet: one search bar, the si
 • Small extras: press 1–9 to open a bookmark, paste a link to add it, type "gh react" to search a site, colors that follow the time of day, zen mode, and a code to share your look.
 • Optional widgets you can drag and resize: sticky notes, a to-do list, today's focus, countdowns, a focus timer, habit dots, your own lines and year progress.
 
-Light by design. NexChrome has no background process, never runs on the websites you visit, and makes no network requests. The page loads about 15 KB at first paint.
+Light by design. Nex Tab has no background process, never runs on the websites you visit, and makes no network requests. The page loads about 15 KB at first paint.
 
 Private by design. Your settings and bookmarks sync through your own Chrome account. A photo you add stays on your computer. Nothing is collected or sent anywhere.
 

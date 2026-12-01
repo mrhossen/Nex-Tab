@@ -4,6 +4,7 @@
 import { app, setPhotoMeta, setSettings, stage } from '../app';
 import type { PhotoMeta } from '../core/paint';
 
+// The database keeps the project's first name, so photos saved before the rename stay.
 const DB = 'nexchrome', STORE = 'photo', KEY = 'current';
 
 function db(): Promise<IDBDatabase> {

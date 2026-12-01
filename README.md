@@ -1,4 +1,4 @@
-# NexChrome
+# Nex Tab
 
 A calm new tab page for Chrome: one search bar, the bookmarks you add yourself, and an optional frosted
 glass look. It is built to weigh almost nothing.
@@ -46,7 +46,7 @@ folder. Open a new tab. Chrome asks once whether to keep the new page.
 | `npm test` | Unit tests (Vitest): address-or-search rules, settings, look codes, widget data |
 | `npm run test:e2e` | Page tests (Playwright) against the built extension in Chromium |
 | `npm run size` | The weight budget. Fails when anything is over |
-| `npm run zip` | Packs `dist/` into `release/nexchrome-<version>.zip` for the Web Store |
+| `npm run zip` | Packs `dist/` into `release/nex-tab-<version>.zip` for the Web Store |
 
 Every pull request runs all of these in GitHub Actions and attaches the installable zip.
 
@@ -69,4 +69,4 @@ a `localStorage` copy so the first frame is right. A custom photo stays on the d
 
 ## Privacy
 
-NexChrome collects nothing and sends nothing anywhere. See [PRIVACY.md](PRIVACY.md).
+Nex Tab collects nothing and sends nothing anywhere. See [PRIVACY.md](PRIVACY.md).
