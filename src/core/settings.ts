@@ -1,0 +1,100 @@
+// The settings schema: types, defaults and the checks every saved, pasted or imported value goes through.
+// Unknown or invalid values fall back to their defaults, so a bad value can never break the page.
+
+export const SETTINGS_VERSION = 1;
+
+export const CHOICES = {
+  theme: [['minimal', 'Minimal'], ['glass', 'Glass']],
+  scheme: [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']],
+  strength: [['subtle', 'Subtle'], ['regular', 'Regular'], ['strong', 'Strong']],
+  openIn: [['same', 'Same tab'], ['new', 'New tab']],
+  bmShape: [['squircle', 'Rounded'], ['circle', 'Circle'], ['square', 'Square'], ['pill', 'Pill']],
+  bmSize: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']],
+  bmFill: [['plain', 'Plain'], ['tint', 'Tinted'], ['solid', 'Solid'], ['outline', 'Outline']],
+  bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
+  sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
+} as const;
+
+type ChoiceKey = keyof typeof CHOICES;
+type ChoiceValue<K extends ChoiceKey> = (typeof CHOICES)[K][number][0];
+
+/** Background styles for Glass. All are CSS only, except Photo. */
+export const BGS = [['glow', 'Glow'], ['swirl', 'Swirl'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh'],
+  ['horizon', 'Horizon'], ['dunes', 'Dunes'], ['dots', 'Dots'], ['photo', 'Photo']] as const;
+export type Bg = (typeof BGS)[number][0];
+
+/** The six color palettes, numbered 1 to 6 in the CSS. */
+export const WALLS = ['Aurora', 'Lagoon', 'Peach', 'Orchid', 'Meadow', 'Slate'] as const;
+
+/** Time of day: each part of the day uses one of the six palettes. */
+export const PERIODS = {
+  morning: ['Morning', '3'], day: ['Day', '2'], evening: ['Evening', '4'], night: ['Night', '6'],
+} as const;
+export type Period = keyof typeof PERIODS;
+export const periodOf = (hour: number): Period =>
+  hour >= 5 && hour < 11 ? 'morning' : hour >= 11 && hour < 17 ? 'day' : hour >= 17 && hour < 21 ? 'evening' : 'night';
+
+export interface Settings {
+  v: number;
+  theme: ChoiceValue<'theme'>;
+  scheme: ChoiceValue<'scheme'>;
+  strength: ChoiceValue<'strength'>;
+  openIn: ChoiceValue<'openIn'>;
+  bmShape: ChoiceValue<'bmShape'>;
+  bmSize: ChoiceValue<'bmSize'>;
+  bmFill: ChoiceValue<'bmFill'>;
+  bmIcon: ChoiceValue<'bmIcon'>;
+  sets: ChoiceValue<'sets'>;
+  bg: Bg;
+  wall: string;
+  dim: number;
+  search: boolean;
+  bookmarks: boolean;
+  bmLabels: boolean;
+  tod: boolean;
+  photoTint: boolean;
+  numKeys: boolean;
+  zen: boolean;
+  focusBar: boolean;
+  /** The bookmark set on screen, 0 to 2. */
+  set: number;
+}
+
+export const DEFAULTS: Readonly<Settings> = Object.freeze({
+  v: SETTINGS_VERSION,
+  theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
+  bmShape: 'squircle', bmSize: 'm', bmFill: 'plain', bmIcon: 'site', sets: '1',
+  bg: 'glow', wall: '1', dim: 15,
+  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false,
+  set: 0,
+});
+
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar'] as const;
+export type BoolKey = (typeof BOOLS)[number];
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Upgrades older saved shapes to the current one. Version 1 is the first, so there is nothing to move yet. */
+export function migrate(saved: Record<string, unknown>): Record<string, unknown> {
+  return saved;
+}
+
+/** Returns a complete, valid settings object from anything. */
+export function readSettings(saved: unknown): Settings {
+  const out: Settings = { ...DEFAULTS };
+  if (!isObj(saved)) return out;
+  const src = migrate(saved);
+  const o = out as unknown as Record<string, unknown>;
+  for (const k of Object.keys(CHOICES) as ChoiceKey[]) {
+    if (CHOICES[k].some(([v]) => v === src[k])) o[k] = src[k];
+  }
+  if (typeof src.wall === 'string' || typeof src.wall === 'number') {
+    if (/^[1-6]$/.test(String(src.wall))) out.wall = String(src.wall);
+  }
+  if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
+  if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
+  for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
+  if (src.set === 1 || src.set === 2) out.set = src.set;
+  if (out.set >= Number(out.sets)) out.set = 0;
+  return out;
+}
