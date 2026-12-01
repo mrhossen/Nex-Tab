@@ -48,6 +48,8 @@ export interface Settings {
   bg: Bg;
   wall: string;
   dim: number;
+  /** Size of the welcome message, in percent of the normal size (60 to 160). */
+  greetSize: number;
   search: boolean;
   bookmarks: boolean;
   bmLabels: boolean;
@@ -68,7 +70,7 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmFill: 'plain', bmIcon: 'site', sets: '1',
-  bg: 'glow', wall: '1', dim: 15,
+  bg: 'glow', wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
@@ -96,6 +98,7 @@ export function readSettings(saved: unknown): Settings {
     if (/^[1-6]$/.test(String(src.wall))) out.wall = String(src.wall);
   }
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
+  if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(160, Math.max(60, Math.round(src.greetSize / 5) * 5));
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
   if (typeof src.name === 'string') out.name = src.name.replace(/\s+/g, ' ').trim().slice(0, 24);

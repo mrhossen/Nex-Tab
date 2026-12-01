@@ -308,5 +308,5 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 /* Bookmark names sit right on the wallpaper in Glass, so they use full ink with a soft halo. */
 .stage[data-theme="glass"] .tiles:not([data-shape="pill"]) .tile-name { color: var(--ink); text-shadow: 0 0 6px rgb(var(--scrim-rgb) / .45); }
 /* Welcome line above the search bar. */
-.greet { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 34px); font-weight: 650; letter-spacing: -.02em; line-height: 1.15; text-align: center; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
+.greet { margin: 0 0 6px; font-size: calc(clamp(24px, 3.4vw, 34px) * var(--greet-scale, 1)); font-weight: 650; letter-spacing: -.02em; line-height: 1.15; text-align: center; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
 .stage[data-theme="glass"] .greet { text-shadow: 0 1px 14px rgb(var(--scrim-rgb) / .35); }

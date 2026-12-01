@@ -7,7 +7,7 @@ glass look. It is built to weigh almost nothing.
   palettes, or your own photo.
 - **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter. Up to 3 sets of 12.
-- **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. It can be turned off.
+- **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size, and it can be turned off.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
   photo, zen mode, a share code for your look, and a backup file.
 - **Widgets** you can drag and resize: sticky notes, to-do, today's focus, countdown, focus timer, habit

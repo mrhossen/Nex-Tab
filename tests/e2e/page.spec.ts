@@ -288,3 +288,17 @@ test('the welcome message greets by name and can be turned off', async ({ newtab
   await newtab.click('label[for="greetOn"]');
   await expect(newtab.locator('#greet')).toBeHidden();
 });
+
+test('the welcome message size slider makes the text larger or smaller', async ({ newtab }) => {
+  const size = () => newtab.locator('#greet').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const normal = await size();
+  await newtab.click('#gear');
+  await newtab.locator('#greetSize').fill('150');
+  await expect(newtab.locator('#greetSizeOut')).toHaveText('150%');
+  expect(await size()).toBeCloseTo(normal * 1.5, 0);
+  await newtab.locator('#greetSize').fill('60');
+  expect(await size()).toBeCloseTo(normal * 0.6, 0);
+  await newtab.waitForTimeout(400);
+  await newtab.reload();
+  expect(await size()).toBeCloseTo(normal * 0.6, 0);
+});
