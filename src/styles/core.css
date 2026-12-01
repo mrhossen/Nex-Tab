@@ -10,7 +10,7 @@
   --glass-edge: rgb(255 255 255 / .72); --glass-hi: rgb(255 255 255 / .9);
   --glass-ink: #14161b; --glass-muted: rgb(20 22 27 / .68);
   --glass-track: rgb(20 26 44 / .09); --glass-thumb: rgb(255 255 255 / .82); --glass-ring: rgb(255 255 255 / .62);
-  --sun-l: .97; --sun-glow: .5; --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
+  --sun-l: .97; --sun-glow: .5; --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --gt-edge: .6; --gt-soft: .3; --gt-base: .35; --gt-k: .6; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
@@ -24,7 +24,7 @@
     --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
     --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
     --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
-    --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+    --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --gt-edge: .45; --gt-soft: .35; --gt-base: .25; --gt-k: .6; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
     color-scheme: dark;
   }
 }
@@ -37,7 +37,7 @@
   --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
   --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
   --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
-  --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+  --sun-l: .74; --sun-glow: .28; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --gt-edge: .45; --gt-soft: .35; --gt-base: .25; --gt-k: .6; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
   color-scheme: dark;
 }
 
@@ -277,7 +277,8 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .stage[data-theme="glass"] { --surface-fill: var(--surface); --surface-edge: var(--hairline); --surface-hi: transparent; }
   .stage[data-theme="glass"] .surface { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .stage[data-theme="glass"] .greet { background: none; -webkit-text-fill-color: var(--ink); -webkit-text-stroke: 0; filter: none; }
+  .stage[data-theme="glass"] .greet { background: none; -webkit-text-fill-color: var(--ink); filter: none; }
+  .stage[data-theme="glass"] .greet::after { content: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .stage[data-theme="glass"] { --glass-a: .86; }
@@ -310,14 +311,17 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-theme="glass"] .tiles:not([data-shape="pill"]) .tile-name { color: var(--ink); text-shadow: 0 0 6px rgb(var(--scrim-rgb) / .45); }
 /* Welcome line above the search bar. */
 .greet { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 34px); font-weight: 650; letter-spacing: -.02em; line-height: 1.15; text-align: center; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
-/* In Glass the greeting is glass lettering: a see-through frosted fill with a bright edge and a soft shadow
-   for depth. It is painted with the text itself, so it adds no blurred layer. */
+/* In Glass the greeting is glass lettering: a white fill, brighter at the top and see-through in the middle,
+   a thin white rim (a copy of the text on top) and a soft shadow. Glass strength sets how see-through it is.
+   It is painted with the text itself, so it adds no blurred layer. */
 .stage[data-theme="glass"] .greet {
-  --gt: var(--glass-ink);
-  color: color-mix(in srgb, var(--gt) 62%, transparent);
-  background: linear-gradient(172deg, color-mix(in srgb, var(--gt) 88%, transparent), color-mix(in srgb, var(--gt) 46%, transparent) 58%, color-mix(in srgb, var(--gt) 70%, transparent));
+  --gt-mid: calc(var(--gt-base) + var(--glass-a) * var(--gt-k));
+  position: relative; font-weight: 750;
+  background: linear-gradient(172deg, rgb(255 255 255 / .95), rgb(255 255 255 / var(--gt-mid)) 58%, rgb(255 255 255 / calc(var(--gt-mid) + .2)));
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 1px rgb(255 255 255 / .5);
-  filter: drop-shadow(0 1px 1px rgb(16 20 36 / .22)) drop-shadow(0 6px 18px rgb(16 20 36 / .2));
-  font-weight: 750;
+  filter: drop-shadow(0 0 1px rgb(16 20 36 / var(--gt-edge))) drop-shadow(0 1px 1.5px rgb(16 20 36 / calc(var(--gt-edge) * .6))) drop-shadow(0 6px 20px rgb(16 20 36 / var(--gt-soft)));
+}
+.stage[data-theme="glass"] .greet::after {
+  content: attr(data-text); position: absolute; inset: 0; pointer-events: none;
+  -webkit-text-fill-color: transparent; -webkit-text-stroke: .75px rgb(255 255 255 / .8);
 }
