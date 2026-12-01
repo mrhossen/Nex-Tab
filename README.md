@@ -36,6 +36,10 @@ npm run build
 Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `dist`
 folder. Open a new tab. Chrome asks once whether to keep the new page.
 
+Don't load `public/` or the repository folder itself: they hold the sources, not the built page, so
+Chrome stops with "File not found: newtab.html". Without Node, take `nex-tab-<version>.zip` from a CI
+run's artifacts (or a release), unzip it, and load the unzipped folder.
+
 ## Develop
 
 | Command | What it does |
