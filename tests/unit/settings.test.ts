@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULTS, periodOf, readSettings } from '../../src/core/settings';
+import { decodeLook, encodeLook } from '../../src/core/look';
+import { cleanItems, hueOf, nameFor, readSets, siteSearchUrl } from '../../src/core/bookmarks';
+
+describe('readSettings', () => {
+  it('fills in defaults for anything missing or broken', () => {
+    expect(readSettings(null)).toEqual(DEFAULTS);
+    expect(readSettings('nope')).toEqual(DEFAULTS);
+    expect(readSettings([1, 2])).toEqual(DEFAULTS);
+  });
+  it('keeps valid values and drops invalid ones', () => {
+    const s = readSettings({ theme: 'glass', scheme: 'purple', dim: 99, wall: 4, bg: 'aurora', search: 'yes', zen: true });
+    expect(s.theme).toBe('glass');
+    expect(s.scheme).toBe('auto');
+    expect(s.dim).toBe(60);
+    expect(s.wall).toBe('4');
+    expect(s.bg).toBe('aurora');
+    expect(s.search).toBe(true);
+    expect(s.zen).toBe(true);
+  });
+  it('keeps the current set inside the number of sets', () => {
+    expect(readSettings({ sets: '2', set: 2 }).set).toBe(0);
+    expect(readSettings({ sets: '3', set: 2 }).set).toBe(2);
+  });
+});
+
+describe('time of day', () => {
+  it.each([[5, 'morning'], [10, 'morning'], [11, 'day'], [16, 'day'], [17, 'evening'], [20, 'evening'], [21, 'night'], [0, 'night'], [4, 'night']])(
+    'hour %i is %s',
+    (h, p) => expect(periodOf(h)).toBe(p),
+  );
+});
+
+describe('look code', () => {
+  it('round-trips every look setting', () => {
+    const s = readSettings({ theme: 'glass', scheme: 'dark', bg: 'dunes', wall: '5', tod: true, strength: 'strong', dim: 42, bmShape: 'pill', bmSize: 'l', bmFill: 'solid', bmIcon: 'letter', bmLabels: false });
+    const code = encodeLook(s);
+    expect(code).toMatch(/^NX1-[0-9A-Z]{14}$/);
+    expect(decodeLook(code)).toEqual({
+      theme: 'glass', scheme: 'dark', bg: 'dunes', wall: '5', tod: true, strength: 'strong', dim: 42,
+      bmShape: 'pill', bmSize: 'l', bmFill: 'solid', bmIcon: 'letter', bmLabels: false,
+    });
+    expect(decodeLook(code.toLowerCase())).not.toBeNull();
+  });
+  it('refuses a code with a wrong check character or bad values', () => {
+    const code = encodeLook(DEFAULTS);
+    const bad = code.slice(0, -1) + (code.endsWith('0') ? '1' : '0');
+    expect(decodeLook(bad)).toBeNull();
+    expect(decodeLook('NX1-ZZZZZZZZZZZZZZ')).toBeNull();
+    expect(decodeLook('hello')).toBeNull();
+  });
+});
+
+describe('bookmarks', () => {
+  it('keeps only web addresses, at most 12, with valid shortcuts', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ name: 'S' + i, url: `https://s${i}.example.com` }));
+    expect(cleanItems(many)).toHaveLength(12);
+    expect(cleanItems([{ name: 'x', url: 'javascript:alert(1)' }, { name: 'y', url: 'https://y.com', key: 'BAD KEY' }])).toEqual([{ name: 'y', url: 'https://y.com' }]);
+  });
+  it('always gives three named sets', () => {
+    const sets = readSets([{ name: '  Work stuff and more  ', items: [] }]);
+    expect(sets.map((s) => s.name)).toEqual(['Work stuff a', 'Work', 'Play']);
+  });
+  it('names a site from its address', () => {
+    expect(nameFor('https://github.com')).toBe('Github');
+    expect(nameFor('https://mail.google.com')).toBe('Google');
+    expect(nameFor('https://www.bbc.co.uk')).toBe('Bbc');
+  });
+  it('gives each site a stable color', () => {
+    expect(hueOf('github.com')).toBe(hueOf('github.com'));
+    expect(hueOf('github.com') % 30).toBe(10);
+  });
+  it('opens a site search only for sites in the table', () => {
+    expect(siteSearchUrl('https://www.youtube.com', 'lofi beats')).toBe('https://www.youtube.com/results?search_query=lofi%20beats');
+    expect(siteSearchUrl('https://bn.wikipedia.org', 'x')).toBe('https://bn.wikipedia.org/w/index.php?search=x');
+    expect(siteSearchUrl('https://google.com', 'x')).toBeNull();
+    expect(siteSearchUrl('https://blog.example.com', 'x')).toBeNull();
+  });
+});
