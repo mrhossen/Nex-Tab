@@ -194,8 +194,7 @@ input.addEventListener('keydown', (e) => {
 function renderGreeting(): void {
   const el = $('greet');
   el.hidden = !app.s.greet;
-  if (!app.s.greet) return;
-  el.textContent = el.dataset.text = greeting(new Date().getHours(), app.s.name);
+  if (app.s.greet) el.textContent = greeting(new Date().getHours(), app.s.name);
 }
 document.addEventListener('visibilitychange', () => !document.hidden && renderGreeting());
 
