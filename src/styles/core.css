@@ -276,7 +276,7 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 /* ---------- Fallbacks from the plan ---------- */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .stage[data-theme="glass"] { --surface-fill: var(--surface); --surface-edge: var(--hairline); --surface-hi: transparent; }
-  .stage[data-theme="glass"] .surface { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .stage[data-theme="glass"] .surface, .stage[data-theme="glass"] .greet { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .stage[data-theme="glass"] { --glass-a: .86; }
@@ -309,4 +309,10 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-theme="glass"] .tiles:not([data-shape="pill"]) .tile-name { color: var(--ink); text-shadow: 0 0 6px rgb(var(--scrim-rgb) / .45); }
 /* Welcome line above the search bar. */
 .greet { margin: 0 0 6px; font-size: clamp(24px, 3.4vw, 34px); font-weight: 650; letter-spacing: -.02em; line-height: 1.15; text-align: center; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
-.stage[data-theme="glass"] .greet { text-shadow: 0 1px 12px rgb(var(--scrim-rgb) / .4); }
+/* In Glass the greeting sits on its own frosted pill, like the bar below it. */
+.stage[data-theme="glass"] .greet {
+  width: fit-content; max-width: 100%; margin: 0 auto 10px; padding: 8px 24px; border-radius: 999px;
+  background: var(--surface-fill); border: 1px solid var(--surface-edge);
+  box-shadow: var(--surface-shadow), inset 0 1px 0 var(--surface-hi);
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(170%); backdrop-filter: blur(var(--surface-blur)) saturate(170%);
+}
