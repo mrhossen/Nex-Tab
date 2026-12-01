@@ -157,6 +157,7 @@ test.describe('settings', () => {
     await newtab.click('#gear');
     await newtab.click('label[for="set-theme-glass"]');
     await newtab.click('label[for="bg-aurora"]');
+    await newtab.click('#tab-more');
     const code = await newtab.inputValue('#lookCode');
     expect(code).toMatch(/^NX1-[0-9A-Z]{14}$/);
     await newtab.click('#reset');
@@ -175,12 +176,15 @@ test.describe('settings', () => {
     await expect(newtab.locator('#empty')).toBeVisible();
     await newtab.click('#emptyOpen');
     await expect(newtab.locator('#panel')).toHaveClass(/open/);
+    await expect(newtab.locator('#tab-page')).toHaveAttribute('aria-selected', 'true');
+    await expect(newtab.locator('label[for="search"]')).toBeVisible();
   });
 });
 
 test.describe('widgets', () => {
   test('a sticky note keeps its text after a reload', async ({ newtab }) => {
     await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
     await newtab.getByRole('button', { name: 'Sticky note' }).click();
     await newtab.locator('.w-note').fill('hello from a note');
     await newtab.waitForTimeout(1500);
@@ -190,6 +194,7 @@ test.describe('widgets', () => {
 
   test('no more than 3 on the page, and remove offers Undo', async ({ newtab }) => {
     await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
     for (const name of ['To-do list', 'Year progress', 'Countdown']) {
       await newtab.getByRole('button', { name, exact: true }).click();
       await newtab.click('#gear');
@@ -205,6 +210,7 @@ test.describe('widgets', () => {
 
   test('arrow keys move a card', async ({ newtab }) => {
     await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
     await newtab.getByRole('button', { name: 'Year progress' }).click();
     const card = newtab.locator('.widget');
     const before = await card.boundingBox();
@@ -262,6 +268,7 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
   });
   await expect(newtab.locator('.widget')).toHaveCount(1);
   await newtab.click('#gear');
+  await newtab.click('#tab-more');
   const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
   const file = await download.path();
   await newtab.click('#reset');
@@ -279,6 +286,7 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
 test('the welcome message greets by name and can be turned off', async ({ newtab }) => {
   await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening)$/);
   await newtab.click('#gear');
+  await newtab.click('#tab-page');
   await newtab.fill('#greetName', 'Rahat');
   await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening), Rahat$/);
   await newtab.waitForTimeout(400);
@@ -293,6 +301,7 @@ test('the welcome message size slider makes the text larger or smaller', async (
   const size = () => newtab.locator('#greet').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   const normal = await size();
   await newtab.click('#gear');
+  await newtab.click('#tab-page');
   await newtab.locator('#greetSize').fill('150');
   await expect(newtab.locator('#greetSizeOut')).toHaveText('150%');
   expect(await size()).toBeCloseTo(normal * 1.5, 0);
@@ -301,4 +310,22 @@ test('the welcome message size slider makes the text larger or smaller', async (
   await newtab.waitForTimeout(400);
   await newtab.reload();
   expect(await size()).toBeCloseTo(normal * 0.6, 0);
+});
+
+test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
+  await newtab.click('#gear');
+  await expect(newtab.getByRole('tab')).toHaveCount(5);
+  await newtab.click('#tab-look');
+  await newtab.locator('#tab-look').press('ArrowRight');
+  await expect(newtab.locator('#tab-page')).toBeFocused();
+  await expect(newtab.locator('#pane-page')).toBeVisible();
+  await expect(newtab.locator('#pane-look')).toBeHidden();
+  await newtab.keyboard.press('End');
+  await expect(newtab.locator('#tab-more')).toHaveAttribute('aria-selected', 'true');
+  await newtab.keyboard.press('ArrowRight');
+  await expect(newtab.locator('#tab-look')).toHaveAttribute('aria-selected', 'true');
+  await newtab.click('#tab-bookmarks');
+  await newtab.reload();
+  await newtab.click('#gear');
+  await expect(newtab.locator('#pane-bookmarks')).toBeVisible();
 });

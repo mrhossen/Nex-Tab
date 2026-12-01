@@ -280,7 +280,12 @@ document.addEventListener('paste', (e) => {
 
 addBtn.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(-1)));
 gear.addEventListener('click', () => void loadPanel().then((m) => m.togglePanel()));
-$('emptyOpen').addEventListener('click', () => void loadPanel().then((m) => m.togglePanel(true)));
+$('emptyOpen').addEventListener('click', () =>
+  void loadPanel().then((m) => {
+    m.showTab('page');
+    m.togglePanel(true);
+  }),
+);
 
 /* ---------- Start ---------- */
 apply();

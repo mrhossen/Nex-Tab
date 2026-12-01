@@ -8,7 +8,7 @@ import { BGS, CHOICES, PERIODS, periodOf, readSettings, WALLS, type BoolKey, typ
 import { loadAll } from '../core/store';
 import { loadPhoto, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
-import { PANEL_HTML } from './markup';
+import { PANEL_HTML, TABS, type Tab } from './markup';
 
 stage.insertAdjacentHTML('beforeend', PANEL_HTML);
 const panel = $('panel');
@@ -65,11 +65,12 @@ function sync(): void {
     else if (document.activeElement !== el) el.value = String(v);
   });
   $('dimOut').textContent = s.dim + '%';
-  $('greetName').hidden = $('greetSizeBox').hidden = !s.greet;
+  $('greetNameBox').hidden = $('greetSizeBox').hidden = !s.greet;
   $('greetSizeOut').textContent = s.greetSize + '%';
   panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
     el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && s.bg === 'photo') || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
   });
+  panel.querySelectorAll<HTMLElement>('[data-minimal-only]').forEach((el) => (el.hidden = s.theme === 'glass'));
   panel.querySelectorAll<HTMLElement>('[data-bm-only]').forEach((el) => (el.hidden = !s.bookmarks));
   $('swatches').inert = s.tod;
   $('todTry').hidden = !s.tod;
@@ -168,7 +169,7 @@ function renderWidgetAdds(): void {
   $('wNote').textContent = full
     ? `${MAX_WIDGETS} widgets is the limit. Remove one from its top bar to add another.`
     : `Up to ${MAX_WIDGETS} on the page at once. Drag a widget by its top bar to move it, and by its corner to resize it.`;
-  $('wTidy').hidden = widgetCounts.total === 0;
+  $('wLayout').hidden = widgetCounts.total === 0;
 }
 $('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));
 addEventListener('nexchrome:widgets', renderWidgetAdds);
@@ -242,6 +243,45 @@ $('backupInput').addEventListener('change', async (e) => {
   } catch {
     note.textContent = 'That file is not a NexChrome backup.';
   }
+});
+
+/* ---------- Tabs. The last one used is remembered on this device. ---------- */
+const TAB_KEY = 'nx-tab';
+const tabIds = TABS.map(([id]) => id);
+let tab: Tab = 'look';
+try {
+  const saved = localStorage.getItem(TAB_KEY) as Tab | null;
+  if (saved && tabIds.includes(saved)) tab = saved;
+} catch {
+  /* storage can be blocked; the first tab is fine */
+}
+export function showTab(next: Tab, focus = false): void {
+  tab = next;
+  for (const id of tabIds) {
+    const on = id === next;
+    const button = $('tab-' + id);
+    button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
+    $('pane-' + id).hidden = !on;
+  }
+  $('pane-' + next).scrollTop = 0;
+  panel.querySelector('.panel-body')!.scrollTop = 0;
+  if (focus) $('tab-' + next).focus();
+  try {
+    localStorage.setItem(TAB_KEY, next);
+  } catch {
+    /* not saved; nothing else depends on it */
+  }
+}
+showTab(tab);
+for (const id of tabIds) $('tab-' + id).addEventListener('click', () => showTab(id));
+panel.querySelector('.tabs')!.addEventListener('keydown', (e) => {
+  const k = (e as KeyboardEvent).key;
+  const i = tabIds.indexOf(tab), n = tabIds.length;
+  const to = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i - 1 + n) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1;
+  if (to < 0) return;
+  e.preventDefault();
+  showTab(tabIds[to], true);
 });
 
 /* ---------- Open and close ---------- */

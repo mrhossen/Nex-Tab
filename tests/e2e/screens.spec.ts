@@ -9,14 +9,17 @@ const items = [
   ['Figma', 'https://figma.com'], ['Notion', 'https://notion.so'], ['Wikipedia', 'https://wikipedia.org', 'w'],
 ].map(([name, url, key]) => ({ name, url, ...(key ? { key } : {}) }));
 
-const shots: [string, Record<string, unknown>, boolean?][] = [
-  ['minimal-light', { scheme: 'light', name: 'Rahat' }],
+const shots: [string, Record<string, unknown>, string?][] = [
+  ['minimal-light', { scheme: 'light', name: 'Alex' }],
   ['minimal-dark', { scheme: 'dark' }],
   ['glass-glow', { theme: 'glass', scheme: 'light' }],
   ['glass-aurora-dark', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2' }],
-  ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, true],
+  ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, 'look'],
+  ['glass-panel-page', { theme: 'glass', scheme: 'light', bg: 'halo', wall: '10', name: 'Rahat' }, 'page'],
+  ['glass-panel-widgets', { theme: 'glass', scheme: 'dark', bg: 'swirl', wall: '2' }, 'widgets'],
+  ['minimal-panel-more', { scheme: 'light' }, 'more'],
   ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
-  ['minimal-panel-dark', { scheme: 'dark' }, true],
+  ['minimal-panel-dark', { scheme: 'dark' }, 'bookmarks'],
 ];
 
 for (const [name, settings, panel] of shots) {
@@ -25,6 +28,7 @@ for (const [name, settings, panel] of shots) {
     await newtab.reload();
     if (panel) {
       await newtab.click('#gear');
+      await newtab.click(`#tab-${panel}`);
       await newtab.waitForTimeout(450);
     }
     await newtab.waitForTimeout(250);
