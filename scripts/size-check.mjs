@@ -1,0 +1,58 @@
+// Enforces the weight budget from the plan. Fails (exit 1) when any row is over.
+//   First paint: the page, the first-paint script, and the scripts and styles the page links.
+//   Everything:  every script, style and page in the build, including parts loaded on demand.
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const DIST = 'dist';
+const FIRST_PAINT_BUDGET = 25 * 1024;
+const TOTAL_BUDGET = 40 * 1024;
+
+const gz = (file) => gzipSync(readFileSync(join(DIST, file)), { level: 9 }).length;
+const walk = (dir) => readdirSync(dir).flatMap((n) => {
+  const p = join(dir, n);
+  return statSync(p).isDirectory() ? walk(p) : [relative(DIST, p)];
+});
+
+const files = walk(DIST);
+const code = files.filter((f) => /\.(js|css|html)$/.test(f));
+const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
+const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+const firstPaint = ['newtab.html', ...new Set(linked)];
+
+const problems = [];
+const sum = (list) => list.reduce((n, f) => n + gz(f), 0);
+const fp = sum(firstPaint), all = sum(code);
+
+// Structure rows: no background worker, no content scripts, no host access.
+const manifest = JSON.parse(readFileSync(join(DIST, 'manifest.json'), 'utf8'));
+for (const key of ['background', 'content_scripts', 'host_permissions', 'optional_host_permissions', 'web_accessible_resources']) {
+  if (manifest[key]) problems.push(`manifest has "${key}"`);
+}
+const allowed = new Set(['storage', 'search', 'favicon']);
+for (const p of manifest.permissions || []) if (!allowed.has(p)) problems.push(`unexpected permission "${p}"`);
+
+// Network row: nothing in the shipped code may call out.
+const NETWORK = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\s*\(|new\s+(XMLHttpRequest|WebSocket|EventSource)\b/;
+for (const f of code.filter((f) => f.endsWith('.js'))) {
+  const src = readFileSync(join(DIST, f), 'utf8');
+  if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+  if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+}
+
+const kb = (n) => (n / 1024).toFixed(1) + ' KB';
+console.log('First paint (gzip):');
+for (const f of firstPaint) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
+console.log(`  ${'total'.padEnd(34)} ${kb(fp)} of ${kb(FIRST_PAINT_BUDGET)}`);
+console.log('Loaded on demand (gzip):');
+for (const f of code.filter((f) => !firstPaint.includes(f))) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
+console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
+
+if (fp > FIRST_PAINT_BUDGET) problems.push(`first paint is ${kb(fp)}, over ${kb(FIRST_PAINT_BUDGET)}`);
+if (all > TOTAL_BUDGET) problems.push(`all code is ${kb(all)}, over ${kb(TOTAL_BUDGET)}`);
+if (problems.length) {
+  console.error('\nWeight budget failed:\n  ' + problems.join('\n  '));
+  process.exit(1);
+}
+console.log('\nWeight budget passed.');
