@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
-const TOTAL_BUDGET = 55 * 1024;
+const TOTAL_BUDGET = 45 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -35,7 +35,7 @@ const manifest = JSON.parse(readFileSync(join(DIST, 'manifest.json'), 'utf8'));
 for (const key of ['background', 'content_scripts', 'host_permissions', 'optional_host_permissions', 'web_accessible_resources']) {
   if (manifest[key]) problems.push(`manifest has "${key}"`);
 }
-const allowed = new Set(['storage', 'search', 'favicon', 'sidePanel']);
+const allowed = new Set(['storage', 'search', 'favicon']);
 for (const p of manifest.permissions || []) if (!allowed.has(p)) problems.push(`unexpected permission "${p}"`);
 
 // Network row: nothing in the shipped code may call out.

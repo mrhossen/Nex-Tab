@@ -62,35 +62,10 @@ not include them. "Open all" uses `chrome.tabs.create`, which needs no permissio
 links. The all-code budget went from 40 to 45 KB for this widget (Rahat's call, 2 December 2026); first paint
 is unchanged.
 
-## Themes (Nex-Theme plan, phase 1)
+## Themes removed (0.5.0)
 
-Nex Tab takes in the Nex-Theme plan (Rahat, 2 December 2026). A theme is the look part of the settings: style,
-appearance, tone, your own color, background and palette (with a separate pair for dark mode), glass, and the
-bookmark look. It is not a second settings store: applying a theme just sets those settings, so the first-paint
-cache and sync work as before. Twelve built-in themes; up to 12 of your own sync as one `themes` item. A theme
-file (`*.nextheme.json`) moves one theme; the backup file carries all of yours.
-
-Your own color is one seed. CSS derives the accent with relative color syntax at the lightness and chroma
-each scheme already uses, so light and dark stay readable without JavaScript at first paint. The panel still
-checks the contrast of button text on it and warns under 4.5 to 1. True black forces dark. The all-code budget
-is 55 KB (Rahat's call, 2 December 2026) to make room for the Studio and the theme exporter.
-
-## Studio in the side panel (phase 2)
-
-The Studio is the new tab page itself opened as `newtab.html?studio` in Chrome's side panel (`studio.html` only
-redirects, because extension pages may not run inline scripts). In Studio mode the page shows only the settings,
-which stay open. Every change goes to sync storage as before, so each open new tab updates at once. No second
-editor to keep in step, and the Studio costs about 0.6 KB. The toolbar button opens it through
-`sidePanel.setPanelBehavior`, set from the new tab page, so there is still no background worker. The settings
-panel has a button to move into the side panel. Adds the `sidePanel` permission, which shows no install warning.
-
-## Window colors (phase 3)
-
-Chrome has no API to recolor the window frame, so the Look tab offers two routes. Quick: copy the main color
-and paste it into Customize Chrome. Exact: download a theme package (`nex-tab-theme.zip`, one manifest with
-the 24 color keys from Chromium's `browser_theme_pack.cc`, under 2 KB) and load it unpacked. The colors come
-from what the page actually shows (the wallpaper's base color or the page background, the text and the
-accent), and text keys fall back to black or white when they would drop under 4.5 to 1. A browser test loads
-the downloaded package into Chrome to prove it is valid. Theme images (frame and toolbar pictures) are not
-exported yet. The exporter is its own 1.5 KB chunk, loaded only when used, with its own small ZIP writer.
-Per-site tab colors are not possible in Chrome and are not attempted.
+Versions 0.2 to 0.4 added the Nex-Theme features: built-in and saved themes, your own color, tone, a separate
+dark look, the side panel Studio and window-color export. Rahat asked to remove them on 2 December 2026, so
+0.5.0 is 0.1.2's code again. Settings saved by those versions still load: unknown keys are ignored, and the
+old `themes` sync item is deleted on the next load. The `sidePanel` permission is gone, and the all-code
+budget is back to 45 KB.

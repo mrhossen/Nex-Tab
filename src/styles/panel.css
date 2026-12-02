@@ -13,8 +13,6 @@
   transform: translateX(calc(100% + 40px)); visibility: hidden;
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s, background-color .3s, border-color .3s;
 }
-.stage[data-studio] .panel { inset: 0; width: auto; border-radius: 0; border: 0; box-shadow: none; transition: none; }
-.panel-head .spacer { flex: 1; }
 .panel.open { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s, background-color .3s, border-color .3s; }
 .stage[data-theme="minimal"] .panel { box-shadow: 0 2px 6px rgb(var(--shadow-rgb) / .08), 0 24px 60px rgb(var(--shadow-rgb) / .2); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 8px 20px; }
@@ -104,17 +102,3 @@ input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
 .fonts label[for$="-vibes"] { font-family: "nx-vibes", var(--font); font-weight: 400; font-size: 21px; }
 .fonts label[for$="-serif"] { font-family: var(--gf-serif); }
 .fonts label[for$="-mono"] { font-family: var(--gf-mono); }
-
-/* ---------- Themes ---------- */
-.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.preset { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 6px 8px; border: 1px solid var(--surface-edge); border-radius: 12px; background: none; font-size: 12px; font-weight: 600; color: var(--ink); text-align: center; }
-.preset:hover { background: var(--seg-track); }
-.preset[aria-pressed="true"] { outline: 2px solid var(--focus-edge); outline-offset: 1px; }
-.preset-chip { height: 34px; border-radius: 8px; border: 1px solid rgb(127 127 127 / .25); background: linear-gradient(135deg, var(--p-bg) 0 62%, var(--p-acc) 62%); }
-.my-themes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.theme-row { gap: 6px; }
-.theme-row .reset { padding-inline: 8px; }
-.theme-row[data-on] .mini { border-color: var(--focus-edge); }
-.row.tight { gap: 8px; }
-#seedIn { width: 40px; height: 30px; padding: 0; border: 1px solid var(--surface-edge); border-radius: 8px; background: none; cursor: pointer; }
-.note.warn { color: oklch(.6 .19 35); }

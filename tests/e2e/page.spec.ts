@@ -571,137 +571,16 @@ test.describe('project links', () => {
   });
 });
 
-test.describe('themes', () => {
-  test('a built-in theme applies at once and shows as picked', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'True black' }).click();
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-tone', 'black');
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
-    expect(await newtab.evaluate(() => getComputedStyle(document.body.querySelector('#stage')!).backgroundColor)).toBe('rgb(0, 0, 0)');
-    await expect(newtab.getByRole('button', { name: 'True black' })).toHaveAttribute('aria-pressed', 'true');
-    await newtab.getByRole('button', { name: 'High contrast' }).click();
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-tone', 'contrast');
+test('settings saved by the theme versions (0.2 to 0.4) still load, and old saved themes are cleared', async ({ newtab }) => {
+  await seed(newtab, {
+    settings: { theme: 'glass', bg: 'swirl', wall: '2', seed: '#e4572e', tone: 'black', split: true, bgD: 'nebula', wallD: '6' },
+    themes: { list: [{ n: 'Work', t: { theme: 'glass' } }] },
   });
-
-  test('your own color sets the accent and reports its contrast', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.locator('#seedIn').fill('#e4572e');
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-seed', '');
-    await expect(newtab.locator('#seedNote')).toContainText('to 1 on buttons');
-    const accent = await newtab.evaluate(() => getComputedStyle(document.getElementById('stage')!).getPropertyValue('--accent'));
-    expect(accent).toContain('from');
-    await newtab.getByRole('button', { name: 'Default' }).click();
-    await expect(newtab.locator('#stage')).not.toHaveAttribute('data-seed', '');
-  });
-
-  test('save, rename, keep after a reload, and delete your own theme', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'Ocean' }).click();
-    await newtab.getByRole('button', { name: 'Save current look' }).click();
-    const name = newtab.locator('#myThemes input');
-    await expect(name).toHaveValue('My theme 1');
-    await name.fill('Work');
-    await name.press('Enter');
-    await newtab.waitForTimeout(600);
-    expect(await newtab.evaluate(() => chrome.storage.sync.get('themes').then((r) => r.themes.list[0].n))).toBe('Work');
-    await newtab.getByRole('button', { name: 'Minimal' }).click();
-    await newtab.reload();
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'Use Work' }).click();
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'swirl');
-    await newtab.getByRole('button', { name: 'Delete Work' }).click();
-    await expect(newtab.locator('#myThemes input')).toHaveCount(0);
-  });
-
-  test('a theme file exports and imports', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'Lavender' }).click();
-    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#themeExport')]);
-    const file = (await download.path())!;
-    const data = JSON.parse(await (await import('node:fs/promises')).readFile(file, 'utf8'));
-    expect(data).toMatchObject({ app: 'Nex Tab', kind: 'theme', theme: { theme: 'glass', bg: 'halo', seed: '#7c5cc4' } });
-    await newtab.getByRole('button', { name: 'Minimal' }).click();
-    await newtab.setInputFiles('#themeInput', file);
-    await expect(newtab.locator('#themeNote')).toContainText('Imported My Nex Tab theme');
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'halo');
-    await expect(newtab.locator('#myThemes input')).toHaveValue('My Nex Tab theme');
-  });
-
-  test('a separate dark look follows the computer and can be edited from light', async ({ newtab }) => {
-    await newtab.emulateMedia({ colorScheme: 'light' });
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'Glass', exact: true }).click();
-    await newtab.click('label[for="split"]');
-    await newtab.click('label[for="edit-for-dark"]');
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
-    await newtab.click('label[for="bg-nebula"]');
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'nebula');
-    await newtab.keyboard.press('Escape');
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
-    await newtab.emulateMedia({ colorScheme: 'dark' });
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'nebula');
-    await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('settings').then((r) => [r.settings?.bg, r.settings?.bgD]))).toEqual(['glow', 'nebula']);
-  });
-});
-
-test.describe('studio', () => {
-  test('the side panel page opens straight into the settings and changes every open new tab', async ({ context, extId, newtab }) => {
-    const studio = await context.newPage();
-    await studio.setViewportSize({ width: 380, height: 800 });
-    await studio.goto(`chrome-extension://${extId}/studio.html`);
-    await expect(studio).toHaveURL(/newtab\.html\?studio$/);
-    await expect(studio.locator('#panel')).toHaveClass(/open/);
-    await expect(studio.locator('#panel h2')).toHaveText('Nex Tab Studio');
-    await expect(studio.locator('#q')).toBeHidden();
-    await expect(studio.locator('#studioBtn')).toBeHidden();
-    await studio.keyboard.press('Escape');
-    await expect(studio.locator('#panel')).toHaveClass(/open/);
-    await studio.getByRole('button', { name: 'Sunset' }).click();
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'gradient');
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-seed', '');
-  });
-
-  test('the settings panel offers to open in the side panel', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await expect(newtab.getByRole('button', { name: 'Open in the side panel' })).toBeVisible();
-  });
-});
-
-test.describe('window colors', () => {
-  test('the downloaded theme is a valid Chrome theme that matches the page', async ({ context, newtab }) => {
-    const { execFileSync } = await import('node:child_process');
-    const { mkdtempSync, readFileSync } = await import('node:fs');
-    const { tmpdir } = await import('node:os');
-    const path = await import('node:path');
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'Forest' }).click();
-    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#frameDownload')]);
-    expect(download.suggestedFilename()).toBe('nex-tab-theme.zip');
-    const out = mkdtempSync(path.join(tmpdir(), 'nxtheme-'));
-    execFileSync('python3', ['-I', '-c', 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', (await download.path())!, out]);
-    const dir = path.join(out, 'nex-tab-theme');
-    const m = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-    expect(m.manifest_version).toBe(3);
-    expect(readFileSync(path.join(dir, 'manifest.json')).length).toBeLessThan(2048);
-    const c = m.theme.colors as Record<string, number[]>;
-    expect(Object.keys(c)).toHaveLength(24);
-    const lum = (rgb: number[]) => rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-    const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    expect(ratio(c.tab_text, c.toolbar)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(c.omnibox_text, c.omnibox_background)).toBeGreaterThanOrEqual(4.5);
-    const bg = await newtab.evaluate(() => getComputedStyle(document.getElementById('wall')!).backgroundColor);
-    expect(bg).not.toBe('rgba(0, 0, 0, 0)');
-    const cdp = await context.browser()!.newBrowserCDPSession();
-    const r = (await cdp.send('Extensions.loadUnpacked' as never, { path: dir } as never)) as { id: string };
-    expect(r.id).toMatch(/^[a-p]{32}$/);
-  });
-
-  test('copy color puts the main color on the clipboard', async ({ context, newtab }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await newtab.click('#gear');
-    await newtab.getByRole('button', { name: 'True black' }).click();
-    await newtab.click('#frameCopy');
-    await expect(newtab.locator('#frameNote')).toHaveText('Copied #000000. Paste it as the custom color in Customize Chrome.');
-  });
+  await newtab.reload();
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+  await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'swirl');
+  await expect(newtab.locator('#stage')).not.toHaveAttribute('data-tone', /.*/);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('themes').then((r) => r.themes ?? null))).toBeNull();
+  await newtab.click('#gear');
+  await expect(newtab.locator('#presets')).toHaveCount(0);
 });

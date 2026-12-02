@@ -18,20 +18,7 @@ export type Tab = (typeof TABS)[number][0];
 const pane = (id: Tab, html: string) => `<div class="pane" id="pane-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0" hidden>${html}</div>`;
 
 const LOOK =
-  sect('Themes',
-    item('<div class="presets" id="presets" role="group" aria-label="Built-in themes"></div>') +
-    item('<p class="group-label">Your themes</p><div class="my-themes" id="myThemes"></div>' +
-      '<div class="row start"><button class="reset" id="themeSave" type="button">Save current look</button><button class="reset" id="themeExport" type="button">Export</button><button class="reset" id="themeImport" type="button">Import</button></div>' +
-      '<input type="file" id="themeInput" accept="application/json,.json" hidden>' +
-      note('A theme holds the style, colors, background and bookmark look. Yours sync to your other computers.', ' id="themeNote" aria-live="polite"'))) +
-  sect('Theme', item(seg('theme', 'Style')) + item(seg('scheme', 'Appearance')) + item(seg('tone', 'Tone'))) +
-  sect('Your color',
-    item('<div class="row"><label class="group-label" for="seedIn">Main color</label><span class="row tight"><input type="color" id="seedIn" value="#3157e0"><button class="reset" id="seedClear" type="button">Default</button></span></div>' +
-      note('', ' id="seedNote" aria-live="polite"'))) +
-  sect('Light and dark',
-    item(sw('split', 'Different look in dark mode') + note('Pick one background and palette for light, and another for dark.')) +
-    item('<div class="group-label">Editing the look for</div><div class="seg" id="editFor" role="radiogroup" aria-label="Editing the look for"></div>', ' id="editForBox" data-glass-only'),
-    ' data-glass-only') +
+  sect('Theme', item(seg('theme', 'Style')) + item(seg('scheme', 'Appearance'))) +
   note('Pick Glass for backgrounds, colors and the frosted look.', ' data-minimal-only') +
   sect('Background',
     item('<div class="bg-styles" id="bgStyles" role="radiogroup" aria-label="Background"></div>') +
@@ -47,11 +34,7 @@ const LOOK =
   sect('Glass',
     item(seg('strength', 'Glass strength')) +
     item('<label class="group-label" for="dim">Wallpaper dimming <output id="dimOut" for="dim">15%</output></label><input type="range" id="dim" min="0" max="60" step="1" value="15" data-key="dim">' + note('Fades the wallpaper so text stays readable.')),
-    ' data-glass-only') +
-  sect('Window colors',
-    item('<div class="row"><span class="note grow">Quick match: copy your main color, then in Chrome open Settings, Appearance, Customize Chrome and paste it as a custom color.</span><button class="reset" id="frameCopy" type="button">Copy color</button></div>') +
-    item('<div class="row"><span class="note grow">Exact match: a small theme for the window frame, tabs and toolbar.</span><button class="reset" id="frameDownload" type="button">Download theme</button></div>' +
-      note('Unzip it, open chrome://extensions, turn on Developer mode, choose Load unpacked and pick the nex-tab-theme folder. Chrome can only change the window from a theme, so download again after you change your look.', ' id="frameNote" aria-live="polite"')));
+    ' data-glass-only');
 
 const PAGE =
   sect('Welcome message',
@@ -88,15 +71,14 @@ const MORE =
   sect('Share this look', item(
     '<div class="row"><input class="mini grow" id="lookCode" type="text" readonly aria-label="Your look code"><button class="reset" id="lookCopy" type="button">Copy</button></div>' +
     '<div class="row"><input class="mini grow" id="lookIn" type="text" placeholder="Paste a code" aria-label="Paste a look code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="reset" id="lookApply" type="button">Apply</button></div>' +
-    note('The code holds your theme, background and bookmark style. It leaves out your own color, tone and bookmarks; use a theme file for those.', ' id="lookNote" aria-live="polite"'))) +
+    note('The code holds your theme, background and bookmark style. It leaves out your bookmarks and photo.', ' id="lookNote" aria-live="polite"'))) +
   sect('Backup', item(
     '<div class="row start"><button class="reset" id="backupExport" type="button">Export file</button><button class="reset" id="backupImport" type="button">Import file</button></div><input type="file" id="backupInput" accept="application/json,.json" hidden>' +
     note('One small file with your settings, bookmarks and widgets. Your photo and uploaded icons are not included.', ' id="backupNote" aria-live="polite"'))) +
   sect('Start over', item('<div class="row"><span class="note">Puts every setting back to how it started. Your bookmarks and widgets stay.</span><button class="reset" id="reset" type="button">Reset</button></div>'));
 
 export const PANEL_HTML =
-  '<aside class="panel surface" id="panel" aria-label="Settings"><div class="panel-head"><h2>Settings</h2><span class="spacer"></span>' +
-  '<button class="icon-btn" id="studioBtn" type="button" aria-label="Open in the side panel" title="Open in the side panel"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M9.75 2.75v10.5"/></svg></button>' +
+  '<aside class="panel surface" id="panel" aria-label="Settings"><div class="panel-head"><h2>Settings</h2>' +
   '<button class="icon-btn" id="closePanel" type="button" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>' +
   '<div class="tabs" role="tablist" aria-label="Settings sections">' +
   TABS.map(([id, label, svg]) => `<button class="tab" type="button" role="tab" id="tab-${id}" aria-controls="pane-${id}" aria-selected="false" tabindex="-1">${svg}<span>${label}</span></button>`).join('') +

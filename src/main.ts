@@ -9,7 +9,7 @@ import { getIcons, onIconChange } from './core/icons';
 import { go, openUrl } from './core/nav';
 import { paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
 import { greeting, readSettings } from './core/settings';
-import { cache, loadAll, onRemoteChange, stable } from './core/store';
+import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
 import { loadEditor, loadPanel, loadPhoto, loadWidgets } from './lazy';
 
 const input = $<HTMLInputElement>('q');
@@ -22,10 +22,7 @@ const gear = $<HTMLButtonElement>('gear');
    Chrome gives keyboard focus to its own address bar on a new tab. With the experimental setting on,
    the page reloads itself once through chrome.tabs, which hands focus to the page. */
 const params = new URLSearchParams(location.search);
-/** The Studio: this page in Chrome's side panel, showing only the settings. Changes show in every open new tab. */
-const studio = params.has('studio');
-if (studio) document.title = 'Nex Tab Studio';
-if (app.s.focusBar && app.s.search && !params.has('f') && !studio) {
+if (app.s.focusBar && app.s.search && !params.has('f')) {
   chrome.tabs.getCurrent((tab) => {
     if (tab?.id !== undefined) chrome.tabs.update(tab.id, { url: chrome.runtime.getURL('newtab.html?f=1') });
   });
@@ -250,8 +247,6 @@ function apply(): void {
   for (const fn of app.listeners) fn();
 }
 app.apply = apply;
-// A separate dark look follows the computer switching between light and dark.
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.s.split && apply());
 
 /* ---------- Zen mode: after a few idle seconds only the background is left ---------- */
 const zen = {
@@ -259,7 +254,7 @@ const zen = {
   wake(): void {
     delete stage.dataset.zen;
     clearTimeout(zen.timer);
-    if (app.s.zen && !studio) zen.timer = setTimeout(zen.rest, 3500);
+    if (app.s.zen) zen.timer = setTimeout(zen.rest, 3500);
   },
   rest(): void {
     if (!app.s.zen) return;
@@ -354,9 +349,8 @@ function takeRemote(data: Record<string, unknown>): void {
 void loadAll().then((all) => {
   if (!all) return;
   takeRemote({ settings: all.settings ?? null, set0: all.set0, set1: all.set1, set2: all.set2 });
+  // Saved themes from versions 0.2 to 0.4, which had a theme feature. Unknown settings are already ignored.
+  if (all.themes) drop('themes');
   if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));
 });
 onRemoteChange(takeRemote);
-// The toolbar button opens the Studio in the side panel. Chrome remembers this, so it costs nothing later.
-if (studio) void loadPanel().then((m) => m.togglePanel(true));
-else void chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true }).catch(() => {});

@@ -10,7 +10,7 @@
   --glass-edge: rgb(255 255 255 / .72); --glass-hi: rgb(255 255 255 / .9);
   --glass-ink: #14161b; --glass-muted: rgb(20 22 27 / .68);
   --glass-track: rgb(20 26 44 / .09); --glass-thumb: rgb(255 255 255 / .82); --glass-ring: rgb(255 255 255 / .62);
-  --sd-bg: .965; --sd-sf: .995; --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
+  --acc-l: .52; --acc-c: .19; --scrim-rgb: 255 255 255; --mono-l: .5; --mono-c: .16; --tint-l: .92; --tint-c: .06; --tint-a: .9;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
@@ -24,7 +24,7 @@
     --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
     --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
     --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
-    --sd-bg: .17; --sd-sf: .215; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+    --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
     color-scheme: dark;
   }
 }
@@ -37,14 +37,13 @@
   --glass-edge: rgb(255 255 255 / .17); --glass-hi: rgb(255 255 255 / .16);
   --glass-ink: #f4f5f8; --glass-muted: rgb(244 245 248 / .7);
   --glass-track: rgb(0 0 0 / .26); --glass-thumb: rgb(255 255 255 / .18); --glass-ring: rgb(255 255 255 / .24);
-  --sd-bg: .17; --sd-sf: .215; --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
+  --acc-l: .78; --acc-c: .12; --scrim-rgb: 0 0 0; --mono-l: .82; --mono-c: .11; --tint-l: .36; --tint-c: .08; --tint-a: .75;
   color-scheme: dark;
 }
 
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font); }
 [hidden] { display: none !important; }
-.stage[data-studio] .center, .stage[data-studio] .gear, .stage[data-studio] .widgets { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -74,21 +73,6 @@ button { cursor: pointer; }
   --accent: oklch(var(--acc-l) var(--acc-c) var(--ph)); --accent-soft: oklch(var(--acc-l) var(--acc-c) var(--ph) / .24);
   --surface-fill: color-mix(in oklab, rgb(var(--glass-rgb) / var(--glass-a)) 86%, oklch(var(--acc-l) var(--acc-c) var(--ph) / var(--glass-a)));
 }
-
-/* Your own color: buttons, links and the focus ring take it, lightened or deepened to stay readable.
-   Minimal also tints the page and cards with it. */
-.stage[data-seed] {
-  --accent: oklch(from var(--seed) var(--acc-l) min(c, var(--acc-c)) h); --accent-soft: oklch(from var(--seed) var(--acc-l) min(c, var(--acc-c)) h / .22);
-}
-.stage[data-seed][data-theme="minimal"] { --bg: oklch(from var(--seed) var(--sd-bg) min(c, .018) h); --surface: oklch(from var(--seed) var(--sd-sf) min(c, .012) h); }
-/* True black for OLED screens, and high contrast for stronger text and edges. */
-.stage[data-tone="black"] { --bg: #000; --surface: #0c0c0e; --wall-base-l: .05; --glass-rgb: 0 0 0; }
-.stage[data-tone="black"][data-seed][data-theme="minimal"] { --bg: #000; --surface: #0c0c0e; }
-.stage[data-tone="contrast"] {
-  --muted: var(--fg); --glass-muted: var(--glass-ink);
-  --hairline: color-mix(in srgb, var(--fg) 55%, transparent); --glass-edge: color-mix(in srgb, var(--glass-ink) 55%, transparent);
-}
-.stage[data-theme="glass"][data-tone="contrast"] { --glass-a: .86; }
 
 .surface {
   background: var(--surface-fill); border: 1px solid var(--surface-edge);
