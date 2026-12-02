@@ -60,6 +60,8 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   else d.scheme = scheme;
   stage.style.setProperty('--dim', String(s.dim / 100));
   stage.style.setProperty('--greet-scale', String(s.greetSize / 100));
+  if (s.greetFont === 'system') delete d.greetFont;
+  else d.greetFont = s.greetFont;
   if (usePhoto && s.photoTint && photo.hue !== null) {
     d.photoTint = '';
     stage.style.setProperty('--ph', String(photo.hue));

@@ -110,9 +110,13 @@ describe('welcome message', () => {
   it('adds the name when there is one', () => {
     expect(greeting(8, 'Rahat')).toBe('Good morning, Rahat');
   });
-  it('keeps the text size between 60% and 160%, in steps of 5', () => {
+  it('keeps the text size between 60% and 200%, in steps of 5', () => {
     expect(DEFAULTS.greetSize).toBe(100);
-    expect(readSettings({ greetSize: 300 }).greetSize).toBe(160);
+    expect(readSettings({ greetSize: 300 }).greetSize).toBe(200);
+    expect(readSettings({ greetSize: 200 }).greetSize).toBe(200);
+    expect(DEFAULTS.greetFont).toBe('system');
+    expect(readSettings({ greetFont: 'serif' }).greetFont).toBe('serif');
+    expect(readSettings({ greetFont: 'comic' }).greetFont).toBe('system');
     expect(readSettings({ greetSize: 10 }).greetSize).toBe(60);
     expect(readSettings({ greetSize: 123 }).greetSize).toBe(125);
     expect(readSettings({ greetSize: 'big' }).greetSize).toBe(100);

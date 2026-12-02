@@ -7,7 +7,7 @@ glass look. It is built to weigh almost nothing.
   palettes, 14 dark scenes (stars, galaxies, code, lights), or your own photo.
 - **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
-- **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size, and it can be turned off.
+- **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size from 60% to 200%, six fonts already on your computer change its look, and it can be turned off.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
   photo, zen mode, a share code for your look, and a backup file.
 - **Widgets** you can drag and resize: sticky notes, to-do, today's focus, countdown, focus timer, habit

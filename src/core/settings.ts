@@ -14,6 +14,7 @@ export const CHOICES = {
   bmFill: [['plain', 'Plain'], ['tint', 'Tinted'], ['solid', 'Solid'], ['outline', 'Outline']],
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
+  greetFont: [['system', 'Default'], ['rounded', 'Rounded'], ['geometric', 'Geometric'], ['serif', 'Serif'], ['elegant', 'Elegant'], ['mono', 'Mono']],
 } as const;
 
 type ChoiceKey = keyof typeof CHOICES;
@@ -55,10 +56,12 @@ export interface Settings {
   bmFill: ChoiceValue<'bmFill'>;
   bmIcon: ChoiceValue<'bmIcon'>;
   sets: ChoiceValue<'sets'>;
+  /** Typeface of the welcome message. All are fonts already on the computer. */
+  greetFont: ChoiceValue<'greetFont'>;
   bg: Bg;
   wall: string;
   dim: number;
-  /** Size of the welcome message, in percent of the normal size (60 to 160). */
+  /** Size of the welcome message, in percent of the normal size (60 to 200). */
   greetSize: number;
   search: boolean;
   bookmarks: boolean;
@@ -79,7 +82,7 @@ export interface Settings {
 export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
-  bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1',
+  bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system',
   bg: 'glow', wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
@@ -108,7 +111,7 @@ export function readSettings(saved: unknown): Settings {
     if (/^([1-9]|1[0-2])$/.test(String(src.wall))) out.wall = String(src.wall);
   }
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
-  if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(160, Math.max(60, Math.round(src.greetSize / 5) * 5));
+  if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(200, Math.max(60, Math.round(src.greetSize / 5) * 5));
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
   if (typeof src.name === 'string') out.name = src.name.replace(/\s+/g, ' ').trim().slice(0, 24);

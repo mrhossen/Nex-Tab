@@ -40,7 +40,8 @@ const PAGE =
   sect('Welcome message',
     item(sw('greetOn', 'Welcome message', 'greet') + note('Says good morning, good afternoon or good evening above the search bar.')) +
     item('<label class="group-label" for="greetName">Your name <span class="opt">Optional</span></label><input class="mini" id="greetName" type="text" maxlength="24" placeholder="Your name" autocomplete="off" data-key="name" data-text>', ' id="greetNameBox"') +
-    item('<label class="group-label" for="greetSize">Text size <output id="greetSizeOut" for="greetSize">100%</output></label><input type="range" id="greetSize" min="60" max="160" step="5" value="100" data-key="greetSize">', ' id="greetSizeBox"')) +
+    item('<label class="group-label" for="greetSize">Text size <output id="greetSizeOut" for="greetSize">100%</output></label><input type="range" id="greetSize" min="60" max="200" step="5" value="100" data-key="greetSize">', ' id="greetSizeBox"') +
+    item('<div class="group-label">Font</div><div class="fonts" data-seg="greetFont" role="radiogroup" aria-label="Font"></div>' + note('Uses fonts already on your computer, so nothing is downloaded.'), ' id="greetFontBox"')) +
   sect('Search',
     item(sw('search', 'Search bar') + note('Turn it off for a page of just your bookmarks.')) +
     item(seg('openIn', 'Open links in')) +

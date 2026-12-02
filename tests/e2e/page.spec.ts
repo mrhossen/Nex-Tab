@@ -327,6 +327,26 @@ test('the welcome message size slider makes the text larger or smaller', async (
   expect(await size()).toBeCloseTo(normal * 0.6, 0);
 });
 
+test('the welcome message goes up to 200% and can use another font', async ({ newtab }) => {
+  const size = () => newtab.locator('#greet').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const font = () => newtab.locator('#greet').evaluate((e) => getComputedStyle(e).fontFamily);
+  const normal = await size();
+  await newtab.click('#gear');
+  await newtab.click('#tab-page');
+  await newtab.locator('#greetSize').fill('200');
+  await expect(newtab.locator('#greetSizeOut')).toHaveText('200%');
+  expect(await size()).toBeCloseTo(normal * 2, 0);
+  await newtab.click('label[for="set-greetFont-serif"]');
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-greet-font', 'serif');
+  expect(await font()).toContain('Georgia');
+  await newtab.waitForTimeout(400);
+  await newtab.reload();
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-greet-font', 'serif');
+  await newtab.click('#gear');
+  await newtab.click('label[for="set-greetFont-system"]');
+  await expect(newtab.locator('#stage')).not.toHaveAttribute('data-greet-font', /./);
+});
+
 test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
   await newtab.click('#gear');
   await expect(newtab.getByRole('tab')).toHaveCount(5);

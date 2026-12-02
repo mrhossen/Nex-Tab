@@ -83,3 +83,14 @@ input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
 .switch input:checked + span::after { transform: translateX(18px); }
 .reset { align-self: flex-start; padding: 8px 14px; border-radius: 10px; border: 0; background: var(--seg-track); font-size: 13px; font-weight: 600; color: var(--ink); }
 
+
+.fonts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fonts input { position: absolute; opacity: 0; pointer-events: none; }
+.fonts label { padding: 10px 4px; border-radius: 10px; border: 1px solid var(--surface-edge); font-size: 15px; font-weight: 600; text-align: center; color: var(--ink-muted); cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fonts input:checked + label { color: var(--ink); background: var(--seg-thumb); box-shadow: 0 0 0 1.5px var(--ink); }
+.fonts input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fonts label[for$="-rounded"] { font-family: var(--gf-rounded); }
+.fonts label[for$="-geometric"] { font-family: var(--gf-geometric); }
+.fonts label[for$="-serif"] { font-family: var(--gf-serif); }
+.fonts label[for$="-elegant"] { font-family: var(--gf-serif); font-style: italic; font-weight: 400; }
+.fonts label[for$="-mono"] { font-family: var(--gf-mono); }

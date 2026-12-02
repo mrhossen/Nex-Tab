@@ -21,6 +21,9 @@ const shots: [string, Record<string, unknown>, string?][] = [
   ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
   ['minimal-panel-dark', { scheme: 'dark' }, 'bookmarks'],
   ['glass-panel-scenes', { theme: 'glass', scheme: 'dark', bg: 'galaxy' }, 'look'],
+  ['glass-panel-fonts', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex', greetSize: 160, greetFont: 'elegant' }, 'page'],
+  ...['system', 'rounded', 'geometric', 'serif', 'elegant', 'mono']
+    .map((f): [string, Record<string, unknown>] => [`font-${f}`, { theme: 'glass', scheme: 'dark', bg: 'stars', name: 'Alex', greetSize: 200, greetFont: f }]),
   ...['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars']
     .map((bg): [string, Record<string, unknown>] => [`scene-${bg}`, { theme: 'glass', scheme: 'light', bg, name: 'Alex' }]),
 ];
@@ -34,6 +37,7 @@ for (const [name, settings, panel] of shots) {
       await newtab.click(`#tab-${panel}`);
       await newtab.waitForTimeout(450);
       if (name === 'glass-panel-scenes') await newtab.locator('#bgScenes').scrollIntoViewIfNeeded();
+      if (name === 'glass-panel-fonts') await newtab.locator('#greetFontBox').scrollIntoViewIfNeeded();
     }
     await newtab.waitForTimeout(250);
     await newtab.screenshot({ path: `${dir}/${name}.png` });

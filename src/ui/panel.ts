@@ -67,7 +67,7 @@ function sync(): void {
     else if (document.activeElement !== el) el.value = String(v);
   });
   $('dimOut').textContent = s.dim + '%';
-  $('greetNameBox').hidden = $('greetSizeBox').hidden = !s.greet;
+  $('greetNameBox').hidden = $('greetSizeBox').hidden = $('greetFontBox').hidden = !s.greet;
   $('greetSizeOut').textContent = s.greetSize + '%';
   panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
     el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && (s.bg === 'photo' || isScene(s.bg))) || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');

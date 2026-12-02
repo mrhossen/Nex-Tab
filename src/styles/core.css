@@ -339,3 +339,14 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 /* Welcome line above the search bar. */
 .greet { margin: 0 0 6px; font-size: calc(clamp(24px, 3.4vw, 34px) * var(--greet-scale, 1)); font-weight: 650; letter-spacing: -.02em; line-height: 1.15; text-align: center; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
 .stage[data-theme="glass"] .greet { text-shadow: 0 1px 14px rgb(var(--scrim-rgb) / .35); }
+
+/* Welcome message fonts. Only fonts that come with the computer, so nothing is downloaded. */
+.stage { --gf-rounded: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, Quicksand, "Varela Round", var(--font);
+  --gf-geometric: "Avenir Next", Avenir, Futura, Bahnschrift, "Century Gothic", Montserrat, var(--font);
+  --gf-serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, Cambria, serif;
+  --gf-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace; }
+.stage[data-greet-font="rounded"] .greet { font-family: var(--gf-rounded); }
+.stage[data-greet-font="geometric"] .greet { font-family: var(--gf-geometric); font-weight: 600; letter-spacing: -.01em; }
+.stage[data-greet-font="serif"] .greet { font-family: var(--gf-serif); font-weight: 600; letter-spacing: -.01em; }
+.stage[data-greet-font="elegant"] .greet { font-family: var(--gf-serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
+.stage[data-greet-font="mono"] .greet { font-family: var(--gf-mono); font-weight: 600; letter-spacing: -.03em; }
