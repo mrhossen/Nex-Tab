@@ -48,7 +48,7 @@ const PAGE =
 const BOOKMARKS =
   sect('Bookmarks', item(sw('bookmarks', 'Show bookmarks') + note('Up to 12 sites you add yourself. Use + at the bottom left to add one, and hover a tile to edit or remove it.'))) +
   sect('Style',
-    item(seg('bmShape', 'Shape')) + item(seg('bmSize', 'Size')) + item(seg('bmFill', 'Color')) +
+    item(seg('bmShape', 'Shape')) + item(seg('bmSize', 'Size')) + item(seg('bmCols', 'Columns'), ' id="bmColsBox"') + item(seg('bmFill', 'Color')) +
     item(seg('bmIcon', 'Icon') + note("Site icon shows each website's own icon, and falls back to the letter when there is none.")) +
     item(sw('bmLabels', 'Show names')),
     ' data-bm-only') +

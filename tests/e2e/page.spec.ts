@@ -329,3 +329,19 @@ test('settings tabs switch with the keyboard and the last one is remembered', as
   await newtab.click('#gear');
   await expect(newtab.locator('#pane-bookmarks')).toBeVisible();
 });
+
+test('bookmarks can be extra large and set to 4, 5 or 6 columns', async ({ newtab }) => {
+  const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => bm(n, `https://${n.toLowerCase()}.example.com`));
+  await seed(newtab, { set0: { name: 'Home', items } });
+  await newtab.click('#gear');
+  await newtab.click('#tab-bookmarks');
+  await newtab.click('label[for="set-bmSize-xl"]');
+  await expect(newtab.locator('.tile-icon').first()).toHaveCSS('width', '84px');
+  const rowCount = () => newtab.locator('.tile-icon').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
+  expect(await rowCount()).toBe(1);
+  await newtab.click('label[for="set-bmCols-4"]');
+  await expect(newtab.locator('#tiles')).toHaveAttribute('data-cols', '4');
+  expect(await rowCount()).toBe(2);
+  await newtab.click('label[for="set-bmShape-pill"]');
+  await expect(newtab.locator('#bmColsBox')).toBeHidden();
+});

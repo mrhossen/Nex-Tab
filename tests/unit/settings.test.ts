@@ -32,6 +32,11 @@ describe('backgrounds and colors', () => {
     expect(readSettings({ bg: 'dunes' }).bg).toBe('glow');
     expect(readSettings({ bg: 'plain' }).bg).toBe('plain');
   });
+  it('takes the extra large size and 4 to 6 columns', () => {
+    expect(DEFAULTS.bmCols).toBe('6');
+    expect(readSettings({ bmSize: 'xl', bmCols: '4' })).toMatchObject({ bmSize: 'xl', bmCols: '4' });
+    expect(readSettings({ bmCols: '9' }).bmCols).toBe('6');
+  });
 });
 
 describe('time of day', () => {

@@ -70,6 +70,7 @@ function sync(): void {
   panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
     el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && s.bg === 'photo') || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
   });
+  $('bmColsBox').hidden = s.bmShape === 'pill';
   panel.querySelectorAll<HTMLElement>('[data-minimal-only]').forEach((el) => (el.hidden = s.theme === 'glass'));
   panel.querySelectorAll<HTMLElement>('[data-bm-only]').forEach((el) => (el.hidden = !s.bookmarks));
   $('swatches').inert = s.tod;

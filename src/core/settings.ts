@@ -9,7 +9,8 @@ export const CHOICES = {
   strength: [['subtle', 'Subtle'], ['regular', 'Regular'], ['strong', 'Strong']],
   openIn: [['same', 'Same tab'], ['new', 'New tab']],
   bmShape: [['squircle', 'Rounded'], ['circle', 'Circle'], ['square', 'Square'], ['pill', 'Pill']],
-  bmSize: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']],
+  bmSize: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Huge']],
+  bmCols: [['4', '4'], ['5', '5'], ['6', '6']],
   bmFill: [['plain', 'Plain'], ['tint', 'Tinted'], ['solid', 'Solid'], ['outline', 'Outline']],
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
@@ -42,6 +43,8 @@ export interface Settings {
   openIn: ChoiceValue<'openIn'>;
   bmShape: ChoiceValue<'bmShape'>;
   bmSize: ChoiceValue<'bmSize'>;
+  /** Bookmarks per row in the grid shapes. Pill wraps on its own. */
+  bmCols: ChoiceValue<'bmCols'>;
   bmFill: ChoiceValue<'bmFill'>;
   bmIcon: ChoiceValue<'bmIcon'>;
   sets: ChoiceValue<'sets'>;
@@ -69,7 +72,7 @@ export interface Settings {
 export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
-  bmShape: 'squircle', bmSize: 'm', bmFill: 'plain', bmIcon: 'site', sets: '1',
+  bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1',
   bg: 'glow', wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,

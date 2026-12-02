@@ -34,6 +34,7 @@ function renderBookmarks(): void {
   const s = app.s;
   tiles.dataset.shape = s.bmShape;
   tiles.dataset.size = s.bmSize;
+  tiles.dataset.cols = s.bmCols;
   tiles.dataset.fill = s.bmFill;
   tiles.dataset.labels = s.bmLabels ? 'on' : 'off';
   tiles.replaceChildren(
