@@ -1,7 +1,7 @@
 // The page at first paint: the search bar, the bookmark tiles and the keys that drive them.
 // Everything else (settings panel, editor, photo, widgets) loads only when it is first used.
 import './styles/core.css';
-import { $, app, bookmarks, isField, node, saveSet, setSettings, stage } from './app';
+import { $, app, bookmarks, isField, node, photoNow, saveSet, setSettings, stage } from './app';
 import { hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
 import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
@@ -233,13 +233,17 @@ document.addEventListener('visibilitychange', () => !document.hidden && renderGr
 let lastSetsJson = '';
 function apply(): void {
   const s = app.s;
-  paintStage(stage, s, app.photo);
+  paintStage(stage, s, photoNow());
   renderBookmarks();
   renderSets();
   $('empty').hidden = s.search || s.bookmarks;
   renderGreeting();
-  if (s.theme === 'glass' && s.bg === 'photo' && app.photo) void loadPhoto().then((m) => m.showPhoto());
-  else stage.style.removeProperty('--photo');
+  // The wallpaper code loads only with Glass on Photo. It also fetches the photo of the day when that is on.
+  if (s.theme === 'glass' && s.bg === 'photo') void loadPhoto().then((m) => m.showPhoto());
+  else {
+    stage.style.removeProperty('--photo');
+    document.getElementById('credit')?.remove();
+  }
   zen.wake();
   const json = JSON.stringify(app.sets);
   if (json !== lastSetsJson) cache(SETS_CACHE, app.sets);
@@ -247,6 +251,8 @@ function apply(): void {
   for (const fn of app.listeners) fn();
 }
 app.apply = apply;
+// A dark mode photo follows Chrome's light and dark mode while the page is open.
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.s.wpDark >= 0 && apply());
 
 /* ---------- Zen mode: after a few idle seconds only the background is left ---------- */
 const zen = {

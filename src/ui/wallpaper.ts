@@ -1,0 +1,124 @@
+// The wallpaper controls in the Look tab: your photos, Fit, focus point, Blur, Change photo and the dark
+// mode photo. Loaded with the settings panel, as its own small file.
+import '../styles/wallpaper.css';
+import { $, app, node, photoNow, setSettings, toPhoto } from '../app';
+import { CHOICES } from '../core/settings';
+import { addPhoto, MAX_PHOTOS, removePhoto, urlOf } from './photo';
+
+const seg = (key: 'wpFit' | 'wpRotate', label: string) =>
+  `<div class="group-label">${label}</div><div class="seg" role="radiogroup" aria-label="${label}">` +
+  CHOICES[key].map(([v, l]) => `<input type="radio" name="set-${key}" id="set-${key}-${v}" value="${v}" data-key="${key}"><label for="set-${key}-${v}">${l}</label>`).join('') + '</div>';
+const X = '<svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m2.5 2.5 5 5M7.5 2.5l-5 5"/></svg>';
+
+let mounted = false;
+export function mount(): void {
+  if (mounted) return;
+  mounted = true;
+  $('wpBox').innerHTML =
+    '<div class="group-label">Your photos <span class="opt">Up to 6</span></div><div class="wp-lib" id="wpLib" role="radiogroup" aria-label="Your photos"></div>' +
+    '<p class="note" id="photoNote" aria-live="polite"></p><input type="file" id="photoInput" accept="image/*" multiple hidden>' +
+    '<div class="row" id="wpDarkRow"><label class="group-label" for="wpDarkOn">Use this photo in dark mode</label><span class="switch"><input type="checkbox" id="wpDarkOn"><span></span></span></div>' +
+    '<div class="wp-sub" data-wp-only>' + seg('wpFit', 'Fit') + '</div>' +
+    '<div class="wp-sub" data-wp-only id="wpFocusBox"><div class="group-label">Focus point</div><div class="wp-focus" id="wpFocus" role="slider" tabindex="0" aria-label="Focus point. Use the arrow keys to move it."><span class="wp-dot" id="wpDot"></span></div>' +
+    '<p class="note">Click the part of the photo that should stay in view on any screen size.</p></div>' +
+    '<div class="wp-sub" data-wp-only><label class="group-label" for="wpBlur">Blur <output id="wpBlurOut" for="wpBlur">0 px</output></label><input type="range" id="wpBlur" min="0" max="20" step="2" value="0" data-key="wpBlur"></div>' +
+    '<div class="wp-sub" id="wpRotateBox">' + seg('wpRotate', 'Change photo') + '<p class="note">Each day, or each new tab, shows the next of your photos.</p></div>';
+
+  const input = $<HTMLInputElement>('photoInput');
+  $('wpMinimal').addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    let msg = '', last = -1;
+    say('Adding your photo…');
+    for (const f of files) {
+      if (app.lib.length >= MAX_PHOTOS) {
+        msg = '6 photos is the limit. Remove one to add another.';
+        break;
+      }
+      last = await addPhoto(f).catch(() => ((msg = 'That file could not be read as an image.'), last));
+    }
+    if (last >= 0) toPhoto({ wpPick: last });
+    say(msg);
+    sync();
+  });
+
+  $('wpLib').addEventListener('change', (e) => setSettings({ wpPick: Number((e.target as HTMLInputElement).value) }));
+  $('wpDarkOn').addEventListener('change', (e) => setSettings({ wpDark: (e.target as HTMLInputElement).checked ? app.s.wpPick : -1 }));
+
+  // Focus point: click or drag on the small copy, or use the arrow keys (Shift moves further).
+  const box = $('wpFocus');
+  const at = (e: PointerEvent) => {
+    const r = box.getBoundingClientRect(), c = (v: number) => Math.round(Math.min(100, Math.max(0, v)));
+    setSettings({ wpX: c(((e.clientX - r.left) / r.width) * 100), wpY: c(((e.clientY - r.top) / r.height) * 100) });
+  };
+  box.addEventListener('pointerdown', (e) => {
+    box.setPointerCapture(e.pointerId);
+    at(e);
+  });
+  box.addEventListener('pointermove', (e) => box.hasPointerCapture(e.pointerId) && at(e));
+  box.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 10 : 2, k = e.key;
+    const dx = k === 'ArrowRight' ? step : k === 'ArrowLeft' ? -step : 0, dy = k === 'ArrowDown' ? step : k === 'ArrowUp' ? -step : 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    setSettings({ wpX: Math.min(100, Math.max(0, app.s.wpX + dx)), wpY: Math.min(100, Math.max(0, app.s.wpY + dy)) });
+  });
+  app.listeners.add(sync);
+  sync();
+}
+
+let note = '';
+function say(msg: string): void {
+  note = msg;
+  sync();
+}
+
+const where = (v: number, lo: string, hi: string) => (v < 34 ? lo : v > 66 ? hi : '');
+let libKey = '';
+function sync(): void {
+  const s = app.s, lib = app.lib, now = photoNow();
+  // Thumbnails are rebuilt only when the photos change, so keyboard focus stays put.
+  const key = lib.map((m) => m.id).join();
+  if (key !== libKey) {
+    libKey = key;
+    const kids: Node[] = lib.flatMap((m, i) => {
+      const r = node('input', { type: 'radio', name: 'wpPick', id: 'wp-' + i, value: String(i) });
+      const th = node('label', { htmlFor: r.id, className: 'wp-th', title: `Photo ${i + 1}` });
+      th.style.backgroundColor = m.avg;
+      void urlOf(m).then((u) => u && th.style.setProperty('background-image', `url("${u}")`));
+      const x = node('button', { type: 'button', className: 'wp-x', innerHTML: X });
+      x.setAttribute('aria-label', `Remove photo ${i + 1}`);
+      x.addEventListener('click', (e) => {
+        e.preventDefault();
+        void removePhoto(i).then(() => say(''));
+      });
+      th.append(x);
+      return [r, th];
+    });
+    if (lib.length < MAX_PHOTOS) {
+      const add = node('button', { type: 'button', className: 'wp-add', innerHTML: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg>' });
+      add.setAttribute('aria-label', 'Add a photo');
+      add.addEventListener('click', () => $('photoInput').click());
+      kids.push(add);
+    }
+    $('wpLib').replaceChildren(...kids);
+  }
+  lib.forEach((_, i) => {
+    $<HTMLInputElement>('wp-' + i).checked = i === Math.min(s.wpPick, lib.length - 1);
+    $('wp-' + i).nextElementSibling!.toggleAttribute('data-dark', i === s.wpDark);
+  });
+  $('photoNote').textContent = note || (s.potd ? 'Photo of the day is on, so it shows instead of your photos. ' : '') +
+    (lib.length ? `${lib.length} of 6 photos. Each is shrunk to fit the screen and stays on this computer.` : 'No photo yet. Add one with +.');
+  $('wpDarkRow').hidden = lib.length < 2 || s.potd;
+  $<HTMLInputElement>('wpDarkOn').checked = s.wpDark >= 0 && s.wpDark === s.wpPick;
+  $('wpRotateBox').hidden = lib.length < 2 || s.potd;
+  document.querySelectorAll<HTMLElement>('#wpBox [data-wp-only]').forEach((el) => (el.hidden = !now));
+  $('wpFocusBox').hidden = !now || s.wpFit !== 'fill';
+  $('wpBlurOut').textContent = s.wpBlur + ' px';
+  if (now) void urlOf(now).then((u) => u && $('wpFocus').style.setProperty('background-image', `url("${u}")`));
+  const dot = $('wpDot').style;
+  dot.left = s.wpX + '%';
+  dot.top = s.wpY + '%';
+  $('wpFocus').setAttribute('aria-valuetext', [where(s.wpY, 'Top', 'Bottom'), where(s.wpX, 'left', 'right')].filter(Boolean).join(' ').replace(/^./, (c) => c.toUpperCase()) || 'Center');
+}

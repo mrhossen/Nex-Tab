@@ -1,13 +1,13 @@
 // The settings panel. It loads the first time the gear is pressed. Every change applies at once,
 // saves to chrome.storage.sync, and shows in every open new tab.
 import '../styles/panel.css';
-import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage } from '../app';
+import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
 import { readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
 import { loadAll, put } from '../core/store';
-import { loadPhoto, loadTheme, loadWidgets } from '../lazy';
+import { loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
@@ -87,12 +87,7 @@ function sync(): void {
   $('todNote').textContent = s.tod
     ? `Showing ${PERIODS[period][0].toLowerCase()}: ${WALLS[Number(PERIODS[period][1]) - 1]} colors. The buttons above only preview each part of the day.`
     : 'Colors change on their own through morning, day, evening and night.';
-  const hasPhoto = !!app.photo;
-  if (hasPhoto) stage.dataset.hasPhoto = '';
-  else delete stage.dataset.hasPhoto;
-  $('photoBtn').textContent = hasPhoto ? 'Change photo' : 'Choose photo';
-  if (!photoMsg) $('photoNote').textContent = hasPhoto ? 'Your photo, shrunk to fit the screen.' : 'No photo yet.';
-  if (hasPhoto && s.theme === 'glass') void loadPhoto().then((m) => m.showPhoto());
+  stage.toggleAttribute('data-has-photo', app.lib.length > 0 || (s.potd && !!app.potd));
   const n = Number(s.sets);
   $('setNames').hidden = n < 2;
   app.sets.forEach((set, i) => {
@@ -109,13 +104,17 @@ panel.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
   const key = el.dataset?.key;
   if (!key) return;
-  if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
+  if (key === 'potd' && el.checked) toPhoto({ potd: true });
+  else if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
   else if (el.type === 'range') setSettings({ [key]: Number(el.value) } as Partial<Settings>);
   else if ('text' in el.dataset) setSettings({ [key]: el.value } as Partial<Settings>);
   else if (el.checked) {
-    if (key === 'bg' && el.value === 'photo' && !app.photo) {
-      $('photoInput').click();
-      sync();
+    if (key === 'bg' && el.value === 'photo') {
+      if (app.lib.length || app.s.potd) toPhoto();
+      else {
+        document.getElementById('photoInput')?.click();
+        sync();
+      }
       return;
     }
     setSettings({ [key]: el.value } as Partial<Settings>);
@@ -134,25 +133,8 @@ $('reset').addEventListener('click', () => {
   }),
 );
 
-/* ---------- Photo ---------- */
-let photoMsg = '';
-$('photoBtn').addEventListener('click', () => $('photoInput').click());
-$('photoInput').addEventListener('change', async (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  photoMsg = 'Adding your photo…';
-  $('photoNote').textContent = photoMsg;
-  try {
-    await (await loadPhoto()).choosePhoto(file);
-    photoMsg = '';
-  } catch {
-    photoMsg = 'That file could not be read as an image.';
-  }
-  sync();
-  if (photoMsg) $('photoNote').textContent = photoMsg;
-});
+/* ---------- Wallpaper: its controls load as their own file ---------- */
+void loadWallpaper().then((m) => m.mount());
 
 /* ---------- Widgets ---------- */
 const PLUS_SMALL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
@@ -198,7 +180,6 @@ function applyLook(): void {
     note.textContent = 'That is not a Nex Tab look code. Check it and try again.';
     return;
   }
-  if (look.bg === 'photo' && !app.photo) look.bg = 'glow';
   todTry = 'now';
   $<HTMLInputElement>('lookIn').value = '';
   setSettings(look);
@@ -212,14 +193,15 @@ $('lookIn').addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------- Backup: one JSON file with settings, bookmark sets and widgets. No photo. ---------- */
+/* ---------- Backup: one JSON file with settings, bookmark sets and widgets, and photos when asked. ---------- */
 $('backupExport').addEventListener('click', async () => {
   const all = (await loadAll()) ?? {};
   const ids = Array.isArray(all.wl) ? all.wl : [];
   // Project links keep each project in its own item; the backup carries them inside the card.
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets, chromeTheme: all.ctheme }, null, 2);
+  const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : undefined;
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets, chromeTheme: all.ctheme, photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -236,11 +218,10 @@ $('backupInput').addEventListener('change', async (e) => {
   input.value = '';
   if (!file) return;
   try {
-    if (file.size > 512 * 1024) throw new Error('too big');
+    if (file.size > 24 * 1024 * 1024) throw new Error('too big');
     const data = JSON.parse(await file.text());
     if (!data || !['Nex Tab', 'NexChrome'].includes(data.app) || !Array.isArray(data.sets)) throw new Error('not a backup');
     app.s = readSettings(data.settings);
-    if (app.s.bg === 'photo' && !app.photo) app.s.bg = 'glow';
     app.sets = readSets(data.sets);
     saveSettings();
     [0, 1, 2].forEach(saveSet);
@@ -248,9 +229,11 @@ $('backupInput').addEventListener('change', async (e) => {
     // The Theme tab's design. The tab checks every field when it reads it.
     const theme = !!data.chromeTheme && typeof data.chromeTheme === 'object' && JSON.stringify(data.chromeTheme).length < 4096;
     if (theme) put('ctheme', data.chromeTheme);
+    const photos = Array.isArray(data.photos) && data.photos.length ? await (await loadPhoto()).replacePhotos(data.photos) : 0;
     todTry = 'now';
     app.apply();
-    note.textContent = theme ? 'Imported your settings, bookmarks, widgets and Chrome theme.' : 'Imported your settings, bookmarks and widgets.';
+    if (photos) note.textContent = `Imported your settings, bookmarks, widgets and ${photos} photo${photos > 1 ? 's' : ''}.`;
+    else note.textContent = theme ? 'Imported your settings, bookmarks, widgets and Chrome theme.' : 'Imported your settings, bookmarks and widgets.';
   } catch {
     note.textContent = 'That file is not a Nex Tab backup.';
   }

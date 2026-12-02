@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, seed, test } from './fixtures';
 
 // Keep every test offline: any web address the page opens gets a tiny local reply.
@@ -253,24 +254,173 @@ test.describe('focus', () => {
   });
 });
 
-test.describe('photo', () => {
-  test('a photo is shrunk, kept on this device and painted from its color first', async ({ newtab }) => {
+/** A 1600 x 1000 test photo: a sky over a bright band, drawn in the page. */
+async function photoFile(page: import('@playwright/test').Page, top: string, bottom: string, name = 'photo.png') {
+  const data = await page.evaluate(([a, b]) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 1600, height: 1000 });
+    const x = c.getContext('2d')!;
+    const g = x.createLinearGradient(0, 0, 0, 1000);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    x.fillStyle = g;
+    x.fillRect(0, 0, 1600, 1000);
+    return c.toDataURL('image/png').split(',')[1];
+  }, [top, bottom]);
+  return { name, mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
+}
+const photoVar = (page: import('@playwright/test').Page) => page.evaluate(() => document.getElementById('stage')!.style.getPropertyValue('--photo'));
+const lib = (page: import('@playwright/test').Page) => page.evaluate(() => JSON.parse(localStorage.getItem('nx-photo') || '[]') as { id: string; tiny?: string; lum: number; shade?: boolean }[]);
+
+test.describe('wallpaper', () => {
+  test('a photo is shrunk, kept on this device and painted from its color and blurred copy first', async ({ newtab }) => {
     await seed(newtab, { settings: { theme: 'glass' } });
     await newtab.click('#gear');
     await newtab.click('label[for="bg-photo"]');
-    await newtab.setInputFiles('#photoInput', 'public/icons/icon128.png');
+    await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#0b1d3a', '#f4d9a0'));
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
-    await expect.poll(() => newtab.evaluate(() => document.getElementById('stage')!.style.getPropertyValue('--photo'))).toMatch(/^url\("blob:/);
-    expect(await newtab.evaluate(() => JSON.parse(localStorage.getItem('nx-photo')!).avg)).toMatch(/^#[0-9a-f]{6}$/);
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
+    const [m] = await lib(newtab);
+    expect(m.tiny).toMatch(/^data:image\/webp;base64,/);
+    expect(m.tiny!.length).toBeLessThan(1500);
     await newtab.reload();
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
-    await expect.poll(() => newtab.evaluate(() => document.getElementById('stage')!.style.getPropertyValue('--photo'))).toMatch(/^url\("blob:/);
+    // The first frame already has the blurred copy, before the photo is read from disk.
+    expect(await newtab.evaluate(() => document.getElementById('wall')!.style.getPropertyValue('--photo-tiny'))).toContain('data:image/webp');
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
   });
 
-  test('another device without the photo falls back to a built-in style', async ({ newtab }) => {
+  test('the photo from before 0.7 becomes photo 1 and is measured again', async ({ newtab }) => {
+    const file = await photoFile(newtab, '#202020', '#e0e0e0');
+    await newtab.evaluate(async (b64) => {
+      const blob = await (await fetch('data:image/png;base64,' + b64)).blob();
+      await new Promise<void>((done) => {
+        const req = indexedDB.open('nexchrome', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('photo');
+        req.onsuccess = () => {
+          const tx = req.result.transaction('photo', 'readwrite');
+          tx.objectStore('photo').put(blob, 'current');
+          tx.oncomplete = () => done();
+        };
+      });
+      localStorage.setItem('nx-photo', JSON.stringify({ avg: '#808080', hue: null, lum: 0.5 }));
+    }, file.buffer.toString('base64'));
     await seed(newtab, { settings: { theme: 'glass', bg: 'photo' } });
+    await newtab.reload();
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
+    await expect.poll(async () => (await lib(newtab))[0]?.tiny ?? '').toMatch(/^data:image/);
+    expect((await lib(newtab))[0].id).toBe('current');
+    await newtab.click('#gear');
+    await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
+  });
+
+  test('up to 6 photos: choose, change every tab, and remove', async ({ newtab, context, extId }) => {
+    await seed(newtab, { settings: { theme: 'glass' } });
+    await newtab.click('#gear');
+    await newtab.click('label[for="bg-photo"]');
+    await newtab.setInputFiles('#photoInput', [await photoFile(newtab, '#102040', '#204080', 'a.png'), await photoFile(newtab, '#f0e0c0', '#ffffff', 'b.png')]);
+    await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(2);
+    await expect(newtab.locator('#photoNote')).toHaveText(/2 of 6 photos/);
+    // The last photo added is on screen; picking the first syncs its number.
+    await expect(newtab.locator('#wp-1')).toBeChecked();
+    await newtab.click('label[for="wp-0"]');
+    await expect.poll(() => newtab.evaluate(async () => ((await chrome.storage.sync.get('settings')).settings as { wpPick: number }).wpPick)).toBe(0);
+    // A dark photo gives light text, a bright one dark text, measured in the middle.
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
+    await newtab.click('label[for="wp-1"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'light');
+    // Every tab: two new tabs show different photos.
+    await newtab.click('label[for="set-wpRotate-tab"]');
+    await newtab.waitForTimeout(400);
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const p = await context.newPage();
+      await p.goto(`chrome-extension://${extId}/newtab.html`);
+      await expect.poll(() => photoVar(p)).toMatch(/^url\("blob:/);
+      ids.push(await p.evaluate(() => document.getElementById('stage')!.dataset.scheme!));
+      await p.close();
+    }
+    expect(new Set(ids).size).toBe(2);
+    // Remove the chosen photo with its ✕.
+    await newtab.bringToFront();
+    await newtab.click('label[for="wp-1"]');
+    await newtab.click('[aria-label="Remove photo 2"]');
+    await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
+    await expect(newtab.locator('#wpRotateBox')).toBeHidden();
+  });
+
+  test('fit, focus point and blur set the wallpaper, and sync', async ({ newtab }) => {
+    await seed(newtab, { settings: { theme: 'glass' } });
+    await newtab.click('#gear');
+    await newtab.click('label[for="bg-photo"]');
+    await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#335577', '#99aacc'));
+    await expect(newtab.locator('#wpFocusBox')).toBeVisible();
+    await newtab.locator('#wpFocus').click({ position: { x: 10, y: 10 } });
+    await newtab.locator('#wpFocus').press('Shift+ArrowRight');
+    await newtab.locator('#wpFocus').press('ArrowDown');
+    const wall = newtab.locator('#wall');
+    await expect.poll(() => wall.evaluate((w) => w.style.getPropertyValue('--wp-x'))).toMatch(/^1\d%$/);
+    await expect(newtab.locator('#wpFocus')).toHaveAttribute('aria-valuetext', 'Top left');
+    await newtab.locator('#wpBlur').fill('8');
+    await expect(wall).toHaveAttribute('data-blur', '');
+    expect(await wall.evaluate((w) => getComputedStyle(w).filter)).toBe('blur(8px)');
+    await newtab.click('label[for="set-wpFit-fit"]');
+    await expect(newtab.locator('#wpFocusBox')).toBeHidden();
+    expect(await wall.evaluate((w) => w.style.getPropertyValue('--wp-size'))).toBe('contain');
+    await expect.poll(() => newtab.evaluate(async () => {
+      const s = (await chrome.storage.sync.get('settings')).settings as { wpFit: string; wpBlur: number; wpX: number };
+      return [s.wpFit, s.wpBlur, s.wpX > 0 && s.wpX < 30];
+    })).toEqual(['fit', 8, true]);
+  });
+
+  test('another computer without the photos shows the style chosen before Photo', async ({ newtab }) => {
+    await seed(newtab, { settings: { theme: 'glass', bg: 'photo', bgPrev: 'aurora' } });
     await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'aurora');
+    await seed(newtab, { settings: { theme: 'glass', bg: 'photo' } });
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
+  });
+
+  test('Minimal says Glass has photos, and choosing one switches to Glass', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await expect(newtab.locator('#wpMinimal')).toBeVisible();
+    const chooser = newtab.waitForEvent('filechooser');
+    await newtab.click('#wpMinimal');
+    await (await chooser).setFiles(await photoFile(newtab, '#224466', '#88aadd'));
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+  });
+
+  test('photo of the day is off until turned on, then downloads once with its credit', async ({ newtab, context }) => {
+    const asked: string[] = [];
+    const img = await photoFile(newtab, '#0a2a1a', '#5a8a6a');
+    await context.route(/wikimedia\.org/, (route) => {
+      const url = route.request().url();
+      asked.push(url);
+      if (url.includes('action=expandtemplates')) return route.fulfill({ json: { expandtemplates: { wikitext: 'Green Hills.jpg' } } });
+      if (url.includes('action=query')) {
+        return route.fulfill({ json: { query: { pages: [{ title: 'File:Green Hills.jpg', imageinfo: [{
+          thumburl: 'https://upload.wikimedia.org/thumb/green.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Green_Hills.jpg',
+          extmetadata: { Artist: { value: '<a href="//x">Jo <b>Doe</b></a><img src=x onerror=alert(1)>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, ObjectName: { value: 'Green hills' } },
+        }] }] } } });
+      }
+      return route.fulfill({ contentType: 'image/png', body: img.buffer, headers: { 'access-control-allow-origin': '*' } });
+    });
+    await seed(newtab, { settings: { theme: 'glass' } });
+    await newtab.click('#gear');
+    await newtab.waitForTimeout(500);
+    expect(asked).toEqual([]);
+    await newtab.click('label[for="potd"]');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+    await expect(newtab.locator('#credit')).toHaveText('Green hills · by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
+    await expect(newtab.locator('#credit')).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Green_Hills.jpg');
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
+    expect(asked.length).toBe(3);
+    expect(asked[0]).toContain('Potd%2F' + new Date().toISOString().slice(0, 10));
+    // Cached for the day: a new tab asks nothing.
+    await newtab.reload();
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
+    await expect(newtab.locator('#credit')).toBeVisible();
+    expect(asked.length).toBe(3);
   });
 });
 
@@ -296,6 +446,32 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
   await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
   await expect(newtab.locator('.tile-name')).toHaveText(['A']);
   await expect(newtab.locator('.widget')).toHaveCount(1);
+});
+
+test('a backup file carries your photos only with Include photos', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass' } });
+  await newtab.click('#gear');
+  await newtab.click('label[for="bg-photo"]');
+  await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#443322', '#ccbbaa'));
+  await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
+  await newtab.click('#tab-more');
+  const save = async () => {
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+    return (await download.path())!;
+  };
+  const plain = await save();
+  expect(JSON.parse(readFileSync(plain, 'utf8')).photos).toBeUndefined();
+  await newtab.click('label[for="backupPhotos"]');
+  const withPhotos = await save();
+  expect(JSON.parse(readFileSync(withPhotos, 'utf8')).photos[0]).toMatch(/^data:image\/webp;base64,/);
+  // Remove the photo, then bring it back from the file.
+  await newtab.click('#tab-look');
+  await newtab.click('[aria-label="Remove photo 1"]');
+  await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(0);
+  await newtab.click('#tab-more');
+  await newtab.setInputFiles('#backupInput', withPhotos);
+  await expect(newtab.locator('#backupNote')).toHaveText('Imported your settings, bookmarks, widgets and 1 photo.');
+  await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
 });
 
 test('the welcome message greets by name and can be turned off', async ({ newtab }) => {

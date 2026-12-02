@@ -119,3 +119,84 @@ test('project-links', async ({ newtab }) => {
   await newtab.waitForTimeout(500);
   await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-narrow.png` });
 });
+
+/** A drawn landscape photo, so the wallpaper shots need no real photos. */
+async function landscape(page: import('@playwright/test').Page, sky: [string, string], hills: string[], name: string) {
+  const data = await page.evaluate(([sky, hills]) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 2400, height: 1500 });
+    const x = c.getContext('2d')!;
+    const g = x.createLinearGradient(0, 0, 0, 1500);
+    g.addColorStop(0, sky[0]);
+    g.addColorStop(1, sky[1]);
+    x.fillStyle = g;
+    x.fillRect(0, 0, 2400, 1500);
+    x.fillStyle = 'rgb(255 240 200 / .85)';
+    x.beginPath();
+    x.arc(1700, 520, 110, 0, 7);
+    x.fill();
+    hills.forEach((color, i) => {
+      x.fillStyle = color;
+      x.beginPath();
+      x.moveTo(0, 1500);
+      for (let px = 0; px <= 2400; px += 40) x.lineTo(px, 820 + i * 170 + Math.sin(px / (260 + i * 90) + i * 2) * (120 - i * 25));
+      x.lineTo(2400, 1500);
+      x.fill();
+    });
+    return c.toDataURL('image/png').split(',')[1];
+  }, [sky, hills] as const);
+  return { name, mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
+}
+
+test('wallpaper', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass', name: 'Alex' }, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.click('#gear');
+  await newtab.click('#tab-look');
+  await newtab.click('label[for="bg-photo"]');
+  await newtab.setInputFiles('#photoInput', [
+    await landscape(newtab, ['#f6b98a', '#fde6c8'], ['#b0706a', '#7d4c5c', '#3f2b44'], 'dusk.png'),
+    await landscape(newtab, ['#0b1430', '#2a3c6e'], ['#1d2a52', '#141d3a', '#0a0f22'], 'night.png'),
+    await landscape(newtab, ['#8ec5f0', '#e8f4fb'], ['#7fb069', '#4f7f4a', '#2f5233'], 'meadow.png'),
+  ]);
+  await newtab.click('label[for="wp-0"]');
+  await newtab.waitForTimeout(600);
+  await newtab.locator('#wpBox').scrollIntoViewIfNeeded();
+  await newtab.screenshot({ path: `${dir}/wallpaper-panel.png` });
+  await newtab.locator('label[for="photoTint"]').scrollIntoViewIfNeeded();
+  await newtab.screenshot({ path: `${dir}/wallpaper-panel-controls.png` });
+  await newtab.click('#closePanel');
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/wallpaper-dusk.png` });
+  await newtab.click('#gear');
+  await newtab.click('label[for="wp-1"]');
+  await newtab.click('#closePanel');
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/wallpaper-night.png` });
+});
+
+test('wallpaper-potd', async ({ newtab, context }) => {
+  const img = await landscape(newtab, ['#9fd3c7', '#eef7f1'], ['#5c9e8a', '#3b7563', '#20473c'], 'potd.png');
+  await context.route(/wikimedia\.org/, (route) => {
+    const url = route.request().url();
+    if (url.includes('expandtemplates')) return route.fulfill({ json: { expandtemplates: { wikitext: 'Example valley.jpg' } } });
+    if (url.includes('action=query')) {
+      return route.fulfill({ json: { query: { pages: [{ imageinfo: [{ thumburl: 'https://upload.wikimedia.org/x.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Example_valley.jpg',
+        extmetadata: { Artist: { value: 'A. Photographer' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, ObjectName: { value: 'Morning in the valley' } } }] }] } } });
+    }
+    return route.fulfill({ contentType: 'image/png', body: img.buffer, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await seed(newtab, { settings: { theme: 'glass', name: 'Alex', potd: true, bg: 'photo' }, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.locator('#credit').waitFor();
+  await newtab.waitForTimeout(600);
+  await newtab.screenshot({ path: `${dir}/wallpaper-potd.png` });
+});
+
+test('minimal-photo-hint', async ({ newtab }) => {
+  await seed(newtab, { settings: { scheme: 'light' }, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.click('#gear');
+  await newtab.click('#tab-look');
+  await newtab.waitForTimeout(450);
+  await newtab.screenshot({ path: `${dir}/minimal-photo-hint.png` });
+});

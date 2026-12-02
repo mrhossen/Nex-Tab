@@ -15,6 +15,8 @@ export const CHOICES = {
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
   pageSize: [['auto', 'Auto'], ['normal', 'Normal'], ['wide', 'Large'], ['xwide', 'Larger']],
+  wpFit: [['fill', 'Fill'], ['fit', 'Fit']],
+  wpRotate: [['off', 'Never'], ['day', 'Every day'], ['tab', 'Every tab']],
   greetFont: [['system', 'Default'], ['poppins', 'Poppins'], ['sora', 'Sora'], ['grotesk', 'Grotesk'], ['montserrat', 'Montserrat'], ['comfortaa', 'Comfortaa'], ['quicksand', 'Quicksand'], ['bebas', 'Bebas Neue'], ['righteous', 'Righteous'], ['fraunces', 'Fraunces'], ['dancing', 'Dancing'], ['vibes', 'Vibes'], ['serif', 'Serif'], ['mono', 'Mono']],
 } as const;
 
@@ -63,6 +65,23 @@ export interface Settings {
   /** Size of the middle of the page: the welcome message, search bar and bookmarks. Auto grows it on big screens. */
   pageSize: ChoiceValue<'pageSize'>;
   bg: Bg;
+  /** The Glass style chosen before Photo. A computer without photos shows this one. */
+  bgPrev: Bg;
+  /** Wallpaper: Fill crops to cover the screen, Fit shows the whole photo on its average color. */
+  wpFit: ChoiceValue<'wpFit'>;
+  /** Wallpaper: keep one photo, or show the next one each day or each new tab. */
+  wpRotate: ChoiceValue<'wpRotate'>;
+  /** Wallpaper focus point for Fill, in percent across and down (0 to 100). */
+  wpX: number;
+  wpY: number;
+  /** Wallpaper blur in px, 0 to 20 in steps of 2. */
+  wpBlur: number;
+  /** The chosen photo number, 0 to 5. Photos stay on each computer; only the number syncs. */
+  wpPick: number;
+  /** The photo number for dark mode, or -1 for none. */
+  wpDark: number;
+  /** Photo of the day from Wikimedia Commons. The only setting that goes online. */
+  potd: boolean;
   wall: string;
   dim: number;
   /** Size of the welcome message, in percent of the normal size (60 to 200). */
@@ -87,12 +106,12 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
-  bg: 'glow', wall: '1', dim: 15, greetSize: 100,
+  bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, potd: false, wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -115,6 +134,16 @@ export function readSettings(saved: unknown): Settings {
     if (/^([1-9]|1[0-2])$/.test(String(src.wall))) out.wall = String(src.wall);
   }
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
+  if (BGS.some(([v]) => v === src.bgPrev && v !== 'photo')) out.bgPrev = src.bgPrev as Bg;
+  const num = (k: 'wpX' | 'wpY' | 'wpBlur' | 'wpPick' | 'wpDark', lo: number, hi: number, step = 1) => {
+    const v = src[k];
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(hi, Math.max(lo, Math.round(v / step) * step));
+  };
+  num('wpX', 0, 100);
+  num('wpY', 0, 100);
+  num('wpBlur', 0, 20, 2);
+  num('wpPick', 0, 5);
+  num('wpDark', -1, 5);
   if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(200, Math.max(60, Math.round(src.greetSize / 5) * 5));
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;

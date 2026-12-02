@@ -24,7 +24,14 @@ const SCENES_BUDGET = 8 * 1024;
 // The Theme tab's builder makes Chrome theme files and loads only when that tab is opened, so it has its own limit.
 const THEME = ['assets/theme.js', 'assets/theme.css'];
 const THEME_BUDGET = 10 * 1024;
-const code = files.filter((f) => /\.(js|css|html)$/.test(f) && f !== SCENES && !THEME.includes(f));
+// The wallpaper (your photos and the photo of the day) loads only with Glass on Photo or with the settings panel,
+// so it has its own limit too (Rahat, 2 Dec 2026).
+const WALLPAPER = ['assets/photo.js', 'assets/wallpaper.js', 'assets/wallpaper.css'];
+const WALLPAPER_BUDGET = 8 * 1024;
+// The one place allowed to go online: photo.js, for the opt-in photo of the day, and only to these hosts.
+const NET_FILE = 'assets/photo.js';
+const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org']);
+const code = files.filter((f) => /\.(js|css|html)$/.test(f) && f !== SCENES && !THEME.includes(f) && !WALLPAPER.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 const firstPaint = ['newtab.html', ...new Set(linked)];
@@ -59,6 +66,24 @@ console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
 if (files.includes(SCENES)) {
   console.log(`Scene drawings, loaded only when a scene is used: ${kb(gz(SCENES))} of ${kb(SCENES_BUDGET)}`);
   if (gz(SCENES) > SCENES_BUDGET) problems.push(`${SCENES} is ${kb(gz(SCENES))}, over ${kb(SCENES_BUDGET)}`);
+}
+const wpFiles = WALLPAPER.filter((f) => files.includes(f));
+if (wpFiles.length) {
+  const t = wpFiles.reduce((n, f) => n + gz(f), 0);
+  console.log(`Wallpaper, loaded only with Photo or the settings panel: ${kb(t)} of ${kb(WALLPAPER_BUDGET)}`);
+  if (t > WALLPAPER_BUDGET) problems.push(`the wallpaper code is ${kb(t)}, over ${kb(WALLPAPER_BUDGET)}`);
+  for (const f of wpFiles.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+    if (f !== NET_FILE) {
+      if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+      continue;
+    }
+    if (/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b/.test(src)) problems.push(`${f} uses a network API other than fetch`);
+    for (const [, host] of src.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
+      if (!NET_HOSTS.has(host) && !/^www\.w3\.org$/.test(host)) problems.push(`${f} names an unexpected host "${host}"`);
+    }
+  }
 }
 const themeFiles = THEME.filter((f) => files.includes(f));
 if (themeFiles.length) {

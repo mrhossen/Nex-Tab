@@ -8,7 +8,7 @@ A check of the extension against the Chrome Web Store rules, done on 1 December 
 | Single purpose | Pass | Everything on the page serves the new tab. Widgets are off by default. |
 | Minimum permissions | Pass | `storage`, `search`, `favicon`. No host permissions, no `tabs`, no `bookmarks`, no `history`. |
 | No remote code, no eval | Pass | Default Manifest V3 CSP. `npm run size` fails the build on `eval` or `new Function`. |
-| No network requests / data collection | Pass | Disclosed as "collects nothing". `PRIVACY.md` is the policy. |
+| Network requests / data collection | Pass | Collects nothing. One opt-in request, Photo of the day (off by default), goes to Wikimedia Commons with no user data, no cookies and no referrer; the switch, `PRIVACY.md` and the listing say Wikimedia sees the IP address. `npm run size` allows `fetch` only in `photo.js`, and only to `commons.wikimedia.org` and `upload.wikimedia.org`. |
 | Page title "New Tab" | Pass | `src/newtab.html`. |
 | Site shortcuts | Risk, low | A shortcut opens a site's own search page only for 8 specific sites (GitHub, YouTube, Wikipedia, Reddit, Stack Overflow, Amazon, npm, MDN). None is a general search engine. Any other site is searched through the default engine with `site:`. If a reviewer objects, delete the table in `src/core/bookmarks.ts` (`SITE_SEARCH`) and every shortcut falls back to `site:` search. |
 | Name without a Google trademark | Pass | Listed as "Nex Tab" (chosen by Rahat, 2026-12-01). The name has no "Chrome" in it, so the branding rule against Google trademarks in extension names no longer applies. The description keeps "Google Chrome is a trademark of Google LLC." |

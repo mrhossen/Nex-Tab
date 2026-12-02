@@ -1,16 +1,19 @@
 # Nex Tab privacy policy
 
-_Last updated: 1 December 2026_
+_Last updated: 2 December 2026_
 
-Nex Tab does not collect, sell or share any data. It makes no network requests of its own.
+Nex Tab does not collect, sell or share any data. It makes no network requests of its own, except for
+Photo of the day, which is off unless you turn it on (see below).
 
 **What it stores, and where**
 
 - Your settings, bookmarks and widget contents are saved with Chrome's `storage.sync`. If you are signed
   in to Chrome with sync on, Chrome copies them to your other computers. Nex Tab's developer never sees
   them.
-- A photo you choose as a background is shrunk and saved on this computer only (IndexedDB). It never
-  syncs and never leaves the device.
+- Up to 6 photos you choose as a background are shrunk and saved on this computer only (IndexedDB).
+  They never sync and never leave the device, unless you tick "Include photos" when you export a backup
+  file, which you then keep yourself. Settings such as Fit, focus point, blur and which photo number is
+  chosen sync like your other settings; the photos do not.
 - An icon you upload for a bookmark is shrunk to 128 x 128 and saved on this computer only
   (`storage.local`). It never syncs and never leaves the device.
 - A small copy of your look is kept in the page's local storage so the page paints correctly at once.
@@ -22,6 +25,17 @@ Nex Tab does not collect, sell or share any data. It makes no network requests o
 - Site icons for your bookmarks come from Chrome's local icon store (the `favicon` permission). This
   reads icons Chrome already has; it does not contact the sites.
 
+**Photo of the day (optional, off by default)**
+
+- With Photo of the day turned on, Nex Tab downloads one picture a day from Wikimedia Commons
+  (`commons.wikimedia.org` and `upload.wikimedia.org`): it asks which file is today's picture, then
+  downloads it at screen size. Like any website you visit, Wikimedia sees your computer's IP address
+  and browser type. Nothing else is sent: no settings, bookmarks, account or identifier. Requests are
+  made without cookies or a referrer. See the Wikimedia privacy policy at
+  https://foundation.wikimedia.org/wiki/Policy:Privacy_policy.
+- The picture and its credit are kept on this computer (IndexedDB and local storage) and reused offline.
+- While the switch is off, Nex Tab makes no network requests at all.
+
 **Permissions**
 
 - `storage`: to save your settings, bookmarks and widgets.
@@ -29,6 +43,7 @@ Nex Tab does not collect, sell or share any data. It makes no network requests o
 - `favicon`: to show each bookmark's site icon.
 
 Nex Tab has no background process, no access to the websites you visit, no analytics and no ads.
+Photo of the day needs no extra permission, because Wikimedia allows these requests from any page.
 Removing the extension removes everything it stored on this computer.
 
 Questions: open an issue at https://github.com/mrhossen/NexChome/issues.

@@ -20,13 +20,14 @@ const pane = (id: Tab, html: string) => `<div class="pane" id="pane-${id}" role=
 
 const LOOK =
   sect('Theme', item(seg('theme', 'Style')) + item(seg('scheme', 'Appearance'))) +
-  note('Pick Glass for backgrounds, colors and the frosted look.', ' data-minimal-only') +
+  note('Glass has backgrounds, scenes and your own photos. <button class="linkish" id="wpMinimal" type="button">Choose a photo</button>', ' data-minimal-only') +
   sect('Background',
     item('<div class="bg-styles" id="bgStyles" role="radiogroup" aria-label="Background"></div>') +
     item('<p class="group-label">Scenes</p><div class="bg-styles" id="bgScenes" role="radiogroup" aria-label="Scenes"></div>' +
       note('Scenes are dark, so text turns light on them.')) +
-    item('<div class="row"><span class="note" id="photoNote">No photo yet.</span><button class="reset" id="photoBtn" type="button">Choose photo</button></div><input type="file" id="photoInput" accept="image/*" hidden>' +
-      sw('photoTint', 'Match colors to photo') + note('Buttons, switches and the glass pick up the main color of your photo.'), ' data-glass-only data-photo-only'),
+    item('', ' id="wpBox" data-glass-only data-photo-only') +
+    item(sw('photoTint', 'Match colors to photo') + note('Buttons, switches and the glass pick up the main color of your photo.'), ' data-glass-only data-photo-only') +
+    item(sw('potd', 'Photo of the day') + note('A new photo each day from Wikimedia Commons, with its credit in the corner. Turning it on downloads it from Wikimedia, which sees your IP address.')),
     ' data-glass-only') +
   sect('Colors',
     item('<div class="swatches" id="swatches" role="radiogroup" aria-label="Background colors"></div>') +
@@ -72,10 +73,11 @@ const MORE =
   sect('Share this look', item(
     '<div class="row"><input class="mini grow" id="lookCode" type="text" readonly aria-label="Your look code"><button class="reset" id="lookCopy" type="button">Copy</button></div>' +
     '<div class="row"><input class="mini grow" id="lookIn" type="text" placeholder="Paste a code" aria-label="Paste a look code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="reset" id="lookApply" type="button">Apply</button></div>' +
-    note('The code holds your theme, background and bookmark style. It leaves out your bookmarks and photo.', ' id="lookNote" aria-live="polite"'))) +
+    note('The code holds your theme, background and bookmark style. It leaves out your bookmarks and photos.', ' id="lookNote" aria-live="polite"'))) +
   sect('Backup', item(
     '<div class="row start"><button class="reset" id="backupExport" type="button">Export file</button><button class="reset" id="backupImport" type="button">Import file</button></div><input type="file" id="backupInput" accept="application/json,.json" hidden>' +
-    note('One small file with your settings, bookmarks, widgets and Chrome theme. Your photo and uploaded icons are not included.', ' id="backupNote" aria-live="polite"'))) +
+    '<div class="row"><label class="group-label" for="backupPhotos">Include photos</label><span class="switch"><input type="checkbox" id="backupPhotos"><span></span></span></div>' +
+    note('One file with your settings, bookmarks, widgets and Chrome theme. Photos make it a few MB, so they are left out unless you include them. Uploaded icons are not included.', ' id="backupNote" aria-live="polite"'))) +
   sect('Start over', item('<div class="row"><span class="note">Puts every setting back to how it started. Your bookmarks and widgets stay.</span><button class="reset" id="reset" type="button">Reset</button></div>'));
 
 export const PANEL_HTML =

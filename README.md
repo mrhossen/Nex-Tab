@@ -4,7 +4,7 @@ A calm new tab page for Chrome: one search bar, the bookmarks you add yourself, 
 glass look. It is built to weigh almost nothing.
 
 - **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 12 color
-  palettes, 20 dark scenes (stars, galaxies, planets, code, lights), or your own photo.
+  palettes, 20 dark scenes (stars, galaxies, planets, code, lights), or up to 6 of your own photos (or a photo of the day).
 - **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
@@ -22,16 +22,19 @@ glass look. It is built to weigh almost nothing.
 
 ## How light it is
 
-No background worker, no scripts on other sites, no network requests, no third-party code. The page
-loads about 15 KB (compressed) at first paint; the settings panel, editor, photo and widget code load
+No background worker, no scripts on other sites, no third-party code, and no network requests unless you
+turn on Photo of the day (Wikimedia Commons, off by default). The page loads about 20 KB (compressed) at
+first paint; the settings panel, editor, wallpaper and widget code load
 only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
-| First paint, compressed | 25 KB | ~15 KB |
-| All code, compressed | 45 KB | ~43 KB |
+| First paint, compressed | 25 KB | ~20 KB |
+| All code, compressed | 45 KB | ~44 KB |
+| Wallpaper (photos, photo of the day), loaded only with Photo or the settings panel | 8 KB | ~6 KB |
 | Theme tab builder, loaded only when that tab opens | 10 KB | ~8 KB |
-| Background processes, content scripts, network requests | 0 | 0 |
+| Background processes, content scripts | 0 | 0 |
+| Network requests | 0 unless Photo of the day is on | the same |
 | Permissions | storage, search, favicon | the same |
 
 ## Try it

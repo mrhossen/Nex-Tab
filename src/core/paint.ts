@@ -6,23 +6,49 @@ export const SETTINGS_CACHE = 'nx-settings';
 export const SETS_CACHE = 'nx-sets';
 export const PHOTO_META = 'nx-photo';
 
-/** What this device knows about its own photo. The photo never syncs. */
+/** Your photos' details on this computer, newest last. The photos never sync. */
+export const POTD_META = 'nx-potd';
+const TAB_COUNT = 'nx-tabs';
+
+/** What this computer knows about one photo, for the first frame. */
 export interface PhotoMeta {
+  /** Its key in IndexedDB. The single photo from before 0.7 keeps the key "current". */
+  id: string;
   /** Average color, painted before the image is decoded. */
   avg: string;
   /** Main hue for "Match colors to photo", or null for a grey photo. */
   hue: number | null;
-  /** Relative brightness, 0 to 1, for the automatic text color. */
+  /** Brightness, 0 to 1, of the middle band where the text sits. */
   lum: number;
+  /** A 16 px wide blurred copy as a data URL, shown until the photo is decoded. */
+  tiny?: string;
+  /** The middle is busy or mid-grey, so a soft shade goes behind the text. */
+  shade?: boolean;
+  /** Photo of the day only: the date and the credit line. */
+  day?: string;
+  credit?: { title: string; by: string; license: string; url: string };
 }
 
-export function readPhotoMeta(raw: unknown): PhotoMeta | null {
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+export function readPhotoMeta(raw: unknown, fallbackId = 'current'): PhotoMeta | null {
   if (!raw || typeof raw !== 'object') return null;
   const m = raw as Record<string, unknown>;
   if (typeof m.avg !== 'string' || !/^#[0-9a-f]{6}$/i.test(m.avg)) return null;
   const hue = typeof m.hue === 'number' && Number.isFinite(m.hue) ? Math.round(m.hue) % 360 : null;
   const lum = typeof m.lum === 'number' && Number.isFinite(m.lum) ? Math.min(1, Math.max(0, m.lum)) : 0.5;
-  return { avg: m.avg, hue, lum };
+  const out: PhotoMeta = { id: typeof m.id === 'string' && /^[\w-]{1,24}$/.test(m.id) ? m.id : fallbackId, avg: m.avg, hue, lum };
+  if (typeof m.tiny === 'string' && /^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/.test(m.tiny) && m.tiny.length < 4096) out.tiny = m.tiny;
+  if (m.shade === true) out.shade = true;
+  if (typeof m.day === 'string') out.day = m.day.slice(0, 10);
+  const c = m.credit as Record<string, unknown> | undefined;
+  if (c && typeof c === 'object') out.credit = { title: str(c.title, 120), by: str(c.by, 120), license: str(c.license, 40), url: str(c.url, 400) };
+  return out;
+}
+
+/** The photo list. Before 0.7 there was one photo object; it becomes photo 1, so nothing is lost. */
+export function readLib(raw: unknown): PhotoMeta[] {
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return list.map((m) => readPhotoMeta(m)).filter((m): m is PhotoMeta => !!m).slice(0, 6);
 }
 
 export function loadCached<T>(key: string, read: (v: unknown) => T): T {
@@ -34,7 +60,36 @@ export function loadCached<T>(key: string, read: (v: unknown) => T): T {
 }
 
 export const cachedSettings = (): Settings => loadCached(SETTINGS_CACHE, readSettings);
-export const cachedPhoto = (): PhotoMeta | null => loadCached(PHOTO_META, readPhotoMeta);
+export const cachedLib = (): PhotoMeta[] => loadCached(PHOTO_META, readLib);
+export const cachedPotd = (): PhotoMeta | null => loadCached(POTD_META, (v) => readPhotoMeta(v, 'potd'));
+
+/** Counts new tabs on this computer, for "Every tab". Only the first-paint script adds one. */
+export function tabCount(add = false): number {
+  let n = 0;
+  try {
+    n = Number(localStorage.getItem(TAB_COUNT)) || 0;
+    if (add) localStorage.setItem(TAB_COUNT, String(++n % 1e6));
+  } catch {
+    /* storage blocked: always the first photo */
+  }
+  return n;
+}
+
+const dayNumber = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const prefersDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+
+/** The photo for this tab: photo of the day, the dark mode photo, or one of yours by the Change photo rule. */
+export function photoFor(s: Settings, lib: PhotoMeta[], potd: PhotoMeta | null, tabs: number): PhotoMeta | null {
+  if (s.theme !== 'glass' || s.bg !== 'photo') return null;
+  if (s.potd && potd) return potd;
+  if (!lib.length) return null;
+  const dark = lib[s.wpDark];
+  if (dark && (s.scheme === 'dark' || (s.scheme === 'auto' && prefersDark()))) return dark;
+  // The dark mode photo sits out of the light rotation, unless it is the only one.
+  const pool = lib.length > 1 && dark ? lib.filter((m) => m !== dark) : lib;
+  const n = s.wpRotate === 'day' ? dayNumber() : s.wpRotate === 'tab' ? tabs : -1;
+  return n < 0 ? (lib[s.wpPick] ?? lib[0]) : pool[n % pool.length];
+}
 
 /** The palette on screen: the chosen one, or the one for this part of the day. */
 export const wallFor = (s: Settings, hour = new Date().getHours()): string => (s.tod ? PERIODS[periodOf(hour)][1] : s.wall);
@@ -51,15 +106,25 @@ export function loadScenes(): void {
 
 export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | null): void {
   const d = stage.dataset;
-  const usePhoto = s.theme === 'glass' && s.bg === 'photo' && !!photo;
   d.theme = s.theme;
   d.strength = s.strength;
   d.wall = wallFor(s);
   // A photo that lives on another device falls back to a built-in style here.
   const wall = stage.querySelector<HTMLElement>('#wall');
-  const scene = s.theme === 'glass' && isScene(s.bg);
+  const bg = s.bg === 'photo' && !photo ? s.bgPrev : s.bg;
+  const scene = s.theme === 'glass' && isScene(bg);
   if (wall) {
-    wall.dataset.bg = s.bg === 'photo' && !photo ? 'glow' : s.bg;
+    wall.dataset.bg = bg;
+    const w = wall.style;
+    if (photo) {
+      w.setProperty('--wp-size', s.wpFit === 'fit' ? 'contain' : 'cover');
+      w.setProperty('--wp-x', s.wpX + '%');
+      w.setProperty('--wp-y', s.wpY + '%');
+      w.setProperty('--wp-blur', s.wpBlur + 'px');
+      if (photo.tiny) w.setProperty('--photo-tiny', `url("${photo.tiny}")`);
+      else w.removeProperty('--photo-tiny');
+    }
+    wall.toggleAttribute('data-blur', !!photo && s.wpBlur > 0);
     if (scene) {
       wall.dataset.scene = '';
       loadScenes();
@@ -68,7 +133,7 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   }
   // Automatic text color: on a photo with Auto appearance, light or dark follows the photo.
   // Scenes are all dark, so text is always light on them.
-  const scheme = scene ? 'dark' : s.scheme === 'auto' && usePhoto && photo ? (photo.lum > 0.58 ? 'light' : 'dark') : s.scheme;
+  const scheme = scene ? 'dark' : s.scheme === 'auto' && photo ? (photo.lum > 0.58 ? 'light' : 'dark') : s.scheme;
   if (scheme === 'auto') delete d.scheme;
   else d.scheme = scheme;
   stage.style.setProperty('--dim', String(s.dim / 100));
@@ -76,11 +141,13 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   d.pageSize = s.pageSize;
   if (s.greetFont === 'system') delete d.greetFont;
   else d.greetFont = s.greetFont;
-  if (usePhoto && s.photoTint && photo.hue !== null) {
+  if (photo && s.photoTint && photo.hue !== null) {
     d.photoTint = '';
     stage.style.setProperty('--ph', String(photo.hue));
   } else delete d.photoTint;
-  if (usePhoto) stage.style.setProperty('--photo-avg', photo.avg);
+  if (photo?.shade) d.shade = '';
+  else delete d.shade;
+  if (photo) stage.style.setProperty('--photo-avg', photo.avg);
   else stage.style.removeProperty('--photo-avg');
   d.search = s.search ? 'on' : 'off';
   d.bookmarks = s.bookmarks ? 'on' : 'off';

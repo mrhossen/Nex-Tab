@@ -86,3 +86,25 @@ CompressionStream, and a stored ZIP writer. No network and no new permission.
   First paint is unchanged.
 - "No install" copies the frame color for Customize Chrome's custom color, which Chrome turns into its own
   theme. It matches less closely, but needs no file.
+
+## Wallpaper (0.7.0)
+
+Build steps 18 to 20. Up to 6 photos in IndexedDB (key per photo; the photo from before 0.7 keeps the key
+`current` and becomes photo 1, then is measured again for the new fields). `localStorage` `nx-photo` now holds
+the list of photo details: average color, hue, the brightness of the middle band (rows 6 to 13 of a 32 x 20
+copy), whether a soft shade is needed (busy or within 0.12 of the 0.58 flip point), and a 16 px WebP copy for
+the first frame (under 1 KB). Settings `wpFit`, `wpRotate`, `wpX`, `wpY`, `wpBlur`, `wpPick`, `wpDark`, `potd`
+and `bgPrev` sync; photos do not. Every tab counts new tabs in `localStorage` (`nx-tabs`, bumped only by the
+first-paint script). The dark mode photo shows with Appearance Dark, or Auto with Chrome in dark mode, and
+sits out of the light rotation.
+
+Photo of the day: Wikimedia Commons `Template:Potd/<UTC date>` through `action=expandtemplates`, then
+`imageinfo` for a thumbnail of 1280, 1920 or 2560 px. Both use `origin=*` (anonymous CORS), no cookies and no
+referrer, so no host permission is needed. At most one try an hour, the cached picture is used offline.
+Could not be tried against the live API from the build machine (its network blocks Wikimedia); the page
+tests use recorded reply shapes.
+
+Weight: the wallpaper files (`photo.js`, `wallpaper.js`, `wallpaper.css`) have their own 8 KB budget,
+loaded only with Glass on Photo or with the settings panel (Rahat's call, 2 December 2026). The 45 KB and
+25 KB caps are unchanged. First paint grew from 17.8 to about 19.8 KB, for the photo list reader and the
+Fit, focus, blur and shade styles.

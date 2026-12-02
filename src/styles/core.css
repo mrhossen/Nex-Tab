@@ -164,7 +164,18 @@ button { cursor: pointer; }
 .bgart[data-scene] { background: #050816; }
 
 /* Photo: the person's own image, shrunk to screen size when it was added. */
-.bgart[data-bg="photo"] { background: var(--photo, linear-gradient(transparent, transparent)) center / cover no-repeat, var(--photo-avg, var(--base)); }
+.bgart[data-bg="photo"] {
+  --wp-at: var(--wp-x, 50%) var(--wp-y, 50%) / var(--wp-size, cover) no-repeat;
+  background: var(--photo, none) var(--wp-at), var(--photo-tiny, none) var(--wp-at), var(--photo-avg, var(--base));
+}
+/* Blur reaches past the screen edges, so the edges stay sharp. It is drawn once; the wallpaper never moves. */
+#wall[data-bg="photo"][data-blur] { inset: calc(var(--wp-blur) * -2); filter: blur(var(--wp-blur)); }
+/* A soft shade behind the middle when the photo is busy or mid-grey there. */
+.stage[data-shade] #wall[data-bg="photo"]::after { background: radial-gradient(55% 42% at 50% 46%, rgb(var(--scrim-rgb) / .5), transparent 75%); }
+/* Photo of the day: who made it and its license. */
+.credit { position: absolute; z-index: 1; right: 72px; bottom: 28px; max-width: min(46vw, 520px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px 9px; border-radius: 99px; background: rgb(var(--scrim-rgb) / .55); font-size: 11px; color: var(--ink); opacity: .7; text-decoration: none; }
+.credit:hover, .credit:focus-visible { opacity: 1; text-decoration: underline; }
+.stage:not([data-theme="glass"]) .credit, .stage[data-zen="idle"] .credit { display: none; }
 .stage[data-theme="glass"] .scrim { opacity: var(--dim); background: rgb(var(--scrim-rgb)); }
 
 /* ---------- Centre: bar, result line, shortcuts ---------- */

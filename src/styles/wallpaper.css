@@ -1,0 +1,18 @@
+/* Wallpaper controls: photo thumbnails, the focus point and the sub-groups. Loaded with ui/wallpaper.ts. */
+#wpBox { display: flex; flex-direction: column; gap: 8px; }
+.wp-sub { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; margin-top: 2px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.wp-sub[hidden], #wpDarkRow[hidden] { display: none; }
+.wp-lib { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wp-lib input { position: absolute; opacity: 0; pointer-events: none; }
+.wp-th { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 9px; background: var(--seg-track) center / cover no-repeat; border: 1px solid var(--surface-edge); cursor: pointer; }
+.wp-lib input:checked + .wp-th { box-shadow: 0 0 0 2px var(--surface-fill), 0 0 0 4px var(--ink); }
+.wp-lib input:focus-visible + .wp-th { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wp-th[data-dark]::after { content: "☾"; position: absolute; left: 4px; bottom: 2px; font-size: 12px; color: #fff; text-shadow: 0 0 3px #000; }
+.wp-add { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 9px; border: 1.5px dashed var(--surface-edge); background: none; color: var(--ink-muted); cursor: pointer; }
+.wp-add:hover, .wp-add:focus-visible { color: var(--ink); border-color: var(--ink-muted); }
+.wp-x { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; display: none; place-items: center; background: var(--ink); color: var(--surface-fill, #fff); cursor: pointer; }
+.wp-lib input:checked + .wp-th .wp-x { display: grid; }
+.wp-focus { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; background: var(--seg-track) center / cover no-repeat; cursor: crosshair; touch-action: none; border: 1px solid var(--surface-edge); }
+.wp-focus:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wp-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .35), 0 2px 6px rgb(0 0 0 / .4); pointer-events: none; }
+.linkish { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
