@@ -26,7 +26,7 @@ blurred elements with Glass and 3 widgets on the page.
 
 ## Readability on every Glass background
 
-`scripts/contrast.py` measures text against all 7 backgrounds in 12 palettes, light and dark (168 looks), plus the 14 scenes, which always use light text.
+`scripts/contrast.py` measures text against all 7 backgrounds in 12 palettes, light and dark (168 looks), plus the 20 scenes, which always use light text.
 Bookmark names sit straight on the wallpaper, so in Glass they use full ink with a soft halo. The lowest now is 5.2:1.
 
 ## Sync storage

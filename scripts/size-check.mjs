@@ -18,7 +18,10 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
 });
 
 const files = walk(DIST);
-const code = files.filter((f) => /\.(js|css|html)$/.test(f));
+// Scene drawings are art, not code, and load only when a scene is used, so they have their own limit.
+const SCENES = 'scenes.css';
+const SCENES_BUDGET = 8 * 1024;
+const code = files.filter((f) => /\.(js|css|html)$/.test(f) && f !== SCENES);
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 const firstPaint = ['newtab.html', ...new Set(linked)];
@@ -50,6 +53,10 @@ console.log(`  ${'total'.padEnd(34)} ${kb(fp)} of ${kb(FIRST_PAINT_BUDGET)}`);
 console.log('Loaded on demand (gzip):');
 for (const f of code.filter((f) => !firstPaint.includes(f))) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
 console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
+if (files.includes(SCENES)) {
+  console.log(`Scene drawings, loaded only when a scene is used: ${kb(gz(SCENES))} of ${kb(SCENES_BUDGET)}`);
+  if (gz(SCENES) > SCENES_BUDGET) problems.push(`${SCENES} is ${kb(gz(SCENES))}, over ${kb(SCENES_BUDGET)}`);
+}
 const fonts = files.filter((f) => f.endsWith('.woff2'));
 const size = (f) => statSync(join(DIST, f)).size;
 if (fonts.length) {

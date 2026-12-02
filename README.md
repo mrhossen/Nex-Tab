@@ -4,7 +4,7 @@ A calm new tab page for Chrome: one search bar, the bookmarks you add yourself, 
 glass look. It is built to weigh almost nothing.
 
 - **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 12 color
-  palettes, 14 dark scenes (stars, galaxies, code, lights), or your own photo.
+  palettes, 20 dark scenes (stars, galaxies, planets, code, lights), or your own photo.
 - **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.

@@ -25,7 +25,7 @@ const shots: [string, Record<string, unknown>, string?][] = [
   ['glass-panel-fonts', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex', greetSize: 160, greetFont: 'vibes' }, 'page'],
   ...['system', 'poppins', 'sora', 'grotesk', 'montserrat', 'comfortaa', 'quicksand', 'bebas', 'righteous', 'fraunces', 'dancing', 'vibes', 'serif', 'mono']
     .map((f): [string, Record<string, unknown>] => [`font-${f}`, { theme: 'glass', scheme: 'dark', bg: 'stars', name: 'Alex', greetSize: 200, greetFont: f }]),
-  ...['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars']
+  ...['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars', 'nebworld', 'saturn', 'horizon', 'redplanet', 'alien', 'dream']
     .map((bg): [string, Record<string, unknown>] => [`scene-${bg}`, { theme: 'glass', scheme: 'light', bg, name: 'Alex' }]),
 ];
 

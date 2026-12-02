@@ -33,7 +33,7 @@ test('scenes', async ({ newtab }) => {
   test.setTimeout(120_000);
   await seed(newtab, { set0: { name: 'Home', items } });
   await newtab.addStyleTag({ content: '.tile-name, .tile-letter, #q::placeholder { color: transparent !important; } .tile-icon { visibility: hidden; }' });
-  const scenes = ['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars'];
+  const scenes = ['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars', 'nebworld', 'saturn', 'horizon', 'redplanet', 'alien', 'dream'];
   for (const bg of scenes) {
     await seed(newtab, { settings: { theme: 'glass', scheme: 'light', bg, wall: '1' } });
     await newtab.waitForFunction((b) => document.getElementById('wall')!.dataset.bg === b && document.getElementById('stage')!.dataset.scheme === 'dark', bg);

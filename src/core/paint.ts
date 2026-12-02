@@ -39,6 +39,16 @@ export const cachedPhoto = (): PhotoMeta | null => loadCached(PHOTO_META, readPh
 /** The palette on screen: the chosen one, or the one for this part of the day. */
 export const wallFor = (s: Settings, hour = new Date().getHours()): string => (s.tod ? PERIODS[periodOf(hour)][1] : s.wall);
 
+/** Adds the scenes style sheet once. It holds the drawings for every scene, so it loads only when needed. */
+export function loadScenes(): void {
+  if (document.getElementById('nx-scenes')) return;
+  const link = document.createElement('link');
+  link.id = 'nx-scenes';
+  link.rel = 'stylesheet';
+  link.href = 'scenes.css';
+  document.head.append(link);
+}
+
 export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | null): void {
   const d = stage.dataset;
   const usePhoto = s.theme === 'glass' && s.bg === 'photo' && !!photo;
@@ -50,7 +60,10 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   const scene = s.theme === 'glass' && isScene(s.bg);
   if (wall) {
     wall.dataset.bg = s.bg === 'photo' && !photo ? 'glow' : s.bg;
-    if (scene) wall.dataset.scene = '';
+    if (scene) {
+      wall.dataset.scene = '';
+      loadScenes();
+    }
     else delete wall.dataset.scene;
   }
   // Automatic text color: on a photo with Auto appearance, light or dark follows the photo.

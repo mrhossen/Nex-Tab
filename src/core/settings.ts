@@ -27,7 +27,8 @@ export const BGS = [['glow', 'Glow'], ['swirl', 'Swirl'], ['aurora', 'Aurora'], 
   // Scenes: dark pictures drawn in CSS. Added after Photo so older look codes keep their meaning.
   ['polar', 'Polar lights'], ['ocean', 'Ocean'], ['charcoal', 'Charcoal'], ['borealis', 'Borealis'], ['corners', 'Corner glow'],
   ['goldbokeh', 'Gold bokeh'], ['grid', 'Dev grid'], ['network', 'Network'], ['code', 'Code'], ['binary', 'Binary'],
-  ['milkyway', 'Milky Way'], ['galaxy', 'Galaxy'], ['nebula', 'Nebula'], ['stars', 'Stars']] as const;
+  ['milkyway', 'Milky Way'], ['galaxy', 'Galaxy'], ['nebula', 'Nebula'], ['stars', 'Stars'],
+  ['nebworld', 'Nebula world'], ['saturn', 'Saturn'], ['horizon', 'Horizon'], ['redplanet', 'Red planet'], ['alien', 'Alien system'], ['dream', 'Dream']] as const;
 export type Bg = (typeof BGS)[number][0];
 /** The first scene in BGS. Scenes are always dark, so the page text turns light on them. */
 const FIRST_SCENE = BGS.findIndex(([v]) => v === 'polar');

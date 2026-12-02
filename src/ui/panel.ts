@@ -5,6 +5,7 @@ import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage 
 import { readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
+import { loadScenes } from '../core/paint';
 import { loadAll } from '../core/store';
 import { loadPhoto, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
@@ -35,6 +36,8 @@ WALLS.forEach((name, i) => {
   $('swatches').append(radio('set-wall', id, String(i + 1), 'wall'), lab);
 });
 const PLUS = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg>';
+// The scene thumbnails need the scenes style sheet.
+loadScenes();
 BGS.forEach(([value, name]) => {
   const id = `bg-${value}`;
   const prev = node('span', { className: 'bgprev bgart' });

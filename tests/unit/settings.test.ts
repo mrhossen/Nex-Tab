@@ -33,9 +33,9 @@ describe('backgrounds and colors', () => {
     expect(readSettings({ bg: 'plain' }).bg).toBe('plain');
     expect(readSettings({ bg: 'nebula' }).bg).toBe('nebula');
   });
-  it('keeps the first eight backgrounds in place and marks the 14 scenes', () => {
+  it('keeps the first eight backgrounds in place and marks the 20 scenes', () => {
     expect(BGS.slice(0, 8).map(([v]) => v)).toEqual(['glow', 'swirl', 'aurora', 'bokeh', 'plain', 'gradient', 'halo', 'photo']);
-    expect(BGS.filter(([v]) => isScene(v))).toHaveLength(14);
+    expect(BGS.filter(([v]) => isScene(v))).toHaveLength(20);
     expect(isScene('photo') || isScene('glow') || isScene('nope')).toBe(false);
     const code = encodeLook(readSettings({ theme: 'glass', bg: 'stars' }));
     expect(decodeLook(code)?.bg).toBe('stars');
