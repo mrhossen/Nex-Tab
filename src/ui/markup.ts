@@ -42,6 +42,7 @@ const PAGE =
     item('<label class="group-label" for="greetName">Your name <span class="opt">Optional</span></label><input class="mini" id="greetName" type="text" maxlength="24" placeholder="Your name" autocomplete="off" data-key="name" data-text>', ' id="greetNameBox"') +
     item('<label class="group-label" for="greetSize">Text size <output id="greetSizeOut" for="greetSize">100%</output></label><input type="range" id="greetSize" min="60" max="200" step="5" value="100" data-key="greetSize">', ' id="greetSizeBox"') +
     item('<div class="group-label">Font</div><div class="fonts" data-seg="greetFont" role="radiogroup" aria-label="Font"></div>' + note('Fonts come with Nex Tab, so nothing is downloaded from the web.'), ' id="greetFontBox"')) +
+  sect('Size', item(seg('pageSize', 'Page size') + note('Makes the welcome message, search bar and bookmarks bigger. Auto grows them on large screens.'))) +
   sect('Search',
     item(sw('search', 'Search bar') + note('Turn it off for a page of just your bookmarks.')) +
     item(seg('openIn', 'Open links in')) +

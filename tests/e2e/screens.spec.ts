@@ -20,6 +20,7 @@ const shots: [string, Record<string, unknown>, string?][] = [
   ['minimal-panel-more', { scheme: 'light' }, 'more'],
   ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
   ['minimal-panel-dark', { scheme: 'dark' }, 'bookmarks'],
+  ['glass-panel-size', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex' }, 'page'],
   ['glass-panel-scenes', { theme: 'glass', scheme: 'dark', bg: 'galaxy' }, 'look'],
   ['glass-panel-fonts', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex', greetSize: 160, greetFont: 'vibes' }, 'page'],
   ...['system', 'poppins', 'sora', 'grotesk', 'montserrat', 'comfortaa', 'quicksand', 'bebas', 'righteous', 'fraunces', 'dancing', 'vibes', 'serif', 'mono']
@@ -37,6 +38,7 @@ for (const [name, settings, panel] of shots) {
       await newtab.click(`#tab-${panel}`);
       await newtab.waitForTimeout(450);
       if (name === 'glass-panel-scenes') await newtab.locator('#bgScenes').scrollIntoViewIfNeeded();
+      if (name === 'glass-panel-size') await newtab.locator('[data-seg="pageSize"]').scrollIntoViewIfNeeded();
       if (name === 'glass-panel-fonts') await newtab.locator('#greetFontBox').scrollIntoViewIfNeeded();
     }
     await newtab.waitForTimeout(250);
@@ -57,3 +59,13 @@ test('glass-widgets', async ({ newtab }) => {
   await newtab.waitForTimeout(500);
   await newtab.screenshot({ path: `${dir}/glass-widgets.png` });
 });
+
+for (const [size, label] of [['normal', 'normal'], ['auto', 'auto'], ['xwide', 'xwide']]) {
+  test(`big-screen-${label}`, async ({ newtab }) => {
+    await newtab.setViewportSize({ width: 1920, height: 960 });
+    await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'galaxy', name: 'Alex', pageSize: size }, set0: { name: 'Home', items } });
+    await newtab.reload();
+    await newtab.waitForTimeout(400);
+    await newtab.screenshot({ path: `${dir}/big-screen-${label}.png` });
+  });
+}

@@ -14,6 +14,7 @@ export const CHOICES = {
   bmFill: [['plain', 'Plain'], ['tint', 'Tinted'], ['solid', 'Solid'], ['outline', 'Outline']],
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
+  pageSize: [['auto', 'Auto'], ['normal', 'Normal'], ['wide', 'Large'], ['xwide', 'Larger']],
   greetFont: [['system', 'Default'], ['poppins', 'Poppins'], ['sora', 'Sora'], ['grotesk', 'Grotesk'], ['montserrat', 'Montserrat'], ['comfortaa', 'Comfortaa'], ['quicksand', 'Quicksand'], ['bebas', 'Bebas Neue'], ['righteous', 'Righteous'], ['fraunces', 'Fraunces'], ['dancing', 'Dancing'], ['vibes', 'Vibes'], ['serif', 'Serif'], ['mono', 'Mono']],
 } as const;
 
@@ -58,6 +59,8 @@ export interface Settings {
   sets: ChoiceValue<'sets'>;
   /** Typeface of the welcome message. Serif and Mono use fonts on the computer; the others ship with the extension and load only when picked. */
   greetFont: ChoiceValue<'greetFont'>;
+  /** Size of the middle of the page: the welcome message, search bar and bookmarks. Auto grows it on big screens. */
+  pageSize: ChoiceValue<'pageSize'>;
   bg: Bg;
   wall: string;
   dim: number;
@@ -82,7 +85,7 @@ export interface Settings {
 export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
-  bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system',
+  bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
   bg: 'glow', wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,

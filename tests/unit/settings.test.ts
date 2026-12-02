@@ -118,6 +118,9 @@ describe('welcome message', () => {
     expect(readSettings({ greetFont: 'serif' }).greetFont).toBe('serif');
     expect(readSettings({ greetFont: 'comic' }).greetFont).toBe('system');
     expect(readSettings({ greetFont: 'vibes' }).greetFont).toBe('vibes');
+    expect(DEFAULTS.pageSize).toBe('auto');
+    expect(readSettings({ pageSize: 'xwide' }).pageSize).toBe('xwide');
+    expect(readSettings({ pageSize: 'giant' }).pageSize).toBe('auto');
     expect(readSettings({ greetSize: 10 }).greetSize).toBe(60);
     expect(readSettings({ greetSize: 123 }).greetSize).toBe(125);
     expect(readSettings({ greetSize: 'big' }).greetSize).toBe(100);

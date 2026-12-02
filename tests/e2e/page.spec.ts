@@ -352,6 +352,24 @@ test('the welcome message goes up to 200% and can use another font', async ({ ne
   await expect(newtab.locator('#stage')).not.toHaveAttribute('data-greet-font', /./);
 });
 
+test('page size makes the middle bigger and Auto grows it on a big screen', async ({ newtab }) => {
+  const width = () => newtab.locator('#q').evaluate((e) => e.closest('.bar')!.getBoundingClientRect().width);
+  await newtab.setViewportSize({ width: 1280, height: 800 });
+  const normal = await width();
+  expect(normal).toBeCloseTo(640, 0);
+  await newtab.setViewportSize({ width: 1920, height: 960 });
+  expect(await width()).toBeCloseTo(640 * 1.3, 0);
+  await newtab.click('#gear');
+  await newtab.click('#tab-page');
+  await newtab.click('label[for="set-pageSize-normal"]');
+  expect(await width()).toBeCloseTo(640, 0);
+  await newtab.click('label[for="set-pageSize-xwide"]');
+  expect(await width()).toBeCloseTo(960, 0);
+  // On a narrow window the bigger column still fits.
+  await newtab.setViewportSize({ width: 700, height: 800 });
+  expect(await width()).toBeLessThanOrEqual(700 - 32 + 1);
+});
+
 test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
   await newtab.click('#gear');
   await expect(newtab.getByRole('tab')).toHaveCount(5);
