@@ -40,7 +40,12 @@ describe('which photo shows', () => {
   it('is none outside Glass on Photo, or without photos', () => {
     expect(photoFor({ ...glass(), theme: 'minimal' }, lib, null, 0)).toBeNull();
     expect(photoFor(glass({ bg: 'glow' }), lib, null, 0)).toBeNull();
-    expect(photoFor(glass(), [], null, 0)).toBeNull();
+  });
+  it('is a ready-made photo when chosen, and Dusk when this computer has none of yours', () => {
+    expect(photoFor(glass(), [], null, 0)?.id).toBe('pre-dusk');
+    expect(photoFor(glass({ wpPre: 'aurora' }), lib, null, 0)?.id).toBe('pre-aurora');
+    expect(photoFor(glass({ wpPre: 'aurora' }), lib, null, 0)!.lum).toBeLessThan(0.3);
+    expect(readSettings({ wpPre: 'mars' }).wpPre).toBe('');
   });
   it('is the chosen one with Never, and photo 1 when that number is missing here', () => {
     expect(photoFor(glass({ wpPick: 1 }), lib, null, 0)?.id).toBe('b');

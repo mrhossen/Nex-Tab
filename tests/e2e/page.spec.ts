@@ -372,12 +372,24 @@ test.describe('wallpaper', () => {
     })).toEqual(['fit', 8, true]);
   });
 
-  test('another computer without the photos shows the style chosen before Photo', async ({ newtab }) => {
-    await seed(newtab, { settings: { theme: 'glass', bg: 'photo', bgPrev: 'aurora' } });
-    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'aurora');
-    await seed(newtab, { settings: { theme: 'glass', bg: 'photo' } });
-    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
+  test('with none of your own photos, Photo shows a ready-made one', async ({ newtab }) => {
+    await seed(newtab, { settings: { theme: 'glass', bg: 'photo', wpPick: 3 } });
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("data:image\/svg\+xml,/);
+    await newtab.click('#gear');
+    await expect(newtab.locator('#wpre-dusk')).toBeChecked();
+    await expect(newtab.locator('#wpLib [aria-label="Add a photo"]')).toBeVisible();
+    // Northern night is dark, so text turns light with Auto, and its measured details are kept for the next tab.
+    await newtab.click('label[for="wpre-aurora"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
+    await expect.poll(() => newtab.evaluate(() => JSON.parse(localStorage.getItem('nx-pre') || '{}').aurora?.tiny ?? '')).toMatch(/^data:image\/webp/);
+    await expect.poll(() => newtab.evaluate(async () => ((await chrome.storage.sync.get('settings')).settings as { wpPre: string }).wpPre)).toBe('aurora');
+    await expect(newtab.locator('#wpRotateBox')).toBeHidden();
+    // Adding your own photo switches to it.
+    await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#f0e0c0', '#ffffff'));
+    await expect(newtab.locator('#wp-0')).toBeChecked();
+    await expect(newtab.locator('#wpre-aurora')).not.toBeChecked();
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
   });
 
   test('Minimal says Glass has photos, and choosing one switches to Glass', async ({ newtab }) => {

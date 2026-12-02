@@ -1,7 +1,7 @@
 // Shared page state. The first-paint code and the parts loaded on demand (settings panel, editor,
 // photo, widgets) all read and change settings through here.
 import { readSets, type Bookmark, type BookmarkSet } from './core/bookmarks';
-import { cachedLib, cachedPotd, cachedSettings, loadCached, PHOTO_META, photoFor, POTD_META, SETS_CACHE, SETTINGS_CACHE, tabCount, type PhotoMeta } from './core/paint';
+import { cachedLib, cachedPotd, cachedPre, cachedSettings, loadCached, PHOTO_META, photoFor, POTD_META, PRE_META, SETS_CACHE, SETTINGS_CACHE, tabCount, type PhotoMeta } from './core/paint';
 import { DEFAULTS, readSettings, type Settings } from './core/settings';
 import { cache, put } from './core/store';
 
@@ -14,6 +14,7 @@ export const app = {
   /** Your photos on this computer, and the cached photo of the day. */
   lib: cachedLib(),
   potd: cachedPotd(),
+  pre: cachedPre(),
   /** This tab's number, counted by the first-paint script, for "Every tab". */
   tabs: tabCount(),
   /** Re-applies every setting to the page. Set by main.ts. */
@@ -49,11 +50,15 @@ export function saveSet(i: number): void {
 }
 
 /** The photo on screen in this tab, or null. */
-export const photoNow = (): PhotoMeta | null => photoFor(app.s, app.lib, app.potd, app.tabs);
+export const photoNow = (): PhotoMeta | null => photoFor(app.s, app.lib, app.potd, app.tabs, app.pre);
 
 export function setLib(lib: PhotoMeta[]): void {
   app.lib = lib;
   cache(PHOTO_META, lib);
+}
+export function setPre(name: string, meta: PhotoMeta): void {
+  app.pre = { ...app.pre, [name]: meta };
+  cache(PRE_META, app.pre);
 }
 export function setPotd(meta: PhotoMeta | null): void {
   app.potd = meta;

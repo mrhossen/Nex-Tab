@@ -2,8 +2,10 @@
 // when it is added, to at most 2560 x 1600 and saved as WebP in IndexedDB on this computer. Only small
 // details go to localStorage for the first frame: average color, hue, the middle band's brightness and a
 // 16 px blurred copy. Loads only with Glass on Photo, or with the settings panel.
-import { app, photoNow, setLib, setPotd, setSettings, stage } from '../app';
+import { app, photoNow, setLib, setPotd, setPre, setSettings, stage } from '../app';
 import type { PhotoMeta } from '../core/paint';
+import type { Preset } from '../core/settings';
+import { readySrc } from './ready';
 
 // The database keeps the project's first name, so photos saved before the rename stay.
 const DB = 'nexchrome', STORE = 'photo';
@@ -31,6 +33,7 @@ export const getBlob = (id: string) => idb<Blob | undefined>('readonly', (s) => 
 const urls = new Map<string, string>();
 const keyOf = (m: PhotoMeta) => m.id + (m.day ?? '');
 export async function urlOf(m: PhotoMeta): Promise<string> {
+  if (m.id.startsWith('pre-')) return readySrc(m.id.slice(4) as Preset);
   const k = keyOf(m);
   if (!urls.has(k)) {
     const blob = await getBlob(m.id).catch(() => undefined);
@@ -120,7 +123,6 @@ export async function removePhoto(i: number): Promise<void> {
   setSettings({
     wpPick: Math.max(0, Math.min(shift(s.wpPick), n - 1)),
     wpDark: s.wpDark === i ? -1 : shift(s.wpDark),
-    ...(!n && !s.potd && s.bg === 'photo' ? { bg: s.bgPrev } : {}),
   });
 }
 
@@ -241,11 +243,15 @@ export async function showPhoto(): Promise<void> {
   const img = new Image();
   img.src = url;
   await img.decode().catch(() => {});
-  if (photoNow() !== m) return;
+  const now = photoNow();
+  if (!now || keyOf(now) !== keyOf(m)) return;
   stage.style.setProperty('--photo', css);
-  // A photo from before 0.7 has no middle-band brightness or blurred copy yet: measure it once now.
+  // A photo from before 0.7, or a ready-made one seen for the first time, has no middle-band brightness or
+  // blurred copy yet: measure it once now.
   if (!m.tiny && m.id !== 'potd' && img.naturalWidth) {
-    setLib(app.lib.map((p) => (p === m ? { ...m, ...measure(img, img.naturalWidth, img.naturalHeight) } : p)));
+    const meta = { ...m, ...measure(img, img.naturalWidth, img.naturalHeight) };
+    if (m.id.startsWith('pre-')) setPre(m.id.slice(4), meta);
+    else setLib(app.lib.map((p) => (p === m ? meta : p)));
     app.apply();
   }
 }

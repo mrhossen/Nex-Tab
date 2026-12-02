@@ -200,3 +200,19 @@ test('minimal-photo-hint', async ({ newtab }) => {
   await newtab.waitForTimeout(450);
   await newtab.screenshot({ path: `${dir}/minimal-photo-hint.png` });
 });
+
+test('wallpaper-ready', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass', bg: 'photo', wpPre: 'alpine', name: 'Alex' }, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.waitForTimeout(800);
+  await newtab.screenshot({ path: `${dir}/wallpaper-ready-alpine.png` });
+  await newtab.click('#gear');
+  await newtab.click('#tab-look');
+  await newtab.locator('#wpPresets').scrollIntoViewIfNeeded();
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/wallpaper-ready-panel.png` });
+  await newtab.click('label[for="wpre-aurora"]');
+  await newtab.click('#closePanel');
+  await newtab.waitForTimeout(800);
+  await newtab.screenshot({ path: `${dir}/wallpaper-ready-aurora.png` });
+});

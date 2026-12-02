@@ -36,6 +36,10 @@ export type Bg = (typeof BGS)[number][0];
 const FIRST_SCENE = BGS.findIndex(([v]) => v === 'polar');
 export const isScene = (bg: string): boolean => BGS.findIndex(([v]) => v === bg) >= FIRST_SCENE;
 
+/** Ready-made photos, drawn in code. With no photos of your own, the first one shows. */
+export const PRESETS = [['dusk', 'Dusk'], ['sunrise', 'Sunrise sea'], ['alpine', 'Alpine'], ['dunes', 'Dunes'], ['lake', 'Forest lake'], ['aurora', 'Northern night']] as const;
+export type Preset = (typeof PRESETS)[number][0];
+
 /** The six color palettes, numbered 1 to 6 in the CSS. */
 export const WALLS = ['Aurora', 'Lagoon', 'Peach', 'Orchid', 'Meadow', 'Slate', 'Sand', 'Sage', 'Rose', 'Mist', 'Lilac', 'Graphite'] as const;
 
@@ -80,6 +84,8 @@ export interface Settings {
   wpPick: number;
   /** The photo number for dark mode, or -1 for none. */
   wpDark: number;
+  /** A ready-made photo, or '' for your own photos. */
+  wpPre: Preset | '';
   /** Photo of the day from Wikimedia Commons. The only setting that goes online. */
   potd: boolean;
   wall: string;
@@ -106,7 +112,7 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
-  bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, potd: false, wall: '1', dim: 15, greetSize: 100,
+  bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
@@ -134,6 +140,7 @@ export function readSettings(saved: unknown): Settings {
     if (/^([1-9]|1[0-2])$/.test(String(src.wall))) out.wall = String(src.wall);
   }
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
+  if (PRESETS.some(([v]) => v === src.wpPre)) out.wpPre = src.wpPre as Preset;
   if (BGS.some(([v]) => v === src.bgPrev && v !== 'photo')) out.bgPrev = src.bgPrev as Bg;
   const num = (k: 'wpX' | 'wpY' | 'wpBlur' | 'wpPick' | 'wpDark', lo: number, hi: number, step = 1) => {
     const v = src[k];

@@ -2,8 +2,9 @@
 // mode photo. Loaded with the settings panel, as its own small file.
 import '../styles/wallpaper.css';
 import { $, app, node, photoNow, setSettings, toPhoto } from '../app';
-import { CHOICES } from '../core/settings';
+import { CHOICES, PRESETS } from '../core/settings';
 import { addPhoto, MAX_PHOTOS, removePhoto, urlOf } from './photo';
+import { readySrc } from './ready';
 
 const seg = (key: 'wpFit' | 'wpRotate', label: string) =>
   `<div class="group-label">${label}</div><div class="seg" role="radiogroup" aria-label="${label}">` +
@@ -15,6 +16,8 @@ export function mount(): void {
   if (mounted) return;
   mounted = true;
   $('wpBox').innerHTML =
+    '<div class="group-label">Ready-made photos</div><div class="wp-lib wp-pre" id="wpPresets" role="radiogroup" aria-label="Ready-made photos">' +
+    PRESETS.map(([v, name]) => `<input type="radio" name="wpPre" id="wpre-${v}" value="${v}"><label for="wpre-${v}" class="wp-th" title="${name}"><span class="vh">${name}</span></label>`).join('') + '</div>' +
     '<div class="group-label">Your photos <span class="opt">Up to 6</span></div><div class="wp-lib" id="wpLib" role="radiogroup" aria-label="Your photos"></div>' +
     '<p class="note" id="photoNote" aria-live="polite"></p><input type="file" id="photoInput" accept="image/*" multiple hidden>' +
     '<div class="row" id="wpDarkRow"><label class="group-label" for="wpDarkOn">Use this photo in dark mode</label><span class="switch"><input type="checkbox" id="wpDarkOn"><span></span></span></div>' +
@@ -38,12 +41,14 @@ export function mount(): void {
       }
       last = await addPhoto(f).catch(() => ((msg = 'That file could not be read as an image.'), last));
     }
-    if (last >= 0) toPhoto({ wpPick: last });
+    if (last >= 0) toPhoto({ wpPick: last, wpPre: '' });
     say(msg);
     sync();
   });
 
-  $('wpLib').addEventListener('change', (e) => setSettings({ wpPick: Number((e.target as HTMLInputElement).value) }));
+  $('wpLib').addEventListener('change', (e) => setSettings({ wpPick: Number((e.target as HTMLInputElement).value), wpPre: '' }));
+  PRESETS.forEach(([v]) => $(`wpre-${v}`).nextElementSibling!.setAttribute('style', `background-image:url("${readySrc(v)}")`));
+  $('wpPresets').addEventListener('change', (e) => setSettings({ wpPre: (e.target as HTMLInputElement).value as typeof app.s.wpPre, potd: false }));
   $('wpDarkOn').addEventListener('change', (e) => setSettings({ wpDark: (e.target as HTMLInputElement).checked ? app.s.wpPick : -1 }));
 
   // Focus point: click or drag on the small copy, or use the arrow keys (Shift moves further).
@@ -75,7 +80,7 @@ function say(msg: string): void {
 }
 
 const where = (v: number, lo: string, hi: string) => (v < 34 ? lo : v > 66 ? hi : '');
-let libKey = '';
+let libKey = '-';
 function sync(): void {
   const s = app.s, lib = app.lib, now = photoNow();
   // Thumbnails are rebuilt only when the photos change, so keyboard focus stays put.
@@ -105,16 +110,23 @@ function sync(): void {
     $('wpLib').replaceChildren(...kids);
   }
   lib.forEach((_, i) => {
-    $<HTMLInputElement>('wp-' + i).checked = i === Math.min(s.wpPick, lib.length - 1);
+    $<HTMLInputElement>('wp-' + i).checked = !s.wpPre && !s.potd && i === Math.min(s.wpPick, lib.length - 1);
     $('wp-' + i).nextElementSibling!.toggleAttribute('data-dark', i === s.wpDark);
   });
   $('photoNote').textContent = note || (s.potd ? 'Photo of the day is on, so it shows instead of your photos. ' : '') +
-    (lib.length ? `${lib.length} of 6 photos. Each is shrunk to fit the screen and stays on this computer.` : 'No photo yet. Add one with +.');
-  $('wpDarkRow').hidden = lib.length < 2 || s.potd;
+    (lib.length ? `${lib.length} of 6 photos. Each is shrunk to fit the screen and stays on this computer.` : 'None of your own yet. Add up to 6 with +; they stay on this computer.');
+  const ready = !s.potd && (s.wpPre || (lib.length ? '' : 'dusk'));
+  PRESETS.forEach(([v]) => ($<HTMLInputElement>(`wpre-${v}`).checked = ready === v));
+  $('wpDarkRow').hidden = lib.length < 2 || s.potd || !!ready;
   $<HTMLInputElement>('wpDarkOn').checked = s.wpDark >= 0 && s.wpDark === s.wpPick;
-  $('wpRotateBox').hidden = lib.length < 2 || s.potd;
+  $('wpRotateBox').hidden = lib.length < 2 || s.potd || !!ready;
   document.querySelectorAll<HTMLElement>('#wpBox [data-wp-only]').forEach((el) => (el.hidden = !now));
   $('wpFocusBox').hidden = !now || s.wpFit !== 'fill';
+  $('wpBox').querySelectorAll<HTMLInputElement>('input[data-key]').forEach((el) => {
+    const v = String(s[el.dataset.key as 'wpFit']);
+    if (el.type === 'radio') el.checked = el.value === v;
+    else el.value = v;
+  });
   $('wpBlurOut').textContent = s.wpBlur + ' px';
   if (now) void urlOf(now).then((u) => u && $('wpFocus').style.setProperty('background-image', `url("${u}")`));
   const dot = $('wpDot').style;

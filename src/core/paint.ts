@@ -1,6 +1,6 @@
 // Turns settings into attributes on the page root. Used by the first-paint script, so the very first
 // frame has the right theme, and again by the page whenever a setting changes.
-import { isScene, PERIODS, periodOf, readSettings, type Settings } from './settings';
+import { isScene, PERIODS, periodOf, readSettings, type Preset, type Settings } from './settings';
 
 export const SETTINGS_CACHE = 'nx-settings';
 export const SETS_CACHE = 'nx-sets';
@@ -8,6 +8,8 @@ export const PHOTO_META = 'nx-photo';
 
 /** Your photos' details on this computer, newest last. The photos never sync. */
 export const POTD_META = 'nx-potd';
+/** The ready-made photos' measured details, by name, once each has been shown. */
+export const PRE_META = 'nx-pre';
 const TAB_COUNT = 'nx-tabs';
 
 /** What this computer knows about one photo, for the first frame. */
@@ -61,6 +63,16 @@ export function loadCached<T>(key: string, read: (v: unknown) => T): T {
 
 export const cachedSettings = (): Settings => loadCached(SETTINGS_CACHE, readSettings);
 export const cachedLib = (): PhotoMeta[] => loadCached(PHOTO_META, readLib);
+export const cachedPre = (): Record<string, PhotoMeta> =>
+  loadCached(PRE_META, (v) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([k, m]) => [k, readPhotoMeta(m, 'pre-' + k)]).filter(([, m]) => m)));
+// Colors of the ready-made photos for the first frame, until each has been measured on this computer.
+const PRE_AVG: Record<Preset, [string, number, number]> = {
+  dusk: ['#7c5574', 330, 0.5], sunrise: ['#8b6a77', 30, 0.6], alpine: ['#7f97b9', 225, 0.7], dunes: ['#d79a62', 50, 0.75], lake: ['#5f8f80', 165, 0.7], aurora: ['#0f2238', 175, 0.15],
+};
+const readyMeta = (name: Preset, pre: Record<string, PhotoMeta>): PhotoMeta => {
+  const [avg, hue, lum] = PRE_AVG[name];
+  return pre[name] ?? { id: 'pre-' + name, avg, hue, lum };
+};
 export const cachedPotd = (): PhotoMeta | null => loadCached(POTD_META, (v) => readPhotoMeta(v, 'potd'));
 
 /** Counts new tabs on this computer, for "Every tab". Only the first-paint script adds one. */
@@ -78,11 +90,12 @@ export function tabCount(add = false): number {
 const dayNumber = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const prefersDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 
-/** The photo for this tab: photo of the day, the dark mode photo, or one of yours by the Change photo rule. */
-export function photoFor(s: Settings, lib: PhotoMeta[], potd: PhotoMeta | null, tabs: number): PhotoMeta | null {
+/** The photo for this tab: photo of the day, a ready-made one, the dark mode photo, or one of yours by the Change photo rule. */
+export function photoFor(s: Settings, lib: PhotoMeta[], potd: PhotoMeta | null, tabs: number, pre: Record<string, PhotoMeta> = {}): PhotoMeta | null {
   if (s.theme !== 'glass' || s.bg !== 'photo') return null;
   if (s.potd && potd) return potd;
-  if (!lib.length) return null;
+  // A ready-made photo, or Dusk when this computer has none of yours, so Photo always shows something.
+  if (s.wpPre || !lib.length) return readyMeta(s.wpPre || 'dusk', pre);
   const dark = lib[s.wpDark];
   if (dark && (s.scheme === 'dark' || (s.scheme === 'auto' && prefersDark()))) return dark;
   // The dark mode photo sits out of the light rotation, unless it is the only one.

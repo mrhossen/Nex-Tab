@@ -108,3 +108,12 @@ Weight: the wallpaper files (`photo.js`, `wallpaper.js`, `wallpaper.css`) have t
 loaded only with Glass on Photo or with the settings panel (Rahat's call, 2 December 2026). The 45 KB and
 25 KB caps are unchanged. First paint grew from 17.8 to about 19.8 KB, for the photo list reader and the
 Fit, focus, blur and shade styles.
+
+## Ready-made photos (0.7.1)
+
+Rahat asked for built-in photos, so Photo shows something without photos of your own. Six landscapes (Dusk,
+Sunrise sea, Alpine, Dunes, Forest lake, Northern night) are drawn as SVG from a few numbers each in
+`src/ui/ready.ts`; no image files ship. A synced `wpPre` holds the chosen one or ''. With none of your own
+photos, Dusk shows, so a computer without your photos now shows Dusk instead of the style chosen before Photo.
+Each is measured once per computer like your own photos (`nx-pre` in localStorage), so the text color and
+first frame follow it. The wallpaper files are now 7.9 of their 8 KB budget.

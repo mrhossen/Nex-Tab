@@ -110,11 +110,7 @@ panel.addEventListener('input', (e) => {
   else if ('text' in el.dataset) setSettings({ [key]: el.value } as Partial<Settings>);
   else if (el.checked) {
     if (key === 'bg' && el.value === 'photo') {
-      if (app.lib.length || app.s.potd) toPhoto();
-      else {
-        document.getElementById('photoInput')?.click();
-        sync();
-      }
+      toPhoto();
       return;
     }
     setSettings({ [key]: el.value } as Partial<Settings>);
