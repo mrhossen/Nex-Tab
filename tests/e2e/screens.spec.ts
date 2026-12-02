@@ -1,0 +1,121 @@
+// Screenshots for review and for the store listing. Runs only with SHOTS=<folder>.
+import { seed, test } from './fixtures';
+
+const dir = process.env.SHOTS;
+test.skip(!dir, 'set SHOTS to a folder to take screenshots');
+
+const items = [
+  ['GitHub', 'https://github.com', 'gh'], ['Gmail', 'https://mail.google.com'], ['YouTube', 'https://youtube.com', 'yt'],
+  ['Figma', 'https://figma.com'], ['Notion', 'https://notion.so'], ['Wikipedia', 'https://wikipedia.org', 'w'],
+].map(([name, url, key]) => ({ name, url, ...(key ? { key } : {}) }));
+
+const shots: [string, Record<string, unknown>, string?][] = [
+  ['minimal-light', { scheme: 'light', name: 'Alex' }],
+  ['minimal-dark', { scheme: 'dark' }],
+  ['glass-glow', { theme: 'glass', scheme: 'light' }],
+  ['glass-aurora-dark', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2' }],
+  ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, 'look'],
+  ['glass-panel-page', { theme: 'glass', scheme: 'light', bg: 'halo', wall: '10', name: 'Rahat' }, 'page'],
+  ['glass-panel-widgets', { theme: 'glass', scheme: 'dark', bg: 'swirl', wall: '2' }, 'widgets'],
+  ['minimal-panel-more', { scheme: 'light' }, 'more'],
+  ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
+  ['minimal-panel-dark', { scheme: 'dark' }, 'bookmarks'],
+  ['glass-panel-size', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex' }, 'page'],
+  ['glass-panel-scenes', { theme: 'glass', scheme: 'dark', bg: 'galaxy' }, 'look'],
+  ['glass-panel-fonts', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex', greetSize: 160, greetFont: 'vibes' }, 'page'],
+  ...['system', 'poppins', 'sora', 'grotesk', 'montserrat', 'comfortaa', 'quicksand', 'bebas', 'righteous', 'fraunces', 'dancing', 'vibes', 'serif', 'mono']
+    .map((f): [string, Record<string, unknown>] => [`font-${f}`, { theme: 'glass', scheme: 'dark', bg: 'stars', name: 'Alex', greetSize: 200, greetFont: f }]),
+  ...['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars', 'nebworld', 'saturn', 'horizon', 'redplanet', 'alien', 'dream']
+    .map((bg): [string, Record<string, unknown>] => [`scene-${bg}`, { theme: 'glass', scheme: 'light', bg, name: 'Alex' }]),
+];
+
+for (const [name, settings, panel] of shots) {
+  test(name, async ({ newtab }) => {
+    await seed(newtab, { settings, set0: { name: 'Home', items } });
+    await newtab.reload();
+    if (panel) {
+      await newtab.click('#gear');
+      await newtab.click(`#tab-${panel}`);
+      await newtab.waitForTimeout(450);
+      if (name === 'glass-panel-scenes') await newtab.locator('#bgScenes').scrollIntoViewIfNeeded();
+      if (name === 'glass-panel-size') await newtab.locator('[data-seg="pageSize"]').scrollIntoViewIfNeeded();
+      if (name === 'glass-panel-fonts') await newtab.locator('#greetFontBox').scrollIntoViewIfNeeded();
+    }
+    await newtab.waitForTimeout(250);
+    await newtab.screenshot({ path: `${dir}/${name}.png` });
+  });
+}
+
+test('glass-widgets', async ({ newtab }) => {
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '5' },
+    set0: { name: 'Home', items },
+    wl: ['n1', 't1', 'y1'],
+    w_n1: { id: 'n1', type: 'note', fx: 0, fy: 0, w: 240, h: 200, d: { text: 'Call the bank before 3\n\nPick up the books', color: 0 } },
+    w_t1: { id: 't1', type: 'todo', fx: 1, fy: 0, w: 260, h: 220, d: { items: [{ t: 'Review the plan', done: true }, { t: 'Ship the extension', done: false }] } },
+    w_y1: { id: 'y1', type: 'year', fx: 1, fy: 1, w: 240, h: 130, d: {} },
+  });
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/glass-widgets.png` });
+});
+
+for (const [size, label] of [['normal', 'normal'], ['auto', 'auto'], ['xwide', 'xwide']]) {
+  test(`big-screen-${label}`, async ({ newtab }) => {
+    await newtab.setViewportSize({ width: 1920, height: 960 });
+    await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'galaxy', name: 'Alex', pageSize: size }, set0: { name: 'Home', items } });
+    await newtab.reload();
+    await newtab.waitForTimeout(400);
+    await newtab.screenshot({ path: `${dir}/big-screen-${label}.png` });
+  });
+}
+
+test('bookmark-colors', async ({ newtab }) => {
+  const colored = items.map((b, i) => ({ ...b, ...[{ bg: '#111827' }, { bg: '#ffffff', sc: 120 }, { bg: '#ef4444', sc: 130 }, { bg: '#facc15' }, { bg: '#8b5cf6', sc: 80 }, { bg: '#06b6d4' }][i] }));
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'nebworld', name: 'Alex', bmSize: 'l' }, set0: { name: 'Home', items: colored } });
+  await newtab.reload();
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/bookmark-colors.png` });
+  await newtab.locator('.tile-wrap').nth(2).hover();
+  await newtab.getByRole('button', { name: 'Edit YouTube' }).click();
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/bookmark-editor.png` });
+});
+
+test('round-own-icons', async ({ newtab }) => {
+  const tri = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><path d="M64 0L128 112H0z" fill="#22c55e"/><rect y="112" width="128" height="16" fill="#3b82f6"/></svg>');
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'dark', bg: 'nebworld', bmShape: 'circle', bmSize: 'xl' },
+    set0: { name: 'Home', items: [{ name: 'Full', url: 'https://a.example.com', ic: 'aaaaaaaa' }, { name: 'Shrunk', url: 'https://b.example.com', ic: 'aaaaaaaa', sc: 60 }] },
+  });
+  await newtab.evaluate((d) => chrome.storage.local.set({ ic_aaaaaaaa: d }), tri);
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.locator('.tiles').screenshot({ path: `${dir}/round-own-icons.png` });
+});
+
+test('project-links', async ({ newtab }) => {
+  const link = (n: string, u: string) => ({ n, u });
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'dark', bg: 'aurora', name: 'Alex' },
+    set0: { name: 'Home', items },
+    wl: ['l1'],
+    w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 300, h: 300, d: { order: ['pa', 'pb', 'pc'], cur: 0 } },
+    p_pa: { name: 'Nex Tab', hue: 0, links: [link('Repo', 'https://github.com/you/nex-tab'), link('Issues', 'https://github.com/you/nex-tab/issues'), link('Store', 'https://chromewebstore.google.com'), link('Docs', 'https://developer.chrome.com/docs/extensions'), link('', 'https://figma.com/file/abc')] },
+    p_pb: { name: 'Blog', hue: 1, links: [link('Drafts', 'https://notion.so/drafts')] },
+    p_pc: { name: 'Client', hue: 2, links: [] },
+  });
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/project-links.png` });
+  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-card.png` });
+  await newtab.getByRole('button', { name: 'Edit links' }).click();
+  await newtab.waitForTimeout(200);
+  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-edit.png` });
+  await newtab.getByRole('button', { name: 'Done' }).click();
+  await newtab.waitForTimeout(600);
+  await newtab.evaluate(() => chrome.storage.sync.set({ w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 236, h: 260, d: { order: ['pa', 'pb', 'pc'], cur: 0 } } }));
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-narrow.png` });
+});

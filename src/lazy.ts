@@ -1,0 +1,9 @@
+// The parts of the page that load only when first used. Each loads once.
+const lazy = <T>(load: () => Promise<T>): (() => Promise<T>) => {
+  let p: Promise<T> | null = null;
+  return () => (p ??= load());
+};
+export const loadPanel = lazy(() => import('./ui/panel'));
+export const loadEditor = lazy(() => import('./ui/editor'));
+export const loadPhoto = lazy(() => import('./ui/photo'));
+export const loadWidgets = lazy(() => import('./widgets/widgets'));
