@@ -91,7 +91,8 @@ const MORE =
   sect('Start over', item('<div class="row"><span class="note">Puts every setting back to how it started. Your bookmarks and widgets stay.</span><button class="reset" id="reset" type="button">Reset</button></div>'));
 
 export const PANEL_HTML =
-  '<aside class="panel surface" id="panel" aria-label="Settings"><div class="panel-head"><h2>Settings</h2>' +
+  '<aside class="panel surface" id="panel" aria-label="Settings"><div class="panel-head"><h2>Settings</h2><span class="spacer"></span>' +
+  '<button class="icon-btn" id="studioBtn" type="button" aria-label="Open in the side panel" title="Open in the side panel"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M9.75 2.75v10.5"/></svg></button>' +
   '<button class="icon-btn" id="closePanel" type="button" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>' +
   '<div class="tabs" role="tablist" aria-label="Settings sections">' +
   TABS.map(([id, label, svg]) => `<button class="tab" type="button" role="tab" id="tab-${id}" aria-controls="pane-${id}" aria-selected="false" tabindex="-1">${svg}<span>${label}</span></button>`).join('') +

@@ -137,3 +137,16 @@ test('themes', async ({ newtab }) => {
     await newtab.click('#gear');
   }
 });
+
+test('studio', async ({ context, extId, newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'light', bg: 'gradient', wall: '3', seed: '#e4572e', name: 'Alex' }, set0: { name: 'Home', items } });
+  await newtab.setViewportSize({ width: 900, height: 800 });
+  await newtab.reload();
+  const studio = await context.newPage();
+  await studio.setViewportSize({ width: 380, height: 800 });
+  await studio.goto(`chrome-extension://${extId}/studio.html`);
+  await studio.waitForTimeout(500);
+  await newtab.waitForTimeout(300);
+  await newtab.screenshot({ path: `${dir}/studio-tab.png` });
+  await studio.screenshot({ path: `${dir}/studio-panel.png` });
+});

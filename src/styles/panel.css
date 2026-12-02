@@ -13,6 +13,8 @@
   transform: translateX(calc(100% + 40px)); visibility: hidden;
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s, background-color .3s, border-color .3s;
 }
+.stage[data-studio] .panel { inset: 0; width: auto; border-radius: 0; border: 0; box-shadow: none; transition: none; }
+.panel-head .spacer { flex: 1; }
 .panel.open { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s, background-color .3s, border-color .3s; }
 .stage[data-theme="minimal"] .panel { box-shadow: 0 2px 6px rgb(var(--shadow-rgb) / .08), 0 24px 60px rgb(var(--shadow-rgb) / .2); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 8px 20px; }

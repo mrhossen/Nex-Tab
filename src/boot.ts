@@ -4,4 +4,7 @@
 import { cachedPhoto, cachedSettings, paintStage } from './core/paint';
 
 const stage = document.getElementById('stage');
-if (stage) paintStage(stage, cachedSettings(), cachedPhoto());
+if (stage) {
+  if (location.search.includes('studio')) stage.dataset.studio = '';
+  paintStage(stage, cachedSettings(), cachedPhoto());
+}

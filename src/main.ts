@@ -22,7 +22,10 @@ const gear = $<HTMLButtonElement>('gear');
    Chrome gives keyboard focus to its own address bar on a new tab. With the experimental setting on,
    the page reloads itself once through chrome.tabs, which hands focus to the page. */
 const params = new URLSearchParams(location.search);
-if (app.s.focusBar && app.s.search && !params.has('f')) {
+/** The Studio: this page in Chrome's side panel, showing only the settings. Changes show in every open new tab. */
+const studio = params.has('studio');
+if (studio) document.title = 'Nex Tab Studio';
+if (app.s.focusBar && app.s.search && !params.has('f') && !studio) {
   chrome.tabs.getCurrent((tab) => {
     if (tab?.id !== undefined) chrome.tabs.update(tab.id, { url: chrome.runtime.getURL('newtab.html?f=1') });
   });
@@ -256,7 +259,7 @@ const zen = {
   wake(): void {
     delete stage.dataset.zen;
     clearTimeout(zen.timer);
-    if (app.s.zen) zen.timer = setTimeout(zen.rest, 3500);
+    if (app.s.zen && !studio) zen.timer = setTimeout(zen.rest, 3500);
   },
   rest(): void {
     if (!app.s.zen) return;
@@ -354,3 +357,6 @@ void loadAll().then((all) => {
   if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));
 });
 onRemoteChange(takeRemote);
+// The toolbar button opens the Studio in the side panel. Chrome remembers this, so it costs nothing later.
+if (studio) void loadPanel().then((m) => m.togglePanel(true));
+else void chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true }).catch(() => {});

@@ -644,3 +644,26 @@ test.describe('themes', () => {
     await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('settings').then((r) => [r.settings?.bg, r.settings?.bgD]))).toEqual(['glow', 'nebula']);
   });
 });
+
+test.describe('studio', () => {
+  test('the side panel page opens straight into the settings and changes every open new tab', async ({ context, extId, newtab }) => {
+    const studio = await context.newPage();
+    await studio.setViewportSize({ width: 380, height: 800 });
+    await studio.goto(`chrome-extension://${extId}/studio.html`);
+    await expect(studio).toHaveURL(/newtab\.html\?studio$/);
+    await expect(studio.locator('#panel')).toHaveClass(/open/);
+    await expect(studio.locator('#panel h2')).toHaveText('Nex Tab Studio');
+    await expect(studio.locator('#q')).toBeHidden();
+    await expect(studio.locator('#studioBtn')).toBeHidden();
+    await studio.keyboard.press('Escape');
+    await expect(studio.locator('#panel')).toHaveClass(/open/);
+    await studio.getByRole('button', { name: 'Sunset' }).click();
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'gradient');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-seed', '');
+  });
+
+  test('the settings panel offers to open in the side panel', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await expect(newtab.getByRole('button', { name: 'Open in the side panel' })).toBeVisible();
+  });
+});

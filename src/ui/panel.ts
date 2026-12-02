@@ -332,14 +332,16 @@ panel.querySelector('.tabs')!.addEventListener('keydown', (e) => {
 });
 
 /* ---------- Open and close ---------- */
+const studio = 'studio' in stage.dataset;
 export function togglePanel(open = !panel.classList.contains('open')): void {
+  if (studio && !open) return;
   panel.classList.toggle('open', open);
   panel.inert = !open;
   gear.setAttribute('aria-expanded', String(open));
   gear.setAttribute('aria-label', open ? 'Close settings' : 'Open settings');
   if (open) {
     sync();
-    $('closePanel').focus({ preventScroll: true });
+    if (!studio) $('closePanel').focus({ preventScroll: true });
   } else {
     if (todTry !== 'now' || previewing) {
       todTry = 'now';
@@ -349,7 +351,16 @@ export function togglePanel(open = !panel.classList.contains('open')): void {
     if (panel.contains(document.activeElement)) gear.focus();
   }
 }
-$('closePanel').addEventListener('click', () => togglePanel(false));
+$('closePanel').addEventListener('click', () => (studio ? window.close() : togglePanel(false)));
+/* Open the Studio in Chrome's side panel, next to this tab. Chrome needs the window first, and the click itself. */
+let windowId: number | undefined;
+if (studio) panel.querySelector('h2')!.textContent = 'Nex Tab Studio';
+if (studio || !chrome.sidePanel?.open) $('studioBtn').hidden = true;
+else chrome.tabs.getCurrent((t) => (windowId = t?.windowId));
+$('studioBtn').addEventListener('click', () => {
+  if (windowId === undefined) return;
+  void chrome.sidePanel.open({ windowId }).then(() => togglePanel(false), () => {});
+});
 stage.addEventListener('pointerdown', (e) => {
   const t = e.target as Element;
   if (document.querySelector('dialog[open]') || !panel.classList.contains('open')) return;

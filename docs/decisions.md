@@ -74,3 +74,12 @@ Your own color is one seed. CSS derives the accent with relative color syntax at
 each scheme already uses, so light and dark stay readable without JavaScript at first paint. The panel still
 checks the contrast of button text on it and warns under 4.5 to 1. True black forces dark. The all-code budget
 is 55 KB (Rahat's call, 2 December 2026) to make room for the Studio and the theme exporter.
+
+## Studio in the side panel (phase 2)
+
+The Studio is the new tab page itself opened as `newtab.html?studio` in Chrome's side panel (`studio.html` only
+redirects, because extension pages may not run inline scripts). In Studio mode the page shows only the settings,
+which stay open. Every change goes to sync storage as before, so each open new tab updates at once. No second
+editor to keep in step, and the Studio costs about 0.6 KB. The toolbar button opens it through
+`sidePanel.setPanelBehavior`, set from the new tab page, so there is still no background worker. The settings
+panel has a button to move into the side panel. Adds the `sidePanel` permission, which shows no install warning.

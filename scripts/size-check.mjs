@@ -35,7 +35,7 @@ const manifest = JSON.parse(readFileSync(join(DIST, 'manifest.json'), 'utf8'));
 for (const key of ['background', 'content_scripts', 'host_permissions', 'optional_host_permissions', 'web_accessible_resources']) {
   if (manifest[key]) problems.push(`manifest has "${key}"`);
 }
-const allowed = new Set(['storage', 'search', 'favicon']);
+const allowed = new Set(['storage', 'search', 'favicon', 'sidePanel']);
 for (const p of manifest.permissions || []) if (!allowed.has(p)) problems.push(`unexpected permission "${p}"`);
 
 // Network row: nothing in the shipped code may call out.

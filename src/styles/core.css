@@ -44,6 +44,7 @@
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font); }
 [hidden] { display: none !important; }
+.stage[data-studio] .center, .stage[data-studio] .gear, .stage[data-studio] .widgets { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
