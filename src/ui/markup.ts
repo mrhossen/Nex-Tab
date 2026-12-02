@@ -47,7 +47,11 @@ const LOOK =
   sect('Glass',
     item(seg('strength', 'Glass strength')) +
     item('<label class="group-label" for="dim">Wallpaper dimming <output id="dimOut" for="dim">15%</output></label><input type="range" id="dim" min="0" max="60" step="1" value="15" data-key="dim">' + note('Fades the wallpaper so text stays readable.')),
-    ' data-glass-only');
+    ' data-glass-only') +
+  sect('Window colors',
+    item('<div class="row"><span class="note grow">Quick match: copy your main color, then in Chrome open Settings, Appearance, Customize Chrome and paste it as a custom color.</span><button class="reset" id="frameCopy" type="button">Copy color</button></div>') +
+    item('<div class="row"><span class="note grow">Exact match: a small theme for the window frame, tabs and toolbar.</span><button class="reset" id="frameDownload" type="button">Download theme</button></div>' +
+      note('Unzip it, open chrome://extensions, turn on Developer mode, choose Load unpacked and pick the nex-tab-theme folder. Chrome can only change the window from a theme, so download again after you change your look.', ' id="frameNote" aria-live="polite"')));
 
 const PAGE =
   sect('Welcome message',

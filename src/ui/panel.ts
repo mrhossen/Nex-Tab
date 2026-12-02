@@ -157,6 +157,17 @@ panel.addEventListener('input', (e) => {
     setSettings({ [key]: el.value } as Partial<Settings>);
   }
 });
+/* Window colors: the exporter loads only when used. */
+const exporter = () => import('./exporter');
+$('frameCopy').addEventListener('click', async () => {
+  const hex = (await exporter()).mainColor();
+  await navigator.clipboard?.writeText(hex).catch(() => {});
+  $('frameNote').textContent = `Copied ${hex}. Paste it as the custom color in Customize Chrome.`;
+});
+$('frameDownload').addEventListener('click', async () => {
+  const file = (await exporter()).downloadTheme();
+  $('frameNote').textContent = `Saved ${file}. Unzip it, then in chrome://extensions turn on Developer mode, choose Load unpacked and pick the nex-tab-theme folder.`;
+});
 $('seedIn').addEventListener('input', (e) => setSettings({ seed: (e.target as HTMLInputElement).value }));
 $('seedClear').addEventListener('click', () => setSettings({ seed: '' }));
 $('reset').addEventListener('click', () => {

@@ -150,3 +150,32 @@ test('studio', async ({ context, extId, newtab }) => {
   await newtab.screenshot({ path: `${dir}/studio-tab.png` });
   await studio.screenshot({ path: `${dir}/studio-panel.png` });
 });
+
+test('window-colors', async ({ context, newtab }) => {
+  await seed(newtab, { settings: { name: 'Alex' }, set0: { name: 'Home', items } });
+  await newtab.setViewportSize({ width: 1100, height: 620 });
+  await newtab.reload();
+  await newtab.waitForTimeout(800);
+  const mock = await context.newPage();
+  await mock.setViewportSize({ width: 1100, height: 708 });
+  for (const name of ['Forest', 'Midnight', 'Paper', 'True black']) {
+    await newtab.bringToFront();
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name, exact: true }).click();
+    const colors = await newtab.evaluate(async () => (await import(chrome.runtime.getURL('assets/exporter.js'))).themeColors());
+    await newtab.keyboard.press('Escape');
+    await newtab.waitForTimeout(900);
+    const shot = (await newtab.screenshot()).toString('base64');
+    const c = (k: string) => `rgb(${colors[k].join(' ')})`;
+    await mock.bringToFront();
+    await mock.setContent(`<body style="margin:0;font:13px system-ui;background:${c('frame')}">
+      <div style="display:flex;gap:2px;padding:8px 8px 0;height:40px;align-items:end">
+        <div style="padding:9px 16px;border-radius:10px 10px 0 0;background:${c('toolbar')};color:${c('tab_text')};width:200px">New Tab</div>
+        <div style="padding:9px 16px;color:${c('background_tab_text')};width:200px">GitHub</div></div>
+      <div style="background:${c('toolbar')};padding:8px 12px;display:flex;gap:14px;align-items:center;color:${c('toolbar_button_icon')}">
+        <span>←</span><span>→</span><span>⟳</span>
+        <div style="flex:1;background:${c('omnibox_background')};color:${c('omnibox_text')};border-radius:16px;padding:7px 14px">Search or type a URL</div></div>
+      <img style="display:block;width:1100px" src="data:image/png;base64,${shot}"></body>`);
+    await mock.screenshot({ path: `${dir}/window-${name.toLowerCase().replace(/ /g, '-')}.png` });
+  }
+});

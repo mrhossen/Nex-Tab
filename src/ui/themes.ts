@@ -164,7 +164,7 @@ export function initThemes(): void {
 
 /* ---------- Contrast check: the main button's text on your color ---------- */
 let probeCtx: CanvasRenderingContext2D | null = null;
-function rgbOf(css: string): [number, number, number] {
+export function rgbOf(css: string): [number, number, number] {
   probeCtx ??= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   if (!probeCtx) return [0, 0, 0];
   probeCtx.clearRect(0, 0, 1, 1);

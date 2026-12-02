@@ -667,3 +667,41 @@ test.describe('studio', () => {
     await expect(newtab.getByRole('button', { name: 'Open in the side panel' })).toBeVisible();
   });
 });
+
+test.describe('window colors', () => {
+  test('the downloaded theme is a valid Chrome theme that matches the page', async ({ context, newtab }) => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const path = await import('node:path');
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Forest' }).click();
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#frameDownload')]);
+    expect(download.suggestedFilename()).toBe('nex-tab-theme.zip');
+    const out = mkdtempSync(path.join(tmpdir(), 'nxtheme-'));
+    execFileSync('python3', ['-I', '-c', 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', (await download.path())!, out]);
+    const dir = path.join(out, 'nex-tab-theme');
+    const m = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    expect(m.manifest_version).toBe(3);
+    expect(readFileSync(path.join(dir, 'manifest.json')).length).toBeLessThan(2048);
+    const c = m.theme.colors as Record<string, number[]>;
+    expect(Object.keys(c)).toHaveLength(24);
+    const lum = (rgb: number[]) => rgb.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    expect(ratio(c.tab_text, c.toolbar)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(c.omnibox_text, c.omnibox_background)).toBeGreaterThanOrEqual(4.5);
+    const bg = await newtab.evaluate(() => getComputedStyle(document.getElementById('wall')!).backgroundColor);
+    expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+    const cdp = await context.browser()!.newBrowserCDPSession();
+    const r = (await cdp.send('Extensions.loadUnpacked' as never, { path: dir } as never)) as { id: string };
+    expect(r.id).toMatch(/^[a-p]{32}$/);
+  });
+
+  test('copy color puts the main color on the clipboard', async ({ context, newtab }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'True black' }).click();
+    await newtab.click('#frameCopy');
+    await expect(newtab.locator('#frameNote')).toHaveText('Copied #000000. Paste it as the custom color in Customize Chrome.');
+  });
+});

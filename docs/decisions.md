@@ -83,3 +83,14 @@ which stay open. Every change goes to sync storage as before, so each open new t
 editor to keep in step, and the Studio costs about 0.6 KB. The toolbar button opens it through
 `sidePanel.setPanelBehavior`, set from the new tab page, so there is still no background worker. The settings
 panel has a button to move into the side panel. Adds the `sidePanel` permission, which shows no install warning.
+
+## Window colors (phase 3)
+
+Chrome has no API to recolor the window frame, so the Look tab offers two routes. Quick: copy the main color
+and paste it into Customize Chrome. Exact: download a theme package (`nex-tab-theme.zip`, one manifest with
+the 24 color keys from Chromium's `browser_theme_pack.cc`, under 2 KB) and load it unpacked. The colors come
+from what the page actually shows (the wallpaper's base color or the page background, the text and the
+accent), and text keys fall back to black or white when they would drop under 4.5 to 1. A browser test loads
+the downloaded package into Chrome to prove it is valid. Theme images (frame and toolbar pictures) are not
+exported yet. The exporter is its own 1.5 KB chunk, loaded only when used, with its own small ZIP writer.
+Per-site tab colors are not possible in Chrome and are not attempted.
