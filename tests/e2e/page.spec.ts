@@ -339,6 +339,11 @@ test('the welcome message goes up to 200% and can use another font', async ({ ne
   await newtab.click('label[for="set-greetFont-serif"]');
   await expect(newtab.locator('#stage')).toHaveAttribute('data-greet-font', 'serif');
   expect(await font()).toContain('Georgia');
+  // A font that ships with Nex Tab loads from the extension itself.
+  await newtab.click('label[for="set-greetFont-fraunces"]');
+  expect(await font()).toContain('nx-fraunces');
+  await newtab.waitForFunction(() => document.fonts.check('600 30px "nx-fraunces"'));
+  await newtab.click('label[for="set-greetFont-serif"]');
   await newtab.waitForTimeout(400);
   await newtab.reload();
   await expect(newtab.locator('#stage')).toHaveAttribute('data-greet-font', 'serif');

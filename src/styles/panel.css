@@ -89,8 +89,16 @@ input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
 .fonts label { padding: 10px 4px; border-radius: 10px; border: 1px solid var(--surface-edge); font-size: 15px; font-weight: 600; text-align: center; color: var(--ink-muted); cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fonts input:checked + label { color: var(--ink); background: var(--seg-thumb); box-shadow: 0 0 0 1.5px var(--ink); }
 .fonts input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fonts label[for$="-rounded"] { font-family: var(--gf-rounded); }
-.fonts label[for$="-geometric"] { font-family: var(--gf-geometric); }
+.fonts label[for$="-poppins"] { font-family: "nx-poppins", var(--font); font-weight: 600; }
+.fonts label[for$="-sora"] { font-family: "nx-sora", var(--font); font-weight: 600; }
+.fonts label[for$="-grotesk"] { font-family: "nx-grotesk", var(--font); font-weight: 600; }
+.fonts label[for$="-montserrat"] { font-family: "nx-montserrat", var(--font); font-weight: 600; }
+.fonts label[for$="-comfortaa"] { font-family: "nx-comfortaa", var(--font); font-weight: 700; }
+.fonts label[for$="-quicksand"] { font-family: "nx-quicksand", var(--font); font-weight: 700; }
+.fonts label[for$="-bebas"] { font-family: "nx-bebas", var(--font); font-weight: 400; font-size: 17px; }
+.fonts label[for$="-righteous"] { font-family: "nx-righteous", var(--font); font-weight: 400; }
+.fonts label[for$="-fraunces"] { font-family: "nx-fraunces", var(--font); font-weight: 600; }
+.fonts label[for$="-dancing"] { font-family: "nx-dancing", var(--font); font-weight: 700; font-size: 18px; }
+.fonts label[for$="-vibes"] { font-family: "nx-vibes", var(--font); font-weight: 400; font-size: 21px; }
 .fonts label[for$="-serif"] { font-family: var(--gf-serif); }
-.fonts label[for$="-elegant"] { font-family: var(--gf-serif); font-style: italic; font-weight: 400; }
 .fonts label[for$="-mono"] { font-family: var(--gf-mono); }

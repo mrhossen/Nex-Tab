@@ -117,6 +117,7 @@ describe('welcome message', () => {
     expect(DEFAULTS.greetFont).toBe('system');
     expect(readSettings({ greetFont: 'serif' }).greetFont).toBe('serif');
     expect(readSettings({ greetFont: 'comic' }).greetFont).toBe('system');
+    expect(readSettings({ greetFont: 'vibes' }).greetFont).toBe('vibes');
     expect(readSettings({ greetSize: 10 }).greetSize).toBe(60);
     expect(readSettings({ greetSize: 123 }).greetSize).toBe(125);
     expect(readSettings({ greetSize: 'big' }).greetSize).toBe(100);

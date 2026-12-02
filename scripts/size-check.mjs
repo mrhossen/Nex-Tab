@@ -8,6 +8,8 @@ import { gzipSync } from 'node:zlib';
 const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
 const TOTAL_BUDGET = 40 * 1024;
+// Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
+const FONT_BUDGET = 40 * 1024;
 
 const gz = (file) => gzipSync(readFileSync(join(DIST, file)), { level: 9 }).length;
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
@@ -48,6 +50,13 @@ console.log(`  ${'total'.padEnd(34)} ${kb(fp)} of ${kb(FIRST_PAINT_BUDGET)}`);
 console.log('Loaded on demand (gzip):');
 for (const f of code.filter((f) => !firstPaint.includes(f))) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
 console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
+const fonts = files.filter((f) => f.endsWith('.woff2'));
+const size = (f) => statSync(join(DIST, f)).size;
+if (fonts.length) {
+  const big = fonts.reduce((a, f) => (size(f) > size(a) ? f : a));
+  console.log(`Fonts, loaded only when picked: ${fonts.length} files, largest ${big} at ${kb(size(big))} of ${kb(FONT_BUDGET)}`);
+  for (const f of fonts) if (size(f) > FONT_BUDGET) problems.push(`${f} is ${kb(size(f))}, over ${kb(FONT_BUDGET)}`);
+}
 
 if (fp > FIRST_PAINT_BUDGET) problems.push(`first paint is ${kb(fp)}, over ${kb(FIRST_PAINT_BUDGET)}`);
 if (all > TOTAL_BUDGET) problems.push(`all code is ${kb(all)}, over ${kb(TOTAL_BUDGET)}`);

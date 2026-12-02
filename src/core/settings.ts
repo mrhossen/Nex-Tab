@@ -14,7 +14,7 @@ export const CHOICES = {
   bmFill: [['plain', 'Plain'], ['tint', 'Tinted'], ['solid', 'Solid'], ['outline', 'Outline']],
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
-  greetFont: [['system', 'Default'], ['rounded', 'Rounded'], ['geometric', 'Geometric'], ['serif', 'Serif'], ['elegant', 'Elegant'], ['mono', 'Mono']],
+  greetFont: [['system', 'Default'], ['poppins', 'Poppins'], ['sora', 'Sora'], ['grotesk', 'Grotesk'], ['montserrat', 'Montserrat'], ['comfortaa', 'Comfortaa'], ['quicksand', 'Quicksand'], ['bebas', 'Bebas Neue'], ['righteous', 'Righteous'], ['fraunces', 'Fraunces'], ['dancing', 'Dancing'], ['vibes', 'Vibes'], ['serif', 'Serif'], ['mono', 'Mono']],
 } as const;
 
 type ChoiceKey = keyof typeof CHOICES;
@@ -56,7 +56,7 @@ export interface Settings {
   bmFill: ChoiceValue<'bmFill'>;
   bmIcon: ChoiceValue<'bmIcon'>;
   sets: ChoiceValue<'sets'>;
-  /** Typeface of the welcome message. All are fonts already on the computer. */
+  /** Typeface of the welcome message. Serif and Mono use fonts on the computer; the others ship with the extension and load only when picked. */
   greetFont: ChoiceValue<'greetFont'>;
   bg: Bg;
   wall: string;
