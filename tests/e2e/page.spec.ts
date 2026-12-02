@@ -372,7 +372,7 @@ test('page size makes the middle bigger and Auto grows it on a big screen', asyn
 
 test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
   await newtab.click('#gear');
-  await expect(newtab.getByRole('tab')).toHaveCount(5);
+  await expect(newtab.getByRole('tab')).toHaveCount(6);
   await newtab.click('#tab-look');
   await newtab.locator('#tab-look').press('ArrowRight');
   await expect(newtab.locator('#tab-page')).toBeFocused();
@@ -583,4 +583,62 @@ test('settings saved by the theme versions (0.2 to 0.4) still load, and old save
   await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('themes').then((r) => r.themes ?? null))).toBeNull();
   await newtab.click('#gear');
   await expect(newtab.locator('#presets')).toHaveCount(0);
+});
+
+test.describe('theme tab', () => {
+  test('builds a Chrome theme from a preset that Chrome loads, and remembers the design', async ({ context, newtab }) => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const path = await import('node:path');
+    await newtab.click('#gear');
+    await newtab.click('#tab-theme');
+    await newtab.locator('#ctPresets').getByText('Forest').click();
+    await newtab.click('label[for="ct-mode-dark"]');
+    await expect(newtab.locator('#ctDownload')).toHaveText(/Download theme \(\d+\.\d KB\)/);
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#ctDownload')]);
+    expect(download.suggestedFilename()).toBe('nex-theme-forest-dark.zip');
+    const dir = mkdtempSync(path.join(tmpdir(), 'nxtheme-'));
+    execFileSync('python3', ['-I', '-c', 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', (await download.path())!, dir]);
+    const m = JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    expect(m.name).toBe('Nex-Theme Forest Dark');
+    expect(Object.keys(m.theme.colors)).toHaveLength(24);
+    expect(Object.keys(m.theme.images)).toHaveLength(4);
+    const cdp = await context.browser()!.newBrowserCDPSession();
+    const r = (await cdp.send('Extensions.loadUnpacked' as never, { path: dir } as never)) as { id: string };
+    expect(r.id).toMatch(/^[a-p]{32}$/);
+    await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('ctheme').then((x) => x.ctheme ?? null))).toMatchObject({ name: 'Forest', mode: 'dark', frame: 'grain' });
+    await newtab.reload();
+    await newtab.click('#gear');
+    await expect(newtab.locator('#ctp-forest')).toBeChecked();
+    await expect(newtab.locator('#ct-mode-dark')).toBeChecked();
+  });
+
+  test('match this page takes the page color, and hand-set colors show in the preview', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-theme');
+    await newtab.click('#ctMatch');
+    await expect(newtab.locator('#ctName')).toHaveValue('My Nex Tab');
+    const accent = await newtab.evaluate(() => {
+      const p = document.createElement('span');
+      p.style.color = 'var(--accent)';
+      document.getElementById('stage')!.append(p);
+      return getComputedStyle(p).color;
+    });
+    const hex = '#' + accent.match(/\d+/g)!.slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join('');
+    await expect(newtab.locator('#ctSeedHex')).toHaveText(hex);
+    await newtab.locator('.ct-keys summary').click();
+    await newtab.locator('[data-ck="toolbar"]').fill('#ff0000');
+    await expect(newtab.locator('.ct-bar')).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+    await newtab.click('[data-auto="toolbar"]');
+    await expect(newtab.locator('.ct-bar')).not.toHaveCSS('background-color', 'rgb(255, 0, 0)');
+  });
+
+  test('the theme builder loads only when the Theme tab opens', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-look');
+    await expect(newtab.locator('#pane-theme')).toBeEmpty();
+    await newtab.click('#tab-theme');
+    await expect(newtab.locator('#ctPresets input')).toHaveCount(12);
+  });
 });

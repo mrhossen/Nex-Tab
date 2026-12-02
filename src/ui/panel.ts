@@ -6,8 +6,8 @@ import { readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
-import { loadAll } from '../core/store';
-import { loadPhoto, loadWidgets } from '../lazy';
+import { loadAll, put } from '../core/store';
+import { loadPhoto, loadTheme, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
@@ -219,7 +219,7 @@ $('backupExport').addEventListener('click', async () => {
   // Project links keep each project in its own item; the backup carries them inside the card.
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets, chromeTheme: all.ctheme }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -245,9 +245,12 @@ $('backupInput').addEventListener('change', async (e) => {
     saveSettings();
     [0, 1, 2].forEach(saveSet);
     if (Array.isArray(data.widgets)) await (await loadWidgets()).replaceAll(data.widgets);
+    // The Theme tab's design. The tab checks every field when it reads it.
+    const theme = !!data.chromeTheme && typeof data.chromeTheme === 'object' && JSON.stringify(data.chromeTheme).length < 4096;
+    if (theme) put('ctheme', data.chromeTheme);
     todTry = 'now';
     app.apply();
-    note.textContent = 'Imported your settings, bookmarks and widgets.';
+    note.textContent = theme ? 'Imported your settings, bookmarks, widgets and Chrome theme.' : 'Imported your settings, bookmarks and widgets.';
   } catch {
     note.textContent = 'That file is not a Nex Tab backup.';
   }
@@ -272,6 +275,8 @@ export function showTab(next: Tab, focus = false): void {
     button.tabIndex = on ? 0 : -1;
     $('pane-' + id).hidden = !on;
   }
+  // The Theme tab carries the theme builder, which loads only when the tab is first opened.
+  if (next === 'theme') void loadTheme();
   $('pane-' + next).scrollTop = 0;
   panel.querySelector('.panel-body')!.scrollTop = 0;
   if (focus) $('tab-' + next).focus();

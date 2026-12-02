@@ -21,7 +21,10 @@ const files = walk(DIST);
 // Scene drawings are art, not code, and load only when a scene is used, so they have their own limit.
 const SCENES = 'scenes.css';
 const SCENES_BUDGET = 8 * 1024;
-const code = files.filter((f) => /\.(js|css|html)$/.test(f) && f !== SCENES);
+// The Theme tab's builder makes Chrome theme files and loads only when that tab is opened, so it has its own limit.
+const THEME = ['assets/theme.js', 'assets/theme.css'];
+const THEME_BUDGET = 10 * 1024;
+const code = files.filter((f) => /\.(js|css|html)$/.test(f) && f !== SCENES && !THEME.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 const firstPaint = ['newtab.html', ...new Set(linked)];
@@ -56,6 +59,17 @@ console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
 if (files.includes(SCENES)) {
   console.log(`Scene drawings, loaded only when a scene is used: ${kb(gz(SCENES))} of ${kb(SCENES_BUDGET)}`);
   if (gz(SCENES) > SCENES_BUDGET) problems.push(`${SCENES} is ${kb(gz(SCENES))}, over ${kb(SCENES_BUDGET)}`);
+}
+const themeFiles = THEME.filter((f) => files.includes(f));
+if (themeFiles.length) {
+  const t = themeFiles.reduce((n, f) => n + gz(f), 0);
+  console.log(`Theme builder, loaded only when the Theme tab opens: ${kb(t)} of ${kb(THEME_BUDGET)}`);
+  if (t > THEME_BUDGET) problems.push(`the theme builder is ${kb(t)}, over ${kb(THEME_BUDGET)}`);
+  for (const f of themeFiles.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
 }
 const fonts = files.filter((f) => f.endsWith('.woff2'));
 const size = (f) => statSync(join(DIST, f)).size;

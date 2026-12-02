@@ -1,0 +1,30 @@
+/* The Theme tab. Loaded with its code, the first time the tab opens. */
+.ct-win { border-radius: 12px; overflow: hidden; border: 1px solid var(--surface-edge); font-size: 11px; line-height: 1; user-select: none; }
+.ct-frame { display: flex; align-items: flex-end; gap: 2px; padding: 8px 8px 0; background: var(--ct-frame); }
+.ct-win[data-frame="gradient"] .ct-frame { background: linear-gradient(90deg, color-mix(in srgb, var(--ct-frame) 75%, #fff), var(--ct-frame) 70%); }
+.ct-win[data-frame="grain"] .ct-frame { background-image: radial-gradient(rgb(0 0 0 / .06) 1px, transparent 1px); background-size: 3px 3px; background-color: var(--ct-frame); }
+.ct-tab { padding: 7px 10px; border-radius: 8px 8px 0 0; color: var(--ct-bgtab-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ct-tab.on { background: var(--ct-toolbar); color: var(--ct-tab_text); font-weight: 600; flex: none; }
+.ct-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--ct-toolbar); }
+.ct-icons { color: var(--ct-toolbar_button_icon); letter-spacing: 3px; font-size: 12px; }
+.ct-omni { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 999px; background: var(--ct-omnibox_background); color: var(--ct-omnibox_text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-marks { display: flex; gap: 12px; padding: 2px 10px 8px; background: var(--ct-toolbar); color: var(--ct-bookmark_text); }
+.ct-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ct-presets input, .ct-seed input { position: absolute; opacity: 0; pointer-events: none; }
+.ct-chip { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 7px 6px; border-radius: 10px; background: var(--seg-track); font-size: 12px; color: var(--ink); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ct-chip i { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.ct-presets input:checked + .ct-chip { background: var(--seg-thumb); font-weight: 600; box-shadow: 0 0 0 1.5px var(--ink); }
+.ct-presets input:focus-visible + .ct-chip { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ct-seed { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+.ct-seed::before { content: ""; width: 30px; height: 30px; border-radius: 9px; background: var(--ct-seed, #888); border: 1px solid var(--surface-edge); }
+.ct-seed:focus-within::before { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ct-keys summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.ct-rows { display: grid; grid-template-columns: minmax(0, 1fr) 36px auto; align-items: center; gap: 6px 8px; margin-top: 10px; }
+.ct-rows code { font-size: 11px; overflow: hidden; text-overflow: ellipsis; color: var(--ink-muted); }
+.ct-rows input { width: 36px; height: 26px; padding: 0; border: 1px solid var(--surface-edge); border-radius: 7px; background: none; }
+.ct-rows .reset { padding: 5px 9px; font-size: 12px; }
+.ct-rows .reset:disabled { opacity: .4; }
+.ct-dl { align-self: stretch; background: var(--accent); color: var(--bg); }
+.ct-steps { margin: 0; padding-left: 18px; font-size: 12px; color: var(--ink-muted); display: grid; gap: 4px; }
+.ct-steps code, .ct-seed code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
