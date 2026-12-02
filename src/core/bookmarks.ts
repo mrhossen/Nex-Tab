@@ -5,6 +5,8 @@ export interface Bookmark {
   url: string;
   /** Optional shortcut typed as the first word in the search bar. */
   key?: string;
+  /** Id of an icon uploaded on this device (see core/icons.ts). */
+  ic?: string;
 }
 export interface BookmarkSet {
   name: string;
@@ -24,6 +26,7 @@ export function cleanItems(arr: unknown): Bookmark[] {
     if (!b || typeof b.name !== 'string' || typeof b.url !== 'string' || !/^https?:\/\/[^/\s]/i.test(b.url)) continue;
     const item: Bookmark = { name: b.name.slice(0, 24), url: b.url.slice(0, 2048) };
     if (typeof b.key === 'string' && KEY_RE.test(b.key)) item.key = b.key;
+    if (typeof b.ic === 'string' && /^[a-z0-9]{8}$/.test(b.ic)) item.ic = b.ic;
     out.push(item);
     if (out.length >= MAX_BOOKMARKS) break;
   }

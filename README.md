@@ -6,7 +6,7 @@ glass look. It is built to weigh almost nothing.
 - **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 12 color
   palettes, or your own photo.
 - **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
-- **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns. Up to 3 sets of 12.
+- **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size, and it can be turned off.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
   photo, zen mode, a share code for your look, and a backup file.

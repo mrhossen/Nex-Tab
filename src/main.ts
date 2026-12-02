@@ -5,6 +5,7 @@ import { $, app, bookmarks, isField, node, saveSet, setSettings, stage } from '.
 import { hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark } from './core/bookmarks';
 import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
+import { getIcons, onIconChange } from './core/icons';
 import { go, openUrl } from './core/nav';
 import { paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
 import { greeting, readSettings } from './core/settings';
@@ -48,7 +49,8 @@ function renderBookmarks(): void {
         node('span', { className: 'tile-letter', textContent: (b.name.trim()[0] || '?').toUpperCase() }),
       ]);
       icon.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
-      if (s.bmIcon === 'site') addIcon(icon, b.url);
+      if (b.ic && ownIcons[b.ic]) addOwnIcon(icon, ownIcons[b.ic]);
+      else if (s.bmIcon === 'site') addIcon(icon, b.url);
       a.append(icon, node('span', { className: 'tile-name', textContent: b.name }));
       const edit = node('button', { type: 'button', className: 'tile-edit surface' });
       edit.setAttribute('aria-label', `Edit ${b.name}`);
@@ -70,6 +72,33 @@ function renderBookmarks(): void {
   tiles.hidden = !s.bookmarks || list.length === 0;
   $('bmEmpty').hidden = !s.bookmarks || list.length > 0;
   addBtn.hidden = !s.bookmarks;
+  loadOwnIcons();
+}
+
+/* Icons uploaded on this device. They load once, after the first frame, and the tiles redraw. */
+const ownIcons: Record<string, string> = {};
+const asked = new Set<string>();
+function loadOwnIcons(): void {
+  const ids = app.sets.flatMap((set) => set.items.map((b) => b.ic)).filter((id): id is string => !!id && !asked.has(id));
+  if (!ids.length) return;
+  ids.forEach((id) => asked.add(id));
+  void getIcons(ids).then((got) => {
+    if (!Object.keys(got).length) return;
+    Object.assign(ownIcons, got);
+    renderBookmarks();
+  });
+}
+onIconChange((ids) => {
+  ids.forEach((id) => {
+    asked.delete(id);
+    delete ownIcons[id];
+  });
+  renderBookmarks();
+  loadOwnIcons();
+});
+function addOwnIcon(icon: HTMLElement, src: string): void {
+  icon.classList.add('has-fav', 'has-own');
+  icon.append(node('img', { className: 'tile-own', alt: '', draggable: false, src }));
 }
 
 function addIcon(icon: HTMLElement, url: string): void {

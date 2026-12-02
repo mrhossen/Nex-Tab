@@ -345,3 +345,35 @@ test('bookmarks can be extra large and set to 4, 5 or 6 columns', async ({ newta
   await newtab.click('label[for="set-bmShape-pill"]');
   await expect(newtab.locator('#bmColsBox')).toBeHidden();
 });
+
+test('a bookmark can have its own uploaded icon, kept on this device', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com')] } });
+  const png = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e33"/></svg>',
+  );
+  await newtab.locator('.tile-wrap').hover();
+  await newtab.getByRole('button', { name: 'Edit Alpha' }).click();
+  await newtab.setInputFiles('#bmIconFile', { name: 'red.svg', mimeType: 'image/svg+xml', buffer: png });
+  await expect(newtab.locator('#bmIconPrev img')).toBeVisible();
+  await newtab.click('#bmSave');
+  await expect(newtab.locator('.tile-own')).toHaveCount(1);
+  const read = () =>
+    newtab.evaluate(async () => {
+      const sync = await chrome.storage.sync.get('set0');
+      const ic = (sync.set0 as { items: { ic?: string }[] } | undefined)?.items[0]?.ic ?? '';
+      const local = ic ? await chrome.storage.local.get('ic_' + ic) : {};
+      return { ic, local: String(local['ic_' + ic] ?? '').slice(0, 15) };
+    });
+  await expect.poll(async () => (await read()).ic).toMatch(/^[a-z0-9]{8}$/);
+  const saved = await read();
+  expect(saved.ic).toMatch(/^[a-z0-9]{8}$/);
+  expect(saved.local).toMatch(/^data:image\//);
+  await newtab.reload();
+  await expect(newtab.locator('.tile-own')).toHaveCount(1);
+  await newtab.locator('.tile-wrap').hover();
+  await newtab.getByRole('button', { name: 'Edit Alpha' }).click();
+  await newtab.click('#bmIconClear');
+  await newtab.click('#bmSave');
+  await expect(newtab.locator('.tile-own')).toHaveCount(0);
+  expect(await newtab.evaluate((ic) => chrome.storage.local.get('ic_' + ic).then((r) => Object.keys(r).length), saved.ic)).toBe(0);
+});

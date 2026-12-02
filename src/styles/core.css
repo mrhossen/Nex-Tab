@@ -287,6 +287,9 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .tile-icon.has-fav .tile-letter { visibility: hidden; }
 .tile-fav { position: absolute; inset: 0; margin: auto; }
 .tile-fav[data-pending] { opacity: 0; }
+/* An icon the person uploaded fills the whole tile. */
+.tile-own { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
+.tiles[data-fill] .tile-icon.has-own { background: none; border-color: transparent; }
 /* The search bar can be turned off. */
 .stage[data-search="off"] .bar, .stage[data-search="off"] .result { display: none; }
 /* Glass keeps blur to a few surfaces (the bar, the panel, widgets): at most about 10 at once.

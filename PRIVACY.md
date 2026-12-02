@@ -11,6 +11,8 @@ Nex Tab does not collect, sell or share any data. It makes no network requests o
   them.
 - A photo you choose as a background is shrunk and saved on this computer only (IndexedDB). It never
   syncs and never leaves the device.
+- An icon you upload for a bookmark is shrunk to 128 x 128 and saved on this computer only
+  (`storage.local`). It never syncs and never leaves the device.
 - A small copy of your look is kept in the page's local storage so the page paints correctly at once.
 
 **What it reads**
