@@ -69,3 +69,15 @@ for (const [size, label] of [['normal', 'normal'], ['auto', 'auto'], ['xwide', '
     await newtab.screenshot({ path: `${dir}/big-screen-${label}.png` });
   });
 }
+
+test('bookmark-colors', async ({ newtab }) => {
+  const colored = items.map((b, i) => ({ ...b, ...[{ bg: '#111827' }, { bg: '#ffffff', sc: 120 }, { bg: '#ef4444', sc: 130 }, { bg: '#facc15' }, { bg: '#8b5cf6', sc: 80 }, { bg: '#06b6d4' }][i] }));
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'nebworld', name: 'Alex', bmSize: 'l' }, set0: { name: 'Home', items: colored } });
+  await newtab.reload();
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/bookmark-colors.png` });
+  await newtab.locator('.tile-wrap').nth(2).hover();
+  await newtab.getByRole('button', { name: 'Edit YouTube' }).click();
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/bookmark-editor.png` });
+});

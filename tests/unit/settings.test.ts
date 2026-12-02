@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BGS, DEFAULTS, greeting, isScene, periodOf, readSettings } from '../../src/core/settings';
 import { decodeLook, encodeLook } from '../../src/core/look';
-import { cleanItems, hueOf, nameFor, readSets, siteSearchUrl } from '../../src/core/bookmarks';
+import { cleanItems, hueOf, inkOn, nameFor, readSets, siteSearchUrl } from '../../src/core/bookmarks';
 
 describe('readSettings', () => {
   it('fills in defaults for anything missing or broken', () => {
@@ -79,6 +79,11 @@ describe('bookmarks', () => {
   it('keeps only web addresses, at most 12, with valid shortcuts', () => {
     const many = Array.from({ length: 20 }, (_, i) => ({ name: 'S' + i, url: `https://s${i}.example.com` }));
     expect(cleanItems(many)).toHaveLength(12);
+    expect(cleanItems([{ name: 'z', url: 'https://z.com', bg: '#FF0000', sc: 134 }, { name: 'w', url: 'https://w.com', bg: 'red', sc: 100 }, { name: 'v', url: 'https://v.com', sc: 999 }])).toEqual([
+      { name: 'z', url: 'https://z.com', bg: '#ff0000', sc: 130 }, { name: 'w', url: 'https://w.com' }, { name: 'v', url: 'https://v.com', sc: 150 },
+    ]);
+    expect(inkOn('#ffffff')).toBe('#111318');
+    expect(inkOn('#111827')).toBe('#ffffff');
     expect(cleanItems([{ name: 'x', url: 'javascript:alert(1)' }, { name: 'y', url: 'https://y.com', key: 'BAD KEY' }])).toEqual([{ name: 'y', url: 'https://y.com' }]);
   });
   it('always gives three named sets', () => {

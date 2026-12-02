@@ -20,6 +20,22 @@
 .editor .note { margin: 0; font-size: 12px; color: var(--ink-muted); }
 .icon-row { display: flex; align-items: center; gap: 8px; }
 .icon-prev { flex: none; width: 42px; height: 42px; border-radius: 12px; overflow: hidden; border: 1px solid var(--surface-edge); }
+.icon-prev { display: grid; place-items: center; background: var(--seg-track); font-size: 18px; font-weight: 650; color: var(--ink-muted); }
+.icon-prev img, .prev-letter { scale: var(--ic-sc, 1); }
+.icon-prev .prev-fav { width: 54%; height: 54%; object-fit: contain; }
+.bg-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.bg-row input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.bg-sw { width: 22px; height: 22px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); cursor: pointer; }
+.bg-none { background: linear-gradient(135deg, transparent 45%, oklch(.6 .2 25) 45% 55%, transparent 55%), var(--seg-track); }
+.bg-row input:checked + .bg-sw, #bmBgCustom.on { box-shadow: 0 0 0 2px var(--surface-fill, #fff), 0 0 0 4px var(--ink); }
+.bg-row input:focus-visible + .bg-sw { outline: 2px solid var(--accent); outline-offset: 3px; }
+#bmBgCustom { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; }
+#bmBgCustom::-webkit-color-swatch-wrapper { padding: 3px; }
+#bmBgCustom::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.size-label { display: flex; justify-content: space-between; }
+.size-label output { font-weight: 500; color: var(--ink-muted); }
+.field input[type="range"] { height: auto; padding: 0; border: 0; background: none; }
+
 .icon-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .btn-quiet { background: none; color: var(--ink-muted); padding: 0 8px; }
 .field .note { font-weight: 400; }

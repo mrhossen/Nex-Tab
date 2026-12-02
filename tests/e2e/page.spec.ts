@@ -435,3 +435,29 @@ test('a bookmark can have its own uploaded icon, kept on this device', async ({ 
   await expect(newtab.locator('.tile-own')).toHaveCount(0);
   expect(await newtab.evaluate((ic) => chrome.storage.local.get('ic_' + ic).then((r) => Object.keys(r).length), saved.ic)).toBe(0);
 });
+
+test('a bookmark can have its own background color and icon size', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com')] } });
+  await newtab.locator('.tile-wrap').hover();
+  await newtab.getByRole('button', { name: 'Edit Alpha' }).click();
+  await newtab.click('label[for="bm-bg-3b82f6"]');
+  await newtab.locator('#bmScale').fill('140');
+  await expect(newtab.locator('#bmScaleOut')).toHaveText('140%');
+  await expect(newtab.locator('#bmIconPrev')).toHaveCSS('background-color', 'rgb(59, 130, 246)');
+  await newtab.click('#bmSave');
+  const icon = newtab.locator('.tile-icon');
+  await expect(icon).toHaveCSS('background-color', 'rgb(59, 130, 246)');
+  await expect(icon).toHaveCSS('color', 'rgb(255, 255, 255)');
+  expect(await newtab.locator('.tile-letter').evaluate((e) => getComputedStyle(e).scale)).toBe('1.4');
+  await expect
+    .poll(() => newtab.evaluate(async () => ((await chrome.storage.sync.get('set0')).set0 as { items: object[] }).items[0]))
+    .toEqual({ name: 'Alpha', url: 'https://alpha.example.com', bg: '#3b82f6', sc: 140 });
+  // Back to no color and the normal size.
+  await newtab.locator('.tile-wrap').hover();
+  await newtab.getByRole('button', { name: 'Edit Alpha' }).click();
+  await expect(newtab.locator('#bm-bg-3b82f6')).toBeChecked();
+  await newtab.click('label[for="bm-bg-none"]');
+  await newtab.locator('#bmScale').fill('100');
+  await newtab.click('#bmSave');
+  await expect(icon).not.toHaveCSS('background-color', 'rgb(59, 130, 246)');
+});

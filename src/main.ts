@@ -2,7 +2,7 @@
 // Everything else (settings panel, editor, photo, widgets) loads only when it is first used.
 import './styles/core.css';
 import { $, app, bookmarks, isField, node, saveSet, setSettings, stage } from './app';
-import { hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark } from './core/bookmarks';
+import { hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
 import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
 import { getIcons, onIconChange } from './core/icons';
@@ -49,6 +49,7 @@ function renderBookmarks(): void {
         node('span', { className: 'tile-letter', textContent: (b.name.trim()[0] || '?').toUpperCase() }),
       ]);
       icon.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
+      styleTileIcon(icon, b);
       if (b.ic && ownIcons[b.ic]) addOwnIcon(icon, ownIcons[b.ic]);
       else if (s.bmIcon === 'site') addIcon(icon, b.url);
       a.append(icon, node('span', { className: 'tile-name', textContent: b.name }));

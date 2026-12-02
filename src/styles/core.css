@@ -295,6 +295,10 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .tile-wrap.drop-before::before { content: ""; position: absolute; left: -5px; top: 8px; width: 2px; height: var(--icon); border-radius: 2px; background: var(--accent); }
 /* The fallback letter sits under the site icon until the icon is known to be real. */
 .tile-icon.has-fav .tile-letter { visibility: hidden; }
+/* A bookmark's own icon size and color, set in its editor. */
+.tile-letter, .tile-fav, .tile-own { scale: var(--ic-sc, 1); }
+.tile-icon[style*="--ic-sc"] { overflow: hidden; }
+.tile-icon[data-own-bg] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tile-fav { position: absolute; inset: 0; margin: auto; }
 .tile-fav[data-pending] { opacity: 0; }
 /* An icon the person uploaded fills the whole tile. */

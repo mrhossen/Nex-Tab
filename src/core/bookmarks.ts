@@ -7,6 +7,10 @@ export interface Bookmark {
   key?: string;
   /** Id of an icon uploaded on this device (see core/icons.ts). */
   ic?: string;
+  /** Background color of this bookmark's tile, as #rrggbb. */
+  bg?: string;
+  /** Size of the icon inside the tile, in percent (50 to 150). */
+  sc?: number;
 }
 export interface BookmarkSet {
   name: string;
@@ -27,6 +31,11 @@ export function cleanItems(arr: unknown): Bookmark[] {
     const item: Bookmark = { name: b.name.slice(0, 24), url: b.url.slice(0, 2048) };
     if (typeof b.key === 'string' && KEY_RE.test(b.key)) item.key = b.key;
     if (typeof b.ic === 'string' && /^[a-z0-9]{8}$/.test(b.ic)) item.ic = b.ic;
+    if (typeof b.bg === 'string' && /^#[0-9a-f]{6}$/i.test(b.bg)) item.bg = b.bg.toLowerCase();
+    if (typeof b.sc === 'number' && Number.isFinite(b.sc)) {
+      const sc = Math.min(150, Math.max(50, Math.round(b.sc / 10) * 10));
+      if (sc !== 100) item.sc = sc;
+    }
     out.push(item);
     if (out.length >= MAX_BOOKMARKS) break;
   }
@@ -92,4 +101,21 @@ export function siteSearchUrl(bookmarkUrl: string, text: string): string | null 
   const host = hostOf(bookmarkUrl).toLowerCase();
   const key = Object.keys(SITE_SEARCH).find((k) => host === k || host.endsWith('.' + k));
   return key ? SITE_SEARCH[key](encodeURIComponent(text), host) : null;
+}
+
+/** Dark or light text for a tile's own background color, whichever reads better. */
+export const inkOn = (hex: string): string => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35 ? '#111318' : '#ffffff';
+};
+
+/** Puts a bookmark's own color and icon size on its tile icon (or the editor preview). */
+export function styleTileIcon(icon: HTMLElement, b: Pick<Bookmark, 'bg' | 'sc'>): void {
+  icon.style.background = b.bg ?? '';
+  icon.style.borderColor = b.bg ? 'transparent' : '';
+  icon.style.color = b.bg ? inkOn(b.bg) : '';
+  if (b.bg) icon.dataset.ownBg = '';
+  else delete icon.dataset.ownBg;
+  if (b.sc && b.sc !== 100) icon.style.setProperty('--ic-sc', String(b.sc / 100));
+  else icon.style.removeProperty('--ic-sc');
 }
