@@ -12,6 +12,11 @@ glass look. It is built to weigh almost nothing.
 - **Page size**: Auto (default) makes the welcome message, bar and bookmarks bigger on large screens; Normal, Large (125%) and Larger (150%) fix the size.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
   photo, zen mode, a share code for your look, and a backup file.
+- **Theme tab** (Nex-Theme): builds a real Chrome theme for the window around the page (frame, tabs, toolbar,
+  address bar) from 12 presets or one color, in light or dark, with contrast, toolbar and frame options, any of
+  the 24 theme colors set by hand, and a Match this page button. Every text color meets a contrast target. It
+  downloads a small ZIP that you load once from `chrome://extensions`, because Chrome lets no extension recolor
+  its window directly. The builder loads only when the tab opens.
 - **Widgets** you can drag and resize: sticky notes, to-do, today's focus, countdown, focus timer, habit
   dots, your own lines, year progress. Off by default, at most 3 at once.
 
@@ -24,7 +29,8 @@ only when used. `npm run size` enforces the budget in CI.
 | Measure | Budget | Now |
 | --- | --- | --- |
 | First paint, compressed | 25 KB | ~15 KB |
-| All code, compressed | 45 KB | ~33 KB |
+| All code, compressed | 45 KB | ~43 KB |
+| Theme tab builder, loaded only when that tab opens | 10 KB | ~8 KB |
 | Background processes, content scripts, network requests | 0 | 0 |
 | Permissions | storage, search, favicon | the same |
 
@@ -63,14 +69,15 @@ src/newtab.html      the page
 src/boot.ts          first-paint script: sets the theme before anything paints
 src/main.ts          search bar, bookmarks, page keys, sync
 src/core/            pure logic: settings schema, address parsing, bookmarks, look code, storage
-src/ui/              loaded on demand: settings panel, bookmark editor, photo
+src/ui/              loaded on demand: settings panel, bookmark editor, photo, Theme tab
+src/theme/           the Chrome theme builder: palette and contrast, PNG and ZIP writers, presets
 src/widgets/         loaded on demand: the widget frame and the 9 widgets
 src/styles/          core.css at first paint; panel, editor and widget styles load with their code
 docs/                decisions, audit results and the Web Store submission notes
 store/               store screenshots and promo tile
 ```
 
-Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget, one per project in Project links), with
+Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget, one per project in Project links, one for the Theme tab's design), with
 a `localStorage` copy so the first frame is right. A custom photo stays on the device in IndexedDB.
 
 ## Privacy

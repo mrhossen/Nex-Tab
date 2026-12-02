@@ -6,4 +6,5 @@ const lazy = <T>(load: () => Promise<T>): (() => Promise<T>) => {
 export const loadPanel = lazy(() => import('./ui/panel'));
 export const loadEditor = lazy(() => import('./ui/editor'));
 export const loadPhoto = lazy(() => import('./ui/photo'));
+export const loadTheme = lazy(() => import('./ui/theme'));
 export const loadWidgets = lazy(() => import('./widgets/widgets'));

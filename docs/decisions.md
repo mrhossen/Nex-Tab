@@ -69,3 +69,20 @@ dark look, the side panel Studio and window-color export. Rahat asked to remove 
 0.5.0 is 0.1.2's code again. Settings saved by those versions still load: unknown keys are ignored, and the
 old `themes` sync item is deleted on the next load. The `sidePanel` permission is gone, and the all-code
 budget is back to 45 KB.
+
+## Theme tab (0.6.0)
+
+Rahat asked on 2 December 2026 to move Nex-Theme into Nex Tab as a settings tab called Theme. Chrome still has no
+extension API to recolor its window, so the tab builds a static theme (manifest.json, an icon and, for the
+gradient and texture frames, four frame images) and downloads it as a ZIP to load once with Load unpacked.
+Everything is made in the page: an OKLCH palette fitted to contrast targets, a PNG writer on the browser's own
+CompressionStream, and a stored ZIP writer. No network and no new permission.
+
+- The New Tab background options of the standalone Nex-Theme are left out: with Nex Tab installed, Chrome's own
+  New Tab page, where a theme's New Tab image would show, is never seen. The theme still sets the New Tab colors.
+- The design is one `ctheme` sync item, read and checked by the tab itself, and it travels in the backup file.
+- The builder (about 8 KB compressed) loads only when the Theme tab opens, so it has its own 10 KB row in
+  `npm run size` instead of counting toward the 45 KB all-code budget, the way scene drawings and fonts do.
+  First paint is unchanged.
+- "No install" copies the frame color for Customize Chrome's custom color, which Chrome turns into its own
+  theme. It matches less closely, but needs no file.
