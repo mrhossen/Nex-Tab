@@ -5,6 +5,7 @@ import '../styles/widgets.css';
 import { $, node, stage } from '../app';
 import { drop, put, stable } from '../core/store';
 import { BODY, cleanData, onDayChange, stopTimer, syncTimer, type WCtx } from './bodies';
+import { adoptProjects, dropProjects, pasteLink, restoreProjects, takeProjects } from './links';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from './types';
 
 export interface Widget {
@@ -151,6 +152,7 @@ const ctx: WCtx = {
   card: (w) => cardOf(w),
   editing: editingIds,
   all: () => widgets,
+  toast: (text, fn) => showToast(text, fn),
 };
 
 function render(): void {
@@ -178,7 +180,7 @@ function buildCard(w: Widget): HTMLElement {
     });
     head.append(color);
   }
-  if (w.type === 'countdown' || w.type === 'lines') {
+  if (w.type === 'countdown' || w.type === 'lines' || w.type === 'links') {
     const ed = node('button', { type: 'button', className: 'w-btn', title: 'Edit', innerHTML: ICON.edit });
     ed.setAttribute('aria-label', `Edit ${T.name}`);
     ed.addEventListener('click', () => {
@@ -200,6 +202,14 @@ function buildCard(w: Widget): HTMLElement {
   grip.addEventListener('pointerdown', (e) => startDrag(e, w, 'resize'));
   grip.addEventListener('keydown', (e) => arrowKeys(e, w, 'resize'));
   card.append(head, body, grip);
+  if (w.type === 'links')
+    card.addEventListener('paste', (e) => {
+      if ((e.target as Element).closest('input, textarea') || !pasteLink(w, e.clipboardData?.getData('text') ?? '')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fillBody(w);
+      [...card.querySelectorAll<HTMLElement>('.pl-link')].pop()?.focus();
+    });
   BODY[w.type](w, body, ctx);
   place(card, w);
   return card;
@@ -221,7 +231,8 @@ export function addWidget(type: WType): void {
   const T = WTYPES[type];
   if (widgets.length >= MAX_WIDGETS || widgets.filter((w) => w.type === type).length >= T.max) return;
   const [fx, fy] = freeSlot();
-  const w: Widget = { id: uid(), type, fx, fy, w: T.w, h: T.h, d: cleanData(type, {}) };
+  const w: Widget = { id: uid(), type, fx, fy, w: T.w, h: T.h, d: cleanData(type, type === 'links' ? { projects: [{ name: 'My project', links: [] }] } : {}) };
+  if (type === 'links') adoptProjects(w);
   widgets.push(w);
   saveWidget(w);
   saveList();
@@ -230,7 +241,7 @@ export function addWidget(type: WType): void {
   (card?.querySelector<HTMLElement>('.w-body input, .w-body textarea, .w-body button') ?? card?.querySelector<HTMLElement>('.w-head'))?.focus();
 }
 
-let removed: { w: Widget; i: number } | null = null;
+let onUndo: (() => void) | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 const toast = node('div', { className: 'toast surface', hidden: true }, [node('span', { id: 'toastText' })]);
 toast.setAttribute('role', 'status');
@@ -239,7 +250,15 @@ toast.append(undo);
 stage.append(toast);
 function hideToast(): void {
   toast.hidden = true;
-  removed = null;
+  onUndo = null;
+}
+function showToast(text: string, fn: () => void): void {
+  onUndo = fn;
+  toast.querySelector('#toastText')!.textContent = text;
+  toast.hidden = false;
+  undo.focus();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 7000);
 }
 function removeWidget(w: Widget): void {
   const i = widgets.indexOf(w);
@@ -247,24 +266,23 @@ function removeWidget(w: Widget): void {
   widgets.splice(i, 1);
   editingIds.delete(w.id);
   if (w.type === 'timer') stopTimer();
+  if (w.type === 'links') dropProjects(w);
   saveList();
   render();
-  removed = { w, i };
-  toast.querySelector('#toastText')!.textContent = `Removed ${WTYPES[w.type].name}.`;
-  toast.hidden = false;
-  undo.focus();
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, 7000);
+  showToast(`Removed ${WTYPES[w.type].name}.`, () => {
+    if (widgets.length >= MAX_WIDGETS || widgets.filter((o) => o.type === w.type).length >= WTYPES[w.type].max) return;
+    widgets.splice(i, 0, w);
+    if (w.type === 'links') restoreProjects(w);
+    saveWidget(w);
+    saveList();
+    render();
+    cardOf(w)?.querySelector<HTMLElement>('.w-head')?.focus();
+  });
 }
 undo.addEventListener('click', () => {
-  const r = removed;
+  const fn = onUndo;
   hideToast();
-  if (!r || widgets.length >= MAX_WIDGETS) return;
-  widgets.splice(r.i, 0, r.w);
-  saveWidget(r.w);
-  saveList();
-  render();
-  cardOf(r.w)?.querySelector<HTMLElement>('.w-head')?.focus();
+  fn?.();
 });
 
 /** Tidy up: every card goes back to a corner at its normal size. */
@@ -283,6 +301,7 @@ function fromStore(): Widget[] {
   return readWidgets(ids.map((id) => remote['w_' + id]));
 }
 export function start(all: Record<string, unknown>): void {
+  takeProjects(all);
   remote = { ...all };
   widgets = fromStore();
   savedIds = widgets.map((w) => w.id);
@@ -298,6 +317,16 @@ function saveCounts(): void {
 export function takeRemote(data: Record<string, unknown>): void {
   Object.assign(remote, data);
   const next = fromStore();
+  if (takeProjects(data) && stable(next) === stable(widgets)) {
+    const lw = widgets.find((w) => w.type === 'links');
+    const typing = document.activeElement?.matches('input, textarea') && cardOf(lw!)?.contains(document.activeElement);
+    if (lw && !typing) {
+      const i = [...(cardOf(lw)?.querySelectorAll('button, a') ?? [])].indexOf(document.activeElement as Element);
+      fillBody(lw);
+      if (i >= 0) cardOf(lw)?.querySelectorAll<HTMLElement>('button, a')[i]?.focus();
+    }
+    return;
+  }
   if (stable(next) === stable(widgets)) return;
   const busy = widgets.find((w) => cardOf(w)?.contains(document.activeElement));
   widgets = next.map((w) => (busy && w.id === busy.id ? busy : w));
@@ -311,8 +340,12 @@ export function takeRemote(data: Record<string, unknown>): void {
 }
 /** Replaces every widget, from an imported backup. */
 export function replaceAll(list: unknown): void {
+  widgets.filter((w) => w.type === 'links').forEach(dropProjects);
   widgets = readWidgets(list);
-  widgets.forEach((w) => saveWidget(w));
+  widgets.forEach((w) => {
+    if (w.type === 'links') adoptProjects(w);
+    saveWidget(w);
+  });
   saveList();
   render();
 }

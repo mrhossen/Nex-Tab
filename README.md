@@ -24,7 +24,7 @@ only when used. `npm run size` enforces the budget in CI.
 | Measure | Budget | Now |
 | --- | --- | --- |
 | First paint, compressed | 25 KB | ~15 KB |
-| All code, compressed | 40 KB | ~33 KB |
+| All code, compressed | 45 KB | ~33 KB |
 | Background processes, content scripts, network requests | 0 | 0 |
 | Permissions | storage, search, favicon | the same |
 
@@ -64,13 +64,13 @@ src/boot.ts          first-paint script: sets the theme before anything paints
 src/main.ts          search bar, bookmarks, page keys, sync
 src/core/            pure logic: settings schema, address parsing, bookmarks, look code, storage
 src/ui/              loaded on demand: settings panel, bookmark editor, photo
-src/widgets/         loaded on demand: the widget frame and the 8 widgets
+src/widgets/         loaded on demand: the widget frame and the 9 widgets
 src/styles/          core.css at first paint; panel, editor and widget styles load with their code
 docs/                decisions, audit results and the Web Store submission notes
 store/               store screenshots and promo tile
 ```
 
-Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget), with
+Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget, one per project in Project links), with
 a `localStorage` copy so the first frame is right. A custom photo stays on the device in IndexedDB.
 
 ## Privacy

@@ -93,3 +93,29 @@ test('round-own-icons', async ({ newtab }) => {
   await newtab.waitForTimeout(500);
   await newtab.locator('.tiles').screenshot({ path: `${dir}/round-own-icons.png` });
 });
+
+test('project-links', async ({ newtab }) => {
+  const link = (n: string, u: string) => ({ n, u });
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'dark', bg: 'aurora', name: 'Alex' },
+    set0: { name: 'Home', items },
+    wl: ['l1'],
+    w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 300, h: 300, d: { order: ['pa', 'pb', 'pc'], cur: 0 } },
+    p_pa: { name: 'Nex Tab', hue: 0, links: [link('Repo', 'https://github.com/you/nex-tab'), link('Issues', 'https://github.com/you/nex-tab/issues'), link('Store', 'https://chromewebstore.google.com'), link('Docs', 'https://developer.chrome.com/docs/extensions'), link('', 'https://figma.com/file/abc')] },
+    p_pb: { name: 'Blog', hue: 1, links: [link('Drafts', 'https://notion.so/drafts')] },
+    p_pc: { name: 'Client', hue: 2, links: [] },
+  });
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/project-links.png` });
+  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-card.png` });
+  await newtab.getByRole('button', { name: 'Edit links' }).click();
+  await newtab.waitForTimeout(200);
+  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-edit.png` });
+  await newtab.getByRole('button', { name: 'Done' }).click();
+  await newtab.waitForTimeout(600);
+  await newtab.evaluate(() => chrome.storage.sync.set({ w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 236, h: 260, d: { order: ['pa', 'pb', 'pc'], cur: 0 } } }));
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-narrow.png` });
+});

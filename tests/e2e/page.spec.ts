@@ -461,3 +461,112 @@ test('a bookmark can have its own background color and icon size', async ({ newt
   await newtab.click('#bmSave');
   await expect(icon).not.toHaveCSS('background-color', 'rgb(59, 130, 246)');
 });
+
+test.describe('project links', () => {
+  const card = (links: { n: string; u: string }[], extra: Record<string, unknown> = {}) => ({
+    wl: ['l1'],
+    w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 300, h: 300, d: { order: ['pa'], cur: 0 } },
+    p_pa: { name: 'Site', hue: 1, links },
+    ...extra,
+  });
+  const L = (n: number) => Array.from({ length: n }, (_, i) => ({ n: 'L' + i, u: `https://l${i}.example.com/` }));
+
+  test('add a project, add links, keep them after a reload, and store each project on its own', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
+    await newtab.getByRole('button', { name: 'Project links' }).click();
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.pl-tab[aria-selected="true"]')).toHaveText('My project');
+    await newtab.getByRole('button', { name: 'Add links' }).click();
+    await newtab.locator('.pl-url').fill('github.com/you/app');
+    await newtab.getByLabel('Link name').fill('Repo');
+    await newtab.keyboard.press('Enter');
+    await newtab.locator('.pl-url').fill('https://docs.example.com/guide');
+    await newtab.keyboard.press('Enter');
+    await newtab.getByRole('button', { name: 'Done' }).click();
+    await expect(newtab.locator('.pl-name')).toHaveText(['Repo', 'docs.example.com']);
+    await expect(newtab.locator('.pl-link').first()).toHaveAttribute('href', 'https://github.com/you/app');
+    await newtab.waitForTimeout(600);
+    const all = await newtab.evaluate(() => chrome.storage.sync.get(null));
+    const w = all['w_' + (all.wl as string[])[0]] as { d: { order: string[] } };
+    expect(w.d.order).toHaveLength(1);
+    expect((all['p_' + w.d.order[0]] as { links: unknown[] }).links).toHaveLength(2);
+    await newtab.reload();
+    await expect(newtab.locator('.pl-name')).toHaveText(['Repo', 'docs.example.com']);
+  });
+
+  test('the + chip adds a project and the arrow keys switch projects', async ({ newtab }) => {
+    await seed(newtab, card(L(2)));
+    await newtab.getByRole('button', { name: 'Add a project' }).click();
+    await newtab.locator('.pl-pname').fill('Blog');
+    await newtab.getByRole('button', { name: 'Done' }).click();
+    await expect(newtab.locator('.pl-tab:not(.pl-add)')).toHaveText(['Site', 'Blog']);
+    await newtab.locator('.pl-tab[aria-selected="true"]').focus();
+    await newtab.keyboard.press('ArrowLeft');
+    await expect(newtab.locator('.pl-tab[aria-selected="true"]')).toHaveText('Site');
+    await expect(newtab.locator('.pl-tab[aria-selected="true"]')).toBeFocused();
+    await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
+  });
+
+  test('Open all opens every link, and asks first when there are more than 6', async ({ context, newtab }) => {
+    await seed(newtab, card(L(2)));
+    const before = context.pages().length;
+    await newtab.getByRole('button', { name: 'Open all 2' }).click();
+    await expect.poll(() => context.pages().length).toBe(before + 2);
+    await seed(newtab, { p_pa: { name: 'Site', hue: 1, links: L(7) } });
+    await newtab.getByRole('button', { name: 'Open all 7' }).click();
+    await expect(newtab.getByRole('button', { name: 'Open 7 tabs' })).toBeFocused();
+    await newtab.getByRole('button', { name: 'Cancel' }).click();
+    expect(context.pages().length).toBe(before + 2);
+  });
+
+  test('Alt and an arrow key reorder links while editing', async ({ newtab }) => {
+    await seed(newtab, card(L(3)));
+    await newtab.getByRole('button', { name: 'Edit links' }).click();
+    await newtab.locator('.pl-link').first().focus();
+    await newtab.keyboard.press('Alt+ArrowDown');
+    await expect(newtab.locator('.pl-name')).toHaveText(['L1', 'L0', 'L2']);
+    await expect(newtab.locator('.pl-link').nth(1)).toBeFocused();
+    await newtab.getByRole('button', { name: 'Remove L2' }).click();
+    await expect(newtab.locator('.pl-name')).toHaveText(['L1', 'L0']);
+  });
+
+  test('delete a project and bring it back with Undo', async ({ newtab }) => {
+    await seed(newtab, card(L(2)));
+    await newtab.getByRole('button', { name: 'Edit links' }).click();
+    await newtab.getByRole('button', { name: 'Delete project' }).click();
+    await expect(newtab.locator('.pl-tab:not(.pl-add)')).toHaveCount(0);
+    await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('p_pa').then((r) => r.p_pa ?? null))).toBeNull();
+    await newtab.getByRole('button', { name: 'Undo' }).click();
+    await expect(newtab.locator('.pl-tab:not(.pl-add)')).toHaveText(['Site']);
+    await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
+  });
+
+  test('paste a link on the card to add it', async ({ newtab }) => {
+    await seed(newtab, card(L(1)));
+    await newtab.locator('.pl-link').first().focus();
+    await newtab.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData('text', 'figma.com/file/abc');
+      document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+    });
+    await expect(newtab.locator('.pl-host')).toHaveText(['l0.example.com', 'figma.com']);
+    await expect(newtab.locator('#editor')).toBeHidden();
+  });
+
+  test('the backup carries the projects inside the card', async ({ newtab }) => {
+    await seed(newtab, card(L(2)));
+    await expect(newtab.locator('.pl-link')).toHaveCount(2);
+    await newtab.click('#gear');
+    await newtab.click('#tab-more');
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+    const file = await download.path();
+    const data = JSON.parse(await (await import('node:fs/promises')).readFile(file!, 'utf8'));
+    expect(data.widgets[0].d.projects[0]).toMatchObject({ name: 'Site', links: L(2) });
+    await newtab.evaluate(() => chrome.storage.sync.clear());
+    await newtab.reload();
+    await newtab.click('#gear');
+    await newtab.setInputFiles('#backupInput', file!);
+    await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
+  });
+});

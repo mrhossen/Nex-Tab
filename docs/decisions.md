@@ -52,3 +52,12 @@ Tiles are real `<a href>` links, so Cmd/Ctrl-click, middle-click and the context
 
 The page starts visible and fades after 3.5 idle seconds. The preview started hidden, which made a fresh
 tab look empty.
+
+## Project links
+
+The card's own item holds its place, size, the project order and the project on screen. Each project is its
+own sync item (`p_<id>`), kept under 7 KB, so 8 projects of 12 links never push one item past Chrome's 8 KB
+limit. A backup carries the projects inside the card and splits them out again on import; the look code does
+not include them. "Open all" uses `chrome.tabs.create`, which needs no permission, and asks first above 6
+links. The all-code budget went from 40 to 45 KB for this widget (Rahat's call, 2 December 2026); first paint
+is unchanged.

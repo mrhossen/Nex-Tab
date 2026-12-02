@@ -1,5 +1,6 @@
 // What each widget shows. No widget needs the network or a permission.
 import { node } from '../app';
+import { cleanLinks, linksBody } from './links';
 import type { WType } from './types';
 import type { Widget } from './widgets';
 
@@ -9,6 +10,8 @@ export interface WCtx {
   card: (w: Widget) => HTMLElement | null;
   editing: Set<string>;
   all: () => Widget[];
+  /** Shows a short message with Undo for 7 seconds. */
+  toast: (text: string, undo: () => void) => void;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -52,6 +55,8 @@ export function cleanData(type: WType, raw: unknown): Record<string, unknown> {
       };
     case 'lines':
       return { text: str(d.text, 1000) };
+    case 'links':
+      return cleanLinks(d);
     default:
       return {};
   }
@@ -338,6 +343,7 @@ export const BODY: Record<WType, (w: Widget, body: HTMLElement, ctx: WCtx) => vo
     bar.setAttribute('aria-label', `${pct.toFixed(1)}% of ${y} has passed`);
     body.append(node('div', { className: 'w-big', textContent: pct.toFixed(1) + '%' }), bar, node('div', { className: 'w-sub', textContent: `${y} · ${left} ${left === 1 ? 'day' : 'days'} left` }));
   },
+  links: (w, body, ctx) => linksBody(w, body, ctx, ctx.toast),
 };
 const lineShift: Record<string, number> = {};
 

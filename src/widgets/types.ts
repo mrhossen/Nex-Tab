@@ -9,6 +9,7 @@ export const WTYPES = {
   habits: { name: 'Habit dots', max: 1, w: 270, h: 230, min: [220, 150] },
   lines: { name: 'Your own lines', max: 1, w: 270, h: 150, min: [190, 110] },
   year: { name: 'Year progress', max: 1, w: 240, h: 130, min: [190, 120] },
+  links: { name: 'Project links', max: 1, w: 300, h: 300, min: [230, 190] },
 } as const;
 export type WType = keyof typeof WTYPES;
 export const MAX_WIDGETS = 3;

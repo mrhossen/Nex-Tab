@@ -216,7 +216,9 @@ $('lookIn').addEventListener('keydown', (e) => {
 $('backupExport').addEventListener('click', async () => {
   const all = (await loadAll()) ?? {};
   const ids = Array.isArray(all.wl) ? all.wl : [];
-  const widgets = ids.map((id) => all['w_' + id]).filter(Boolean);
+  // Project links keep each project in its own item; the backup carries them inside the card.
+  const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
+    .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';

@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
-const TOTAL_BUDGET = 40 * 1024;
+const TOTAL_BUDGET = 45 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 

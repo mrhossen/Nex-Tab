@@ -342,7 +342,7 @@ function takeRemote(data: Record<string, unknown>): void {
     }
   }
   if (changed) apply();
-  if (Object.keys(data).some((k) => k === 'wl' || k.startsWith('w_'))) {
+  if (Object.keys(data).some((k) => k === 'wl' || k.startsWith('w_') || k.startsWith('p_'))) {
     void loadWidgets().then((m) => m.takeRemote(data));
   }
 }
