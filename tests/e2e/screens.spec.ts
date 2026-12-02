@@ -81,3 +81,15 @@ test('bookmark-colors', async ({ newtab }) => {
   await newtab.waitForTimeout(400);
   await newtab.screenshot({ path: `${dir}/bookmark-editor.png` });
 });
+
+test('round-own-icons', async ({ newtab }) => {
+  const tri = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><path d="M64 0L128 112H0z" fill="#22c55e"/><rect y="112" width="128" height="16" fill="#3b82f6"/></svg>');
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'dark', bg: 'nebworld', bmShape: 'circle', bmSize: 'xl' },
+    set0: { name: 'Home', items: [{ name: 'Full', url: 'https://a.example.com', ic: 'aaaaaaaa' }, { name: 'Shrunk', url: 'https://b.example.com', ic: 'aaaaaaaa', sc: 60 }] },
+  });
+  await newtab.evaluate((d) => chrome.storage.local.set({ ic_aaaaaaaa: d }), tri);
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.locator('.tiles').screenshot({ path: `${dir}/round-own-icons.png` });
+});

@@ -298,6 +298,8 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 /* A bookmark's own icon size and color, set in its editor. */
 .tile-letter, .tile-fav, .tile-own { scale: var(--ic-sc, 1); }
 .tile-icon[style*="--ic-sc"] { overflow: hidden; }
+/* A shrunk uploaded icon keeps its own shape: no tile rounding, nothing cropped. */
+.tile-icon[style*="--ic-sc"] .tile-own { border-radius: 0; object-fit: contain; }
 .tile-icon[data-own-bg] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tile-fav { position: absolute; inset: 0; margin: auto; }
 .tile-fav[data-pending] { opacity: 0; }
