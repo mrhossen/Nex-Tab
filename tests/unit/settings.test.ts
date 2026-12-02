@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, greeting, periodOf, readSettings } from '../../src/core/settings';
+import { BGS, DEFAULTS, greeting, isScene, periodOf, readSettings } from '../../src/core/settings';
 import { decodeLook, encodeLook } from '../../src/core/look';
 import { cleanItems, hueOf, nameFor, readSets, siteSearchUrl } from '../../src/core/bookmarks';
 
@@ -31,6 +31,14 @@ describe('backgrounds and colors', () => {
     expect(readSettings({ wall: 13 }).wall).toBe('1');
     expect(readSettings({ bg: 'dunes' }).bg).toBe('glow');
     expect(readSettings({ bg: 'plain' }).bg).toBe('plain');
+    expect(readSettings({ bg: 'nebula' }).bg).toBe('nebula');
+  });
+  it('keeps the first eight backgrounds in place and marks the 14 scenes', () => {
+    expect(BGS.slice(0, 8).map(([v]) => v)).toEqual(['glow', 'swirl', 'aurora', 'bokeh', 'plain', 'gradient', 'halo', 'photo']);
+    expect(BGS.filter(([v]) => isScene(v))).toHaveLength(14);
+    expect(isScene('photo') || isScene('glow') || isScene('nope')).toBe(false);
+    const code = encodeLook(readSettings({ theme: 'glass', bg: 'stars' }));
+    expect(decodeLook(code)?.bg).toBe('stars');
   });
   it('takes the extra large size and 4 to 6 columns', () => {
     expect(DEFAULTS.bmCols).toBe('6');

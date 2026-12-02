@@ -27,3 +27,21 @@ test('backgrounds', async ({ newtab }) => {
     }
   }
 });
+
+// Scenes are always dark, whatever the appearance setting, so each is checked once with light text.
+test('scenes', async ({ newtab }) => {
+  test.setTimeout(120_000);
+  await seed(newtab, { set0: { name: 'Home', items } });
+  await newtab.addStyleTag({ content: '.tile-name, .tile-letter, #q::placeholder { color: transparent !important; } .tile-icon { visibility: hidden; }' });
+  const scenes = ['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars'];
+  for (const bg of scenes) {
+    await seed(newtab, { settings: { theme: 'glass', scheme: 'light', bg, wall: '1' } });
+    await newtab.waitForFunction((b) => document.getElementById('wall')!.dataset.bg === b && document.getElementById('stage')!.dataset.scheme === 'dark', bg);
+    await newtab.waitForTimeout(520);
+    const names = await newtab.locator('.tile-name').first().boundingBox();
+    const last = await newtab.locator('.tile-name').last().boundingBox();
+    await newtab.screenshot({ path: `${dir}/dark-${bg}-scene-names.png`, clip: { x: names!.x, y: names!.y, width: last!.x + last!.width - names!.x, height: names!.height } });
+    const bar = await newtab.locator('#q').boundingBox();
+    await newtab.screenshot({ path: `${dir}/dark-${bg}-scene-bar.png`, clip: { x: bar!.x, y: bar!.y + 10, width: 200, height: bar!.height - 20 } });
+  }
+});

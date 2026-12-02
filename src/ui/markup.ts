@@ -22,6 +22,8 @@ const LOOK =
   note('Pick Glass for backgrounds, colors and the frosted look.', ' data-minimal-only') +
   sect('Background',
     item('<div class="bg-styles" id="bgStyles" role="radiogroup" aria-label="Background"></div>') +
+    item('<p class="group-label">Scenes</p><div class="bg-styles" id="bgScenes" role="radiogroup" aria-label="Scenes"></div>' +
+      note('Scenes are dark, so text turns light on them.')) +
     item('<div class="row"><span class="note" id="photoNote">No photo yet.</span><button class="reset" id="photoBtn" type="button">Choose photo</button></div><input type="file" id="photoInput" accept="image/*" hidden>' +
       sw('photoTint', 'Match colors to photo') + note('Buttons, switches and the glass pick up the main color of your photo.'), ' data-glass-only data-photo-only'),
     ' data-glass-only') +

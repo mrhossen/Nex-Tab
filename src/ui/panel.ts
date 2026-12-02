@@ -4,7 +4,7 @@ import '../styles/panel.css';
 import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage } from '../app';
 import { readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
-import { BGS, CHOICES, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
+import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadAll } from '../core/store';
 import { loadPhoto, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
@@ -40,7 +40,9 @@ BGS.forEach(([value, name]) => {
   const prev = node('span', { className: 'bgprev bgart' });
   prev.dataset.bg = value;
   if (value === 'photo') prev.innerHTML = PLUS;
-  $('bgStyles').append(radio('set-bg', id, value, 'bg'), node('label', { htmlFor: id, className: 'bg-opt' }, [prev, name]));
+  const scene = isScene(value);
+  if (scene) prev.dataset.scene = '';
+  $(scene ? 'bgScenes' : 'bgStyles').append(radio('set-bg', id, value, 'bg'), node('label', { htmlFor: id, className: 'bg-opt' }, [prev, name]));
 });
 
 /* Time of day: the buttons only preview each part of the day. Nothing is saved. */
@@ -68,7 +70,7 @@ function sync(): void {
   $('greetNameBox').hidden = $('greetSizeBox').hidden = !s.greet;
   $('greetSizeOut').textContent = s.greetSize + '%';
   panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
-    el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && s.bg === 'photo') || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
+    el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && (s.bg === 'photo' || isScene(s.bg))) || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
   });
   $('bmColsBox').hidden = s.bmShape === 'pill';
   panel.querySelectorAll<HTMLElement>('[data-minimal-only]').forEach((el) => (el.hidden = s.theme === 'glass'));

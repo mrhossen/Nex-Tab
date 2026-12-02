@@ -21,8 +21,15 @@ type ChoiceValue<K extends ChoiceKey> = (typeof CHOICES)[K][number][0];
 
 /** Background styles for Glass. All are CSS only, except Photo. */
 export const BGS = [['glow', 'Glow'], ['swirl', 'Swirl'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh'],
-  ['plain', 'Plain'], ['gradient', 'Gradient'], ['halo', 'Halo'], ['photo', 'Photo']] as const;
+  ['plain', 'Plain'], ['gradient', 'Gradient'], ['halo', 'Halo'], ['photo', 'Photo'],
+  // Scenes: dark pictures drawn in CSS. Added after Photo so older look codes keep their meaning.
+  ['polar', 'Polar lights'], ['ocean', 'Ocean'], ['charcoal', 'Charcoal'], ['borealis', 'Borealis'], ['corners', 'Corner glow'],
+  ['goldbokeh', 'Gold bokeh'], ['grid', 'Dev grid'], ['network', 'Network'], ['code', 'Code'], ['binary', 'Binary'],
+  ['milkyway', 'Milky Way'], ['galaxy', 'Galaxy'], ['nebula', 'Nebula'], ['stars', 'Stars']] as const;
 export type Bg = (typeof BGS)[number][0];
+/** The first scene in BGS. Scenes are always dark, so the page text turns light on them. */
+const FIRST_SCENE = BGS.findIndex(([v]) => v === 'polar');
+export const isScene = (bg: string): boolean => BGS.findIndex(([v]) => v === bg) >= FIRST_SCENE;
 
 /** The six color palettes, numbered 1 to 6 in the CSS. */
 export const WALLS = ['Aurora', 'Lagoon', 'Peach', 'Orchid', 'Meadow', 'Slate', 'Sand', 'Sage', 'Rose', 'Mist', 'Lilac', 'Graphite'] as const;

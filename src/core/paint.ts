@@ -1,6 +1,6 @@
 // Turns settings into attributes on the page root. Used by the first-paint script, so the very first
 // frame has the right theme, and again by the page whenever a setting changes.
-import { PERIODS, periodOf, readSettings, type Settings } from './settings';
+import { isScene, PERIODS, periodOf, readSettings, type Settings } from './settings';
 
 export const SETTINGS_CACHE = 'nx-settings';
 export const SETS_CACHE = 'nx-sets';
@@ -47,9 +47,15 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   d.wall = wallFor(s);
   // A photo that lives on another device falls back to a built-in style here.
   const wall = stage.querySelector<HTMLElement>('#wall');
-  if (wall) wall.dataset.bg = s.bg === 'photo' && !photo ? 'glow' : s.bg;
+  const scene = s.theme === 'glass' && isScene(s.bg);
+  if (wall) {
+    wall.dataset.bg = s.bg === 'photo' && !photo ? 'glow' : s.bg;
+    if (scene) wall.dataset.scene = '';
+    else delete wall.dataset.scene;
+  }
   // Automatic text color: on a photo with Auto appearance, light or dark follows the photo.
-  const scheme = s.scheme === 'auto' && usePhoto && photo ? (photo.lum > 0.58 ? 'light' : 'dark') : s.scheme;
+  // Scenes are all dark, so text is always light on them.
+  const scheme = scene ? 'dark' : s.scheme === 'auto' && usePhoto && photo ? (photo.lum > 0.58 ? 'light' : 'dark') : s.scheme;
   if (scheme === 'auto') delete d.scheme;
   else d.scheme = scheme;
   stage.style.setProperty('--dim', String(s.dim / 100));

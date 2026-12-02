@@ -171,6 +171,21 @@ test.describe('settings', () => {
     await expect(newtab.locator('#lookNote')).toContainText('not a Nex Tab look code');
   });
 
+  test('a scene turns the text light and hides the color choices', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('label[for="set-scheme-light"]');
+    await newtab.click('label[for="set-theme-glass"]');
+    await expect(newtab.locator('#swatches')).toBeVisible();
+    await newtab.click('label[for="bg-nebula"]');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'nebula');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-scene', '');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
+    await expect(newtab.locator('#swatches')).toBeHidden();
+    await newtab.click('label[for="bg-glow"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'light');
+    await expect(newtab.locator('#wall')).not.toHaveAttribute('data-scene', '');
+  });
+
   test('with the bar and bookmarks off the page still links to settings', async ({ newtab }) => {
     await seed(newtab, { settings: { search: false, bookmarks: false } });
     await expect(newtab.locator('#empty')).toBeVisible();

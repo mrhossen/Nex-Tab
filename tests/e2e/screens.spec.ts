@@ -20,6 +20,9 @@ const shots: [string, Record<string, unknown>, string?][] = [
   ['minimal-panel-more', { scheme: 'light' }, 'more'],
   ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
   ['minimal-panel-dark', { scheme: 'dark' }, 'bookmarks'],
+  ['glass-panel-scenes', { theme: 'glass', scheme: 'dark', bg: 'galaxy' }, 'look'],
+  ...['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars']
+    .map((bg): [string, Record<string, unknown>] => [`scene-${bg}`, { theme: 'glass', scheme: 'light', bg, name: 'Alex' }]),
 ];
 
 for (const [name, settings, panel] of shots) {
@@ -30,6 +33,7 @@ for (const [name, settings, panel] of shots) {
       await newtab.click('#gear');
       await newtab.click(`#tab-${panel}`);
       await newtab.waitForTimeout(450);
+      if (name === 'glass-panel-scenes') await newtab.locator('#bgScenes').scrollIntoViewIfNeeded();
     }
     await newtab.waitForTimeout(250);
     await newtab.screenshot({ path: `${dir}/${name}.png` });
