@@ -570,3 +570,77 @@ test.describe('project links', () => {
     await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
   });
 });
+
+test.describe('themes', () => {
+  test('a built-in theme applies at once and shows as picked', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'True black' }).click();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-tone', 'black');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
+    expect(await newtab.evaluate(() => getComputedStyle(document.body.querySelector('#stage')!).backgroundColor)).toBe('rgb(0, 0, 0)');
+    await expect(newtab.getByRole('button', { name: 'True black' })).toHaveAttribute('aria-pressed', 'true');
+    await newtab.getByRole('button', { name: 'High contrast' }).click();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-tone', 'contrast');
+  });
+
+  test('your own color sets the accent and reports its contrast', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.locator('#seedIn').fill('#e4572e');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-seed', '');
+    await expect(newtab.locator('#seedNote')).toContainText('to 1 on buttons');
+    const accent = await newtab.evaluate(() => getComputedStyle(document.getElementById('stage')!).getPropertyValue('--accent'));
+    expect(accent).toContain('from');
+    await newtab.getByRole('button', { name: 'Default' }).click();
+    await expect(newtab.locator('#stage')).not.toHaveAttribute('data-seed', '');
+  });
+
+  test('save, rename, keep after a reload, and delete your own theme', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Ocean' }).click();
+    await newtab.getByRole('button', { name: 'Save current look' }).click();
+    const name = newtab.locator('#myThemes input');
+    await expect(name).toHaveValue('My theme 1');
+    await name.fill('Work');
+    await name.press('Enter');
+    await newtab.waitForTimeout(600);
+    expect(await newtab.evaluate(() => chrome.storage.sync.get('themes').then((r) => r.themes.list[0].n))).toBe('Work');
+    await newtab.getByRole('button', { name: 'Minimal' }).click();
+    await newtab.reload();
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Use Work' }).click();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'swirl');
+    await newtab.getByRole('button', { name: 'Delete Work' }).click();
+    await expect(newtab.locator('#myThemes input')).toHaveCount(0);
+  });
+
+  test('a theme file exports and imports', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Lavender' }).click();
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#themeExport')]);
+    const file = (await download.path())!;
+    const data = JSON.parse(await (await import('node:fs/promises')).readFile(file, 'utf8'));
+    expect(data).toMatchObject({ app: 'Nex Tab', kind: 'theme', theme: { theme: 'glass', bg: 'halo', seed: '#7c5cc4' } });
+    await newtab.getByRole('button', { name: 'Minimal' }).click();
+    await newtab.setInputFiles('#themeInput', file);
+    await expect(newtab.locator('#themeNote')).toContainText('Imported My Nex Tab theme');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'halo');
+    await expect(newtab.locator('#myThemes input')).toHaveValue('My Nex Tab theme');
+  });
+
+  test('a separate dark look follows the computer and can be edited from light', async ({ newtab }) => {
+    await newtab.emulateMedia({ colorScheme: 'light' });
+    await newtab.click('#gear');
+    await newtab.getByRole('button', { name: 'Glass', exact: true }).click();
+    await newtab.click('label[for="split"]');
+    await newtab.click('label[for="edit-for-dark"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
+    await newtab.click('label[for="bg-nebula"]');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'nebula');
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
+    await newtab.emulateMedia({ colorScheme: 'dark' });
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'nebula');
+    await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('settings').then((r) => [r.settings?.bg, r.settings?.bgD]))).toEqual(['glow', 'nebula']);
+  });
+});

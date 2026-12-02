@@ -61,3 +61,16 @@ limit. A backup carries the projects inside the card and splits them out again o
 not include them. "Open all" uses `chrome.tabs.create`, which needs no permission, and asks first above 6
 links. The all-code budget went from 40 to 45 KB for this widget (Rahat's call, 2 December 2026); first paint
 is unchanged.
+
+## Themes (Nex-Theme plan, phase 1)
+
+Nex Tab takes in the Nex-Theme plan (Rahat, 2 December 2026). A theme is the look part of the settings: style,
+appearance, tone, your own color, background and palette (with a separate pair for dark mode), glass, and the
+bookmark look. It is not a second settings store: applying a theme just sets those settings, so the first-paint
+cache and sync work as before. Twelve built-in themes; up to 12 of your own sync as one `themes` item. A theme
+file (`*.nextheme.json`) moves one theme; the backup file carries all of yours.
+
+Your own color is one seed. CSS derives the accent with relative color syntax at the lightness and chroma
+each scheme already uses, so light and dark stay readable without JavaScript at first paint. The panel still
+checks the contrast of button text on it and warns under 4.5 to 1. True black forces dark. The all-code budget
+is 55 KB (Rahat's call, 2 December 2026) to make room for the Studio and the theme exporter.

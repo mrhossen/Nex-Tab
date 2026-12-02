@@ -24,7 +24,7 @@ only when used. `npm run size` enforces the budget in CI.
 | Measure | Budget | Now |
 | --- | --- | --- |
 | First paint, compressed | 25 KB | ~15 KB |
-| All code, compressed | 45 KB | ~33 KB |
+| All code, compressed | 55 KB | ~33 KB |
 | Background processes, content scripts, network requests | 0 | 0 |
 | Permissions | storage, search, favicon | the same |
 

@@ -119,3 +119,21 @@ test('project-links', async ({ newtab }) => {
   await newtab.waitForTimeout(500);
   await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-narrow.png` });
 });
+
+test('themes', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '2', seed: '#0e7490', name: 'Alex' }, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.click('#gear');
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/themes-panel.png` });
+  await newtab.locator('.panel-body').evaluate((el) => (el.scrollTop = 560));
+  await newtab.waitForTimeout(200);
+  await newtab.screenshot({ path: `${dir}/themes-panel-2.png` });
+  for (const name of ['True black', 'High contrast', 'Paper', 'Sunset', 'Day and night']) {
+    await newtab.getByRole('button', { name, exact: true }).click();
+    await newtab.keyboard.press('Escape');
+    await newtab.waitForTimeout(400);
+    await newtab.screenshot({ path: `${dir}/theme-${name.toLowerCase().replace(/ /g, '-')}.png` });
+    await newtab.click('#gear');
+  }
+});

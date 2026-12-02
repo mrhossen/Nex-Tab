@@ -49,7 +49,14 @@ export function loadScenes(): void {
   document.head.append(link);
 }
 
-export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | null): void {
+/** True when the page shows its dark colors: Dark, True black, or Auto on a computer set to dark. */
+export const isDark = (s: Settings): boolean =>
+  s.scheme === 'dark' || s.tone === 'black' || (s.scheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+/** The settings as painted: with "Different look in dark mode", dark uses its own background and palette. */
+export const shown = (s: Settings): Settings => (s.split && isDark(s) ? { ...s, bg: s.bgD, wall: s.wallD } : s);
+
+export function paintStage(stage: HTMLElement, saved: Settings, photo: PhotoMeta | null): void {
+  const s = shown(saved);
   const d = stage.dataset;
   const usePhoto = s.theme === 'glass' && s.bg === 'photo' && !!photo;
   d.theme = s.theme;
@@ -68,7 +75,7 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   }
   // Automatic text color: on a photo with Auto appearance, light or dark follows the photo.
   // Scenes are all dark, so text is always light on them.
-  const scheme = scene ? 'dark' : s.scheme === 'auto' && usePhoto && photo ? (photo.lum > 0.58 ? 'light' : 'dark') : s.scheme;
+  const scheme = scene || s.tone === 'black' ? 'dark' : s.scheme === 'auto' && usePhoto && photo ? (photo.lum > 0.58 ? 'light' : 'dark') : s.scheme;
   if (scheme === 'auto') delete d.scheme;
   else d.scheme = scheme;
   stage.style.setProperty('--dim', String(s.dim / 100));
@@ -82,6 +89,12 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   } else delete d.photoTint;
   if (usePhoto) stage.style.setProperty('--photo-avg', photo.avg);
   else stage.style.removeProperty('--photo-avg');
+  if (s.tone === 'normal') delete d.tone;
+  else d.tone = s.tone;
+  if (s.seed) {
+    d.seed = '';
+    stage.style.setProperty('--seed', s.seed);
+  } else delete d.seed;
   d.search = s.search ? 'on' : 'off';
   d.bookmarks = s.bookmarks ? 'on' : 'off';
 }

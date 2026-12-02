@@ -5,11 +5,12 @@ import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage 
 import { readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
-import { loadScenes } from '../core/paint';
-import { loadAll } from '../core/store';
+import { isDark, loadScenes, paintStage } from '../core/paint';
+import { loadAll, put } from '../core/store';
 import { loadPhoto, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
+import { initThemes, readMine, renderThemes, themesForBackup } from './themes';
 
 stage.insertAdjacentHTML('beforeend', PANEL_HTML);
 const panel = $('panel');
@@ -60,11 +61,29 @@ let todTry: 'now' | Period = 'now';
   $('todTry').append(r, node('label', { htmlFor: id, textContent: label }));
 });
 
+/* Light and dark: with a separate dark look, the Background and Colors controls edit the look picked here,
+   and the page previews it until the panel closes. */
+let editFor: 'light' | 'dark' | '' = '';
+let previewing = false;
+(['light', 'dark'] as const).forEach((value) => {
+  const id = `edit-for-${value}`;
+  const r = radio('editFor', id, value);
+  r.addEventListener('change', () => {
+    editFor = value;
+    sync();
+  });
+  $('editFor').append(r, node('label', { htmlFor: id, textContent: value === 'light' ? 'Light' : 'Dark' }));
+});
+const editingDark = () => app.s.split && (editFor || (isDark(app.s) ? 'dark' : 'light')) === 'dark';
+/** The setting a control changes: bg and wall become bgD and wallD while editing the dark look. */
+const keyOf = (k: string) => ((k === 'bg' || k === 'wall') && editingDark() ? k + 'D' : k) as keyof Settings;
+initThemes();
+
 /* ---------- Keep the controls in step with the settings ---------- */
 function sync(): void {
   const s = app.s;
   panel.querySelectorAll<HTMLInputElement>('input[data-key]').forEach((el) => {
-    const v = s[el.dataset.key as keyof Settings];
+    const v = s[keyOf(el.dataset.key!)];
     if (el.type === 'radio') el.checked = el.value === String(v);
     else if (el.type === 'checkbox') el.checked = v === true;
     else if (document.activeElement !== el) el.value = String(v);
@@ -101,6 +120,18 @@ function sync(): void {
     if (document.activeElement !== el) el.value = set.name;
   });
   $<HTMLInputElement>('lookCode').value = encodeLook(s);
+  $('editForBox').hidden = !s.split || s.theme !== 'glass';
+  if (!s.split) editFor = '';
+  const ed = editingDark() ? 'dark' : 'light';
+  panel.querySelectorAll<HTMLInputElement>('input[name="editFor"]').forEach((el) => (el.checked = el.value === ed));
+  const want = s.split && editFor && editFor !== (isDark(s) ? 'dark' : 'light');
+  if (want) paintStage(stage, { ...s, scheme: editFor as 'light' | 'dark', tone: editFor === 'light' && s.tone === 'black' ? 'normal' : s.tone }, app.photo);
+  else if (previewing) paintStage(stage, s, app.photo);
+  previewing = !!want;
+  const seedIn = $<HTMLInputElement>('seedIn');
+  if (document.activeElement !== seedIn) seedIn.value = s.seed || '#3157e0';
+  $('seedClear').hidden = !s.seed;
+  renderThemes();
   renderWidgetAdds();
 }
 app.listeners.add(sync);
@@ -109,6 +140,11 @@ panel.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
   const key = el.dataset?.key;
   if (!key) return;
+  const k = keyOf(key);
+  if (k !== key && el.checked) {
+    setSettings({ [k]: el.value } as Partial<Settings>);
+    return;
+  }
   if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
   else if (el.type === 'range') setSettings({ [key]: Number(el.value) } as Partial<Settings>);
   else if ('text' in el.dataset) setSettings({ [key]: el.value } as Partial<Settings>);
@@ -121,6 +157,8 @@ panel.addEventListener('input', (e) => {
     setSettings({ [key]: el.value } as Partial<Settings>);
   }
 });
+$('seedIn').addEventListener('input', (e) => setSettings({ seed: (e.target as HTMLInputElement).value }));
+$('seedClear').addEventListener('click', () => setSettings({ seed: '' }));
 $('reset').addEventListener('click', () => {
   todTry = 'now';
   resetSettings();
@@ -219,7 +257,7 @@ $('backupExport').addEventListener('click', async () => {
   // Project links keep each project in its own item; the backup carries them inside the card.
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets, themes: themesForBackup() }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -245,6 +283,7 @@ $('backupInput').addEventListener('change', async (e) => {
     saveSettings();
     [0, 1, 2].forEach(saveSet);
     if (Array.isArray(data.widgets)) await (await loadWidgets()).replaceAll(data.widgets);
+    if (data.themes) put('themes', { list: readMine(data.themes) });
     todTry = 'now';
     app.apply();
     note.textContent = 'Imported your settings, bookmarks and widgets.';
@@ -302,8 +341,9 @@ export function togglePanel(open = !panel.classList.contains('open')): void {
     sync();
     $('closePanel').focus({ preventScroll: true });
   } else {
-    if (todTry !== 'now') {
+    if (todTry !== 'now' || previewing) {
       todTry = 'now';
+      editFor = '';
       app.apply();
     }
     if (panel.contains(document.activeElement)) gear.focus();

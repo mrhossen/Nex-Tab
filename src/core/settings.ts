@@ -6,6 +6,7 @@ export const SETTINGS_VERSION = 1;
 export const CHOICES = {
   theme: [['minimal', 'Minimal'], ['glass', 'Glass']],
   scheme: [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']],
+  tone: [['normal', 'Normal'], ['black', 'Black'], ['contrast', 'Contrast']],
   strength: [['subtle', 'Subtle'], ['regular', 'Regular'], ['strong', 'Strong']],
   openIn: [['same', 'Same tab'], ['new', 'New tab']],
   bmShape: [['squircle', 'Rounded'], ['circle', 'Circle'], ['square', 'Square'], ['pill', 'Pill']],
@@ -49,6 +50,14 @@ export interface Settings {
   v: number;
   theme: ChoiceValue<'theme'>;
   scheme: ChoiceValue<'scheme'>;
+  /** True black forces dark with pure black; high contrast makes text and edges stronger. */
+  tone: ChoiceValue<'tone'>;
+  /** Your own color, #rrggbb, or empty for the built-in blue. Buttons and links follow it in light and dark. */
+  seed: string;
+  /** A separate background and palette for dark mode. */
+  split: boolean;
+  bgD: Bg;
+  wallD: string;
   strength: ChoiceValue<'strength'>;
   openIn: ChoiceValue<'openIn'>;
   bmShape: ChoiceValue<'bmShape'>;
@@ -85,14 +94,14 @@ export interface Settings {
 
 export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
-  theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
+  theme: 'minimal', scheme: 'auto', tone: 'normal', seed: '', split: false, bgD: 'aurora', wallD: '6', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
   bg: 'glow', wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet'] as const;
+export const BOOLS = ['split', 'search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -111,10 +120,12 @@ export function readSettings(saved: unknown): Settings {
   for (const k of Object.keys(CHOICES) as ChoiceKey[]) {
     if (CHOICES[k].some(([v]) => v === src[k])) o[k] = src[k];
   }
-  if (typeof src.wall === 'string' || typeof src.wall === 'number') {
-    if (/^([1-9]|1[0-2])$/.test(String(src.wall))) out.wall = String(src.wall);
-  }
+  const isWall = (v: unknown) => (typeof v === 'string' || typeof v === 'number') && /^([1-9]|1[0-2])$/.test(String(v));
+  if (isWall(src.wall)) out.wall = String(src.wall);
+  if (isWall(src.wallD)) out.wallD = String(src.wallD);
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
+  if (BGS.some(([v]) => v === src.bgD)) out.bgD = src.bgD as Bg;
+  if (typeof src.seed === 'string' && /^#[0-9a-f]{6}$/i.test(src.seed)) out.seed = src.seed.toLowerCase();
   if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(200, Math.max(60, Math.round(src.greetSize / 5) * 5));
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;

@@ -247,6 +247,8 @@ function apply(): void {
   for (const fn of app.listeners) fn();
 }
 app.apply = apply;
+// A separate dark look follows the computer switching between light and dark.
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => app.s.split && apply());
 
 /* ---------- Zen mode: after a few idle seconds only the background is left ---------- */
 const zen = {

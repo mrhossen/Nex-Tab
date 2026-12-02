@@ -135,3 +135,12 @@ describe('welcome message', () => {
     expect(readSettings({ name: 42 }).name).toBe('');
   });
 });
+
+describe('theme settings', () => {
+  it('keeps a valid own color, tone and dark look, and drops bad ones', () => {
+    const s = readSettings({ seed: '#E4572E', tone: 'black', split: true, bgD: 'nebula', wallD: 12 });
+    expect(s).toMatchObject({ seed: '#e4572e', tone: 'black', split: true, bgD: 'nebula', wallD: '12' });
+    const bad = readSettings({ seed: 'red', tone: 'neon', split: 'yes', bgD: 'nope', wallD: '13' });
+    expect(bad).toMatchObject({ seed: '', tone: 'normal', split: false, bgD: 'aurora', wallD: '6' });
+  });
+});

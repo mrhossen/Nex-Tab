@@ -18,7 +18,20 @@ export type Tab = (typeof TABS)[number][0];
 const pane = (id: Tab, html: string) => `<div class="pane" id="pane-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0" hidden>${html}</div>`;
 
 const LOOK =
-  sect('Theme', item(seg('theme', 'Style')) + item(seg('scheme', 'Appearance'))) +
+  sect('Themes',
+    item('<div class="presets" id="presets" role="group" aria-label="Built-in themes"></div>') +
+    item('<p class="group-label">Your themes</p><div class="my-themes" id="myThemes"></div>' +
+      '<div class="row start"><button class="reset" id="themeSave" type="button">Save current look</button><button class="reset" id="themeExport" type="button">Export</button><button class="reset" id="themeImport" type="button">Import</button></div>' +
+      '<input type="file" id="themeInput" accept="application/json,.json" hidden>' +
+      note('A theme holds the style, colors, background and bookmark look. Yours sync to your other computers.', ' id="themeNote" aria-live="polite"'))) +
+  sect('Theme', item(seg('theme', 'Style')) + item(seg('scheme', 'Appearance')) + item(seg('tone', 'Tone'))) +
+  sect('Your color',
+    item('<div class="row"><label class="group-label" for="seedIn">Main color</label><span class="row tight"><input type="color" id="seedIn" value="#3157e0"><button class="reset" id="seedClear" type="button">Default</button></span></div>' +
+      note('', ' id="seedNote" aria-live="polite"'))) +
+  sect('Light and dark',
+    item(sw('split', 'Different look in dark mode') + note('Pick one background and palette for light, and another for dark.')) +
+    item('<div class="group-label">Editing the look for</div><div class="seg" id="editFor" role="radiogroup" aria-label="Editing the look for"></div>', ' id="editForBox" data-glass-only'),
+    ' data-glass-only') +
   note('Pick Glass for backgrounds, colors and the frosted look.', ' data-minimal-only') +
   sect('Background',
     item('<div class="bg-styles" id="bgStyles" role="radiogroup" aria-label="Background"></div>') +
@@ -71,7 +84,7 @@ const MORE =
   sect('Share this look', item(
     '<div class="row"><input class="mini grow" id="lookCode" type="text" readonly aria-label="Your look code"><button class="reset" id="lookCopy" type="button">Copy</button></div>' +
     '<div class="row"><input class="mini grow" id="lookIn" type="text" placeholder="Paste a code" aria-label="Paste a look code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="reset" id="lookApply" type="button">Apply</button></div>' +
-    note('The code holds your theme, background and bookmark style. It leaves out your bookmarks and photo.', ' id="lookNote" aria-live="polite"'))) +
+    note('The code holds your theme, background and bookmark style. It leaves out your own color, tone and bookmarks; use a theme file for those.', ' id="lookNote" aria-live="polite"'))) +
   sect('Backup', item(
     '<div class="row start"><button class="reset" id="backupExport" type="button">Export file</button><button class="reset" id="backupImport" type="button">Import file</button></div><input type="file" id="backupInput" accept="application/json,.json" hidden>' +
     note('One small file with your settings, bookmarks and widgets. Your photo and uploaded icons are not included.', ' id="backupNote" aria-live="polite"'))) +
