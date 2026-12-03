@@ -1,13 +1,13 @@
 // The settings panel. It loads the first time the gear is pressed. Every change applies at once,
 // saves to chrome.storage.sync, and shows in every open new tab.
 import '../styles/panel.css';
-import { $, app, node, resetSettings, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
-import { readSets } from '../core/bookmarks';
+import { $, app, node, resetSettings, saveDock, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
+import { cleanItems, readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
 import { loadAll, put } from '../core/store';
-import { loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { loadDock, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
@@ -76,6 +76,7 @@ function sync(): void {
     el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && (s.bg === 'photo' || isScene(s.bg))) || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
   });
   $('bmColsBox').hidden = s.bmShape === 'pill';
+  $('dockOpts').hidden = !s.dock;
   panel.querySelectorAll<HTMLElement>('[data-minimal-only]').forEach((el) => (el.hidden = s.theme === 'glass'));
   panel.querySelectorAll<HTMLElement>('[data-bm-only]').forEach((el) => (el.hidden = !s.bookmarks));
   $('swatches').inert = s.tod;
@@ -131,6 +132,8 @@ $('reset').addEventListener('click', () => {
 
 /* ---------- Wallpaper: its controls load as their own file ---------- */
 void loadWallpaper().then((m) => m.mount());
+// The Dock options come with the dock's own file.
+void loadDock().then((m) => m.mountPanel());
 
 /* ---------- Widgets ---------- */
 const PLUS_SMALL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
@@ -197,7 +200,7 @@ $('backupExport').addEventListener('click', async () => {
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : undefined;
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, widgets, chromeTheme: all.ctheme, photos }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, dock: app.dock, widgets, chromeTheme: all.ctheme, photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -221,6 +224,10 @@ $('backupInput').addEventListener('change', async (e) => {
     app.sets = readSets(data.sets);
     saveSettings();
     [0, 1, 2].forEach(saveSet);
+    if (Array.isArray(data.dock)) {
+      app.dock = cleanItems(data.dock);
+      saveDock();
+    }
     if (Array.isArray(data.widgets)) await (await loadWidgets()).replaceAll(data.widgets);
     // The Theme tab's design. The tab checks every field when it reads it.
     const theme = !!data.chromeTheme && typeof data.chromeTheme === 'object' && JSON.stringify(data.chromeTheme).length < 4096;

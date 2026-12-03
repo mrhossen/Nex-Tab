@@ -23,15 +23,17 @@ glass look. It is built to weigh almost nothing.
 ## How light it is
 
 No background worker, no scripts on other sites, no third-party code, and no network requests unless you
-turn on Photo of the day (Wikimedia Commons, off by default). The page loads about 20 KB (compressed) at
-first paint; the settings panel, editor, wallpaper and widget code load
+turn on Photo of the day (Wikimedia Commons, off by default). The page loads about 21 KB (compressed) at
+first paint; the settings panel, editor, wallpaper, dock and widget code load
 only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
-| First paint, compressed | 25 KB | ~20 KB |
-| All code, compressed | 45 KB | ~44 KB |
-| Wallpaper (photos, photo of the day), loaded only with Photo or the settings panel | 8 KB | ~6 KB |
+| First paint, compressed | 25 KB | ~21 KB |
+| All code, compressed | 45 KB | ~34 KB |
+| Wallpaper (photos, photo of the day), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
+| Dock, loaded only when it is on | 4 KB | ~3 KB |
+| Widgets, loaded only when one is on the page | 60 KB | ~11 KB |
 | Theme tab builder, loaded only when that tab opens | 10 KB | ~8 KB |
 | Background processes, content scripts | 0 | 0 |
 | Network requests | 0 unless Photo of the day is on | the same |

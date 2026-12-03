@@ -1,8 +1,8 @@
 // The page at first paint: the search bar, the bookmark tiles and the keys that drive them.
 // Everything else (settings panel, editor, photo, widgets) loads only when it is first used.
 import './styles/core.css';
-import { $, app, bookmarks, isField, node, photoNow, saveSet, setSettings, stage } from './app';
-import { hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
+import { $, app, bookmarks, DOCK_CACHE, isField, listOf, moveItem, node, photoNow, setSettings, stage, type Where } from './app';
+import { cleanItems, hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
 import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
 import { getIcons, onIconChange } from './core/icons';
@@ -10,7 +10,7 @@ import { go, openUrl } from './core/nav';
 import { paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
 import { greeting, readSettings } from './core/settings';
 import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
-import { loadEditor, loadPanel, loadPhoto, loadWidgets } from './lazy';
+import { loadDock, loadEditor, loadPanel, loadPhoto, loadWidgets } from './lazy';
 
 const input = $<HTMLInputElement>('q');
 const result = $('result');
@@ -38,35 +38,7 @@ function renderBookmarks(): void {
   tiles.dataset.cols = s.bmCols;
   tiles.dataset.fill = s.bmFill;
   tiles.dataset.labels = s.bmLabels ? 'on' : 'off';
-  tiles.replaceChildren(
-    ...list.map((b, i) => {
-      const li = node('li', { className: 'tile-wrap' });
-      li.dataset.i = String(i);
-      const a = node('a', { className: 'tile', href: tileHref(b), title: hostOf(b.url) + (b.key ? ` · shortcut ${b.key}` : '') });
-      if (s.openIn === 'new') a.target = '_blank';
-      a.draggable = true;
-      const icon = node('span', { className: 'tile-icon surface' }, [
-        node('span', { className: 'tile-letter', textContent: (b.name.trim()[0] || '?').toUpperCase() }),
-      ]);
-      icon.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
-      styleTileIcon(icon, b);
-      if (b.ic && ownIcons[b.ic]) addOwnIcon(icon, ownIcons[b.ic]);
-      else if (s.bmIcon === 'site') addIcon(icon, b.url);
-      a.append(icon, node('span', { className: 'tile-name', textContent: b.name }));
-      const edit = node('button', { type: 'button', className: 'tile-edit surface' });
-      edit.setAttribute('aria-label', `Edit ${b.name}`);
-      edit.innerHTML =
-        '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="6" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="10" cy="6" r="1.2"/></svg>';
-      edit.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(i)));
-      li.append(a, edit);
-      if (s.numKeys && i < 9) {
-        const num = node('span', { className: 'tile-num', textContent: String(i + 1) });
-        num.setAttribute('aria-hidden', 'true');
-        li.append(num);
-      }
-      return li;
-    }),
-  );
+  tiles.replaceChildren(...list.map((b, i) => makeTile(b, i, 'grid')));
   const full = list.length >= MAX_BOOKMARKS;
   addBtn.disabled = full;
   addBtn.title = full ? '12 bookmarks is the limit. Remove one to add another.' : 'Add bookmark';
@@ -75,18 +47,50 @@ function renderBookmarks(): void {
   addBtn.hidden = !s.bookmarks;
   loadOwnIcons();
 }
+/** Number keys open the grid, or the dock when the grid is off. */
+export const numTarget = (): Where | '' => (app.s.bookmarks ? 'grid' : app.s.dock ? 'dock' : '');
+/** One bookmark tile. The grid and the dock share it, so a dock icon is a bookmark tile. */
+function makeTile(b: Bookmark, i: number, where: Where): HTMLLIElement {
+  const s = app.s;
+  const li = node('li', { className: 'tile-wrap' });
+  li.dataset.i = String(i);
+  const a = node('a', { className: 'tile', href: tileHref(b), title: hostOf(b.url) + (b.key ? ` · shortcut ${b.key}` : '') });
+  if (s.openIn === 'new') a.target = '_blank';
+  a.draggable = true;
+  const icon = node('span', { className: 'tile-icon surface' }, [
+    node('span', { className: 'tile-letter', textContent: (b.name.trim()[0] || '?').toUpperCase() }),
+  ]);
+  icon.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
+  styleTileIcon(icon, b);
+  if (b.ic && ownIcons[b.ic]) addOwnIcon(icon, ownIcons[b.ic]);
+  else if (s.bmIcon === 'site') addIcon(icon, b.url);
+  a.append(icon, node('span', { className: 'tile-name', textContent: b.name }));
+  const edit = node('button', { type: 'button', className: 'tile-edit surface' });
+  edit.setAttribute('aria-label', `Edit ${b.name}`);
+  edit.innerHTML =
+    '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="6" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="10" cy="6" r="1.2"/></svg>';
+  edit.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(i, undefined, where)));
+  li.append(a, edit);
+  if (s.numKeys && i < 9 && numTarget() === where) {
+    const num = node('span', { className: 'tile-num', textContent: String(i + 1) });
+    num.setAttribute('aria-hidden', 'true');
+    li.append(num);
+  }
+  return li;
+}
+app.tile = makeTile;
 
 /* Icons uploaded on this device. They load once, after the first frame, and the tiles redraw. */
 const ownIcons: Record<string, string> = {};
 const asked = new Set<string>();
 function loadOwnIcons(): void {
-  const ids = app.sets.flatMap((set) => set.items.map((b) => b.ic)).filter((id): id is string => !!id && !asked.has(id));
+  const ids = [...app.sets.flatMap((set) => set.items), ...app.dock].map((b) => b.ic).filter((id): id is string => !!id && !asked.has(id));
   if (!ids.length) return;
   ids.forEach((id) => asked.add(id));
   void getIcons(ids).then((got) => {
     if (!Object.keys(got).length) return;
     Object.assign(ownIcons, got);
-    renderBookmarks();
+    apply();
   });
 }
 onIconChange((ids) => {
@@ -94,7 +98,7 @@ onIconChange((ids) => {
     asked.delete(id);
     delete ownIcons[id];
   });
-  renderBookmarks();
+  apply();
   loadOwnIcons();
 });
 function addOwnIcon(icon: HTMLElement, src: string): void {
@@ -134,60 +138,59 @@ function renderSets(): void {
   );
 }
 
-/** Drag a tile to a new spot. Alt with the arrow keys does the same from the keyboard. */
-function moveBookmark(from: number, to: number): void {
-  const list = bookmarks();
-  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return;
-  list.splice(to, 0, list.splice(from, 1)[0]);
-  saveSet(app.s.set);
-  renderBookmarks();
-}
-let dragFrom = -1;
+/** Drag a tile to a new spot, in its own list or across to the dock. Alt with the arrow keys moves it too. */
 const wrapOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('.tile-wrap') : null);
-tiles.addEventListener('dragstart', (e) => {
-  const li = wrapOf(e.target);
-  if (!li) return;
-  dragFrom = Number(li.dataset.i);
-  li.classList.add('dragging');
-  e.dataTransfer?.setData('text/x-nexchrome', String(dragFrom));
-});
-tiles.addEventListener('dragover', (e) => {
-  const li = wrapOf(e.target);
-  if (dragFrom < 0 || !li) return;
-  e.preventDefault();
-  tiles.querySelectorAll('.drop-before').forEach((x) => x !== li && x.classList.remove('drop-before'));
-  li.classList.add('drop-before');
-});
-tiles.addEventListener('drop', (e) => {
-  const li = wrapOf(e.target);
-  if (dragFrom < 0 || !li) return;
-  e.preventDefault();
-  moveBookmark(dragFrom, Number(li.dataset.i));
-});
-tiles.addEventListener('dragend', () => {
-  dragFrom = -1;
-  tiles.querySelectorAll('.dragging, .drop-before').forEach((x) => x.classList.remove('dragging', 'drop-before'));
-});
-tiles.addEventListener('keydown', (e) => {
-  const li = wrapOf(e.target);
-  if (!li || !e.altKey || !(e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
-  e.preventDefault();
-  e.stopPropagation();
-  const from = Number(li.dataset.i), to = from + (e.key === 'ArrowRight' ? 1 : -1);
-  moveBookmark(from, to);
-  (tiles.children[Math.max(0, Math.min(to, bookmarks().length - 1))]?.querySelector('.tile') as HTMLElement | null)?.focus();
-});
+function bindList(ul: HTMLElement, where: Where): void {
+  const clear = () => document.querySelectorAll('.dragging, .drop-before').forEach((x) => x.classList.remove('dragging', 'drop-before'));
+  ul.addEventListener('dragstart', (e) => {
+    const li = wrapOf(e.target);
+    if (!li) return;
+    app.drag = { w: where, i: Number(li.dataset.i) };
+    li.classList.add('dragging');
+    e.dataTransfer?.setData('text/x-nexchrome', String(app.drag.i));
+  });
+  ul.addEventListener('dragover', (e) => {
+    if (!app.drag) return;
+    e.preventDefault();
+    const li = wrapOf(e.target);
+    ul.querySelectorAll('.drop-before').forEach((x) => x !== li && x.classList.remove('drop-before'));
+    li?.classList.add('drop-before');
+  });
+  ul.addEventListener('drop', (e) => {
+    const d = app.drag, li = wrapOf(e.target);
+    if (!d) return;
+    e.preventDefault();
+    moveItem(d.w, d.i, where, li ? Number(li.dataset.i) : -1);
+    clear();
+  });
+  ul.addEventListener('dragend', () => {
+    app.drag = null;
+    clear();
+  });
+  ul.addEventListener('keydown', (e) => {
+    const li = wrapOf(e.target);
+    if (!li || !e.altKey || !(e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const from = Number(li.dataset.i), to = Math.max(0, Math.min(from + (e.key === 'ArrowRight' ? 1 : -1), listOf(where).length - 1));
+    moveItem(where, from, where, to);
+    setTimeout(() => ul.querySelectorAll<HTMLElement>('.tile')[to]?.focus());
+  });
+}
+bindList(tiles, 'grid');
+app.bindList = bindList;
 
 /* ---------- Search bar ---------- */
 /** The bookmark that owns a shortcut, in the sets on screen. Shortcuts are unique across all sets. */
 const keyOwner = (key: string): Bookmark | null => {
   for (const set of app.sets.slice(0, Number(app.s.sets))) for (const b of set.items) if (b.key === key) return b;
+  if (app.s.dock) for (const b of app.dock) if (b.key === key) return b;
   return null;
 };
 /** Site shortcuts: a bookmark's shortcut as the first word searches that site; alone it opens the site. */
 function resolve(raw: string): Hit | null {
   const m = /^(\S+)(?:\s+([\s\S]+))?$/.exec(raw.trim());
-  const b = m && app.s.bookmarks ? keyOwner(m[1].toLowerCase()) : null;
+  const b = m && (app.s.bookmarks || app.s.dock) ? keyOwner(m[1].toLowerCase()) : null;
   if (!m || !b) return classify(raw);
   if (!m[2]) return { kind: 'address', url: b.url };
   const text = m[2].trim();
@@ -236,6 +239,7 @@ function apply(): void {
   paintStage(stage, s, photoNow());
   renderBookmarks();
   renderSets();
+  if (s.dock || document.getElementById('dockZone')) void loadDock().then((m) => m.render());
   $('empty').hidden = s.search || s.bookmarks;
   renderGreeting();
   // The wallpaper code loads only with Glass on Photo. It also fetches the photo of the day when that is on.
@@ -285,16 +289,17 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   // Page keys work only outside fields and with no modifier, so they never fight typing or Chrome's shortcuts.
-  if (typing || panelOpen || e.metaKey || e.ctrlKey || e.altKey || !app.s.bookmarks) return;
-  const list = bookmarks();
+  const where = numTarget();
+  if (typing || panelOpen || e.metaKey || e.ctrlKey || e.altKey || !where) return;
+  const list = listOf(where);
   if (e.key === 'Shift' && app.s.numKeys) stage.dataset.hints = '';
   else if (app.s.numKeys && /^[1-9]$/.test(e.key) && list[Number(e.key) - 1]) {
     e.preventDefault();
-    const tile = tiles.children[Number(e.key) - 1]?.querySelector('.tile');
+    const tile = (where === 'dock' ? $('dockList') : tiles)?.children[Number(e.key) - 1]?.querySelector('.tile');
     tile?.classList.add('pressed');
     setTimeout(() => tile?.classList.remove('pressed'), 220);
     openUrl(list[Number(e.key) - 1].url, app.s.openIn === 'new');
-  } else if (Number(app.s.sets) > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !wrapOf(e.target)) {
+  } else if (app.s.bookmarks && Number(app.s.sets) > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !wrapOf(e.target)) {
     e.preventDefault();
     const n = Number(app.s.sets);
     setSettings({ set: (app.s.set + (e.key === 'ArrowRight' ? 1 : n - 1)) % n });
@@ -340,6 +345,14 @@ function takeRemote(data: Record<string, unknown>): void {
       changed = true;
     }
   }
+  if ('dock' in data) {
+    const items = cleanItems((data.dock as { items?: unknown } | null)?.items);
+    if (stable(items) !== stable(app.dock)) {
+      app.dock = items;
+      cache(DOCK_CACHE, { name: 'Dock', items });
+      changed = true;
+    }
+  }
   if (['set0', 'set1', 'set2'].some((k) => k in data)) {
     const merged = readSets([0, 1, 2].map((i) => ('set' + i in data ? data['set' + i] : app.sets[i])));
     if (stable(merged) !== stable(app.sets)) {
@@ -354,7 +367,7 @@ function takeRemote(data: Record<string, unknown>): void {
 }
 void loadAll().then((all) => {
   if (!all) return;
-  takeRemote({ settings: all.settings ?? null, set0: all.set0, set1: all.set1, set2: all.set2 });
+  takeRemote({ settings: all.settings ?? null, set0: all.set0, set1: all.set1, set2: all.set2, dock: all.dock ?? null });
   // Saved themes from versions 0.2 to 0.4, which had a theme feature. Unknown settings are already ignored.
   if (all.themes) drop('themes');
   if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));

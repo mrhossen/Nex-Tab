@@ -117,3 +117,19 @@ Sunrise sea, Alpine, Dunes, Forest lake, Northern night) are drawn as SVG from a
 photos, Dusk shows, so a computer without your photos now shows Dusk instead of the style chosen before Photo.
 Each is measured once per computer like your own photos (`nx-pre` in localStorage), so the text color and
 first frame follow it. The wallpaper files are now 7.9 of their 8 KB budget.
+
+## Dock (0.8.0)
+
+Plan steps 21 and 22. A shelf at the bottom with its own list of up to 12 bookmarks, kept in the synced `dock`
+item, apart from the three sets. Its icons are bookmark tiles built by the same function as the grid
+(`app.tile`), so site icons, your own icons, colors and icon sizes all carry over. Shape and color can match the
+bookmarks (a Pill grid gives round dock icons) or be set for the dock alone. Drag a bookmark between the grid
+and the dock, or use Move to dock and Move to bookmarks in the editor. Alt with an arrow reorders either list.
+Number keys open dock icons when bookmarks are off, and shortcuts work for dock bookmarks. Paste to add still
+adds to the grid. The backup carries the dock; the look code does not.
+
+Weight: `dock.js` and `dock.css` have their own 4 KB budget (2.6 KB now), loaded only when the dock is on or the
+settings panel opens. First paint grew by about 0.7 KB for the shared drag code and the clearance styles that
+keep the page clear of the dock from the first frame. The plan's widget budget (60 KB, Rahat's call) now has its
+own row too, so `widgets.js` and `widgets.css` count there instead of in the 45 KB all-code cap: all code went
+from 44.2 to 34.4 KB.

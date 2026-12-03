@@ -164,4 +164,9 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   else stage.style.removeProperty('--photo-avg');
   d.search = s.search ? 'on' : 'off';
   d.bookmarks = s.bookmarks ? 'on' : 'off';
+  // The dock's room is kept from the first frame; the dock itself arrives with its own files.
+  stage.toggleAttribute('data-dock', s.dock);
+  stage.toggleAttribute('data-dock-hide', s.dock && s.dockHide);
+  d.dockSize = s.dockSize;
+  d.dockShelf = s.dockShelf;
 }

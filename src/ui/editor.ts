@@ -1,6 +1,6 @@
 // The bookmark form: add, rename, change the address or shortcut, remove. Loads on first use.
 import '../styles/editor.css';
-import { $, app, bookmarks, saveSet, stage } from '../app';
+import { $, app, listOf, saveList, stage, type Where } from '../app';
 import { KEY_RE, MAX_BOOKMARKS, nameFor, styleTileIcon, type Bookmark } from '../core/bookmarks';
 import { webAddress } from '../core/classify';
 import { faviconUrl, isRealIcon } from '../core/favicon';
@@ -14,6 +14,7 @@ const urlEl = $<HTMLInputElement>('bmUrl');
 const keyEl = $<HTMLInputElement>('bmKey');
 const errEl = $('bmError');
 let editing = -1;
+let where: Where = 'grid';
 let returnTo: HTMLElement | null = null;
 
 /* ---------- Icon: keep the current one, use a new upload, or go back to the site icon ---------- */
@@ -100,17 +101,21 @@ $('bmIconFile').addEventListener('change', async (e) => {
   }
 });
 
-export function openEditor(index: number, presetUrl?: string): void {
-  if (index < 0 && bookmarks().length >= MAX_BOOKMARKS) return;
+export function openEditor(index: number, presetUrl?: string, at: Where = 'grid'): void {
+  if (index < 0 && listOf(at).length >= MAX_BOOKMARKS) return;
   editing = index;
+  where = at;
   returnTo = document.activeElement as HTMLElement | null;
-  const b = bookmarks()[index];
+  const b = listOf(at)[index];
   $('editorTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
   nameEl.value = b ? b.name : '';
   urlEl.value = (b ? b.url : presetUrl || '').replace(/^https:\/\//, '');
   keyEl.value = b?.key ?? '';
   errEl.textContent = '';
   $('bmRemove').hidden = !b;
+  const move = $('bmMove');
+  move.hidden = !b || !app.s.dock;
+  move.textContent = at === 'dock' ? 'Move to bookmarks' : 'Move to dock';
   iconChoice = { kind: 'keep' };
   iconNote.textContent = ICON_NOTE;
   scaleEl.value = String(b?.sc ?? 100);
@@ -129,7 +134,7 @@ export function openEditor(index: number, presetUrl?: string): void {
 
 /** The bookmark that owns a shortcut. Shortcuts are unique across all three sets. */
 const keyOwner = (key: string): Bookmark | null => {
-  for (const set of app.sets) for (const b of set.items) if (b.key === key) return b;
+  for (const b of [...app.sets.flatMap((s) => s.items), ...app.dock]) if (b.key === key) return b;
   return null;
 };
 
@@ -142,9 +147,22 @@ editor.addEventListener('click', (e) => {
 });
 $('bmCancel').addEventListener('click', close);
 $('bmRemove').addEventListener('click', () => {
-  const [gone] = bookmarks().splice(editing, 1);
+  const [gone] = listOf(where).splice(editing, 1);
   if (gone?.ic) void dropIcon(gone.ic);
-  saveSet(app.s.set);
+  saveList(where);
+  app.apply();
+  returnTo = $('addBtn');
+  close();
+});
+$('bmMove').addEventListener('click', () => {
+  const to: Where = where === 'dock' ? 'grid' : 'dock';
+  if (listOf(to).length >= MAX_BOOKMARKS) {
+    errEl.textContent = to === 'dock' ? 'The dock is full.' : 'This bookmark set is full.';
+    return;
+  }
+  listOf(to).push(...listOf(where).splice(editing, 1));
+  saveList(where);
+  saveList(to);
   app.apply();
   returnTo = $('addBtn');
   close();
@@ -159,7 +177,7 @@ $('editorForm').addEventListener('submit', async (e) => {
   if (!url) return fail('Enter a web address, such as github.com.', urlEl);
   const key = keyEl.value.trim().toLowerCase();
   if (key && !KEY_RE.test(key)) return fail('A shortcut is up to 8 letters or numbers.', keyEl);
-  const list = bookmarks();
+  const list = listOf(where);
   const owner = key ? keyOwner(key) : null;
   if (owner && owner !== list[editing]) return fail(`${owner.name} already uses that shortcut.`, keyEl);
   const entry: Bookmark = { name: (nameEl.value.trim() || nameFor(url)).slice(0, 24), url };
@@ -180,9 +198,9 @@ $('editorForm').addEventListener('submit', async (e) => {
   else if (oldIcon) void dropIcon(oldIcon);
   if (editing >= 0) list[editing] = entry;
   else list.push(entry);
-  saveSet(app.s.set);
+  saveList(where);
   app.apply();
-  if (editing < 0) {
+  if (editing < 0 && where === 'grid') {
     const add = $<HTMLButtonElement>('addBtn');
     returnTo = add.disabled ? ($('tiles').lastElementChild?.querySelector('.tile') as HTMLElement | null) : add;
   }

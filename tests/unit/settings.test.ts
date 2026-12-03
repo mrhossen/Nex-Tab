@@ -135,3 +135,14 @@ describe('welcome message', () => {
     expect(readSettings({ name: 42 }).name).toBe('');
   });
 });
+
+describe('dock settings', () => {
+  it('start off, and bad values fall back to the defaults', () => {
+    const s = readSettings({ dockSize: 'huge', dockShelf: 'bar', dockShape: 'pill', dockMag: 'yes' });
+    expect(s.dock).toBe(false);
+    expect(s.dockSize).toBe('m');
+    expect(s.dockShelf).toBe('bar');
+    expect(s.dockShape).toBe('match');
+    expect(s.dockMag).toBe(true);
+  });
+});

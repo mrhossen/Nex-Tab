@@ -9,3 +9,4 @@ export const loadPhoto = lazy(() => import('./ui/photo'));
 export const loadWallpaper = lazy(() => import('./ui/wallpaper'));
 export const loadTheme = lazy(() => import('./ui/theme'));
 export const loadWidgets = lazy(() => import('./widgets/widgets'));
+export const loadDock = lazy(() => import('./dock/dock'));

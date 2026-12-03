@@ -15,6 +15,10 @@ export const CHOICES = {
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
   pageSize: [['auto', 'Auto'], ['normal', 'Normal'], ['wide', 'Large'], ['xwide', 'Larger']],
+  dockSize: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']],
+  dockShelf: [['card', 'Card'], ['clear', 'Clear'], ['bar', 'Bar']],
+  dockShape: [['match', 'Match'], ['squircle', 'Rounded'], ['circle', 'Circle'], ['square', 'Square']],
+  dockFill: [['match', 'Match'], ['plain', 'Plain'], ['tint', 'Tinted'], ['solid', 'Solid'], ['outline', 'Outline']],
   wpFit: [['fill', 'Fill'], ['fit', 'Fit']],
   wpRotate: [['off', 'Never'], ['day', 'Every day'], ['tab', 'Every tab']],
   greetFont: [['system', 'Default'], ['poppins', 'Poppins'], ['sora', 'Sora'], ['grotesk', 'Grotesk'], ['montserrat', 'Montserrat'], ['comfortaa', 'Comfortaa'], ['quicksand', 'Quicksand'], ['bebas', 'Bebas Neue'], ['righteous', 'Righteous'], ['fraunces', 'Fraunces'], ['dancing', 'Dancing'], ['vibes', 'Vibes'], ['serif', 'Serif'], ['mono', 'Mono']],
@@ -68,6 +72,16 @@ export interface Settings {
   greetFont: ChoiceValue<'greetFont'>;
   /** Size of the middle of the page: the welcome message, search bar and bookmarks. Auto grows it on big screens. */
   pageSize: ChoiceValue<'pageSize'>;
+  /** The dock: a shelf of up to 12 bookmarks at the bottom, with its own list. */
+  dock: boolean;
+  dockSize: ChoiceValue<'dockSize'>;
+  dockShelf: ChoiceValue<'dockShelf'>;
+  /** Icon shape and color in the dock. Match follows the bookmark style. */
+  dockShape: ChoiceValue<'dockShape'>;
+  dockFill: ChoiceValue<'dockFill'>;
+  /** Magnify the icon under the pointer, and hide the dock below the edge until the pointer reaches it. */
+  dockMag: boolean;
+  dockHide: boolean;
   bg: Bg;
   /** The Glass style chosen before Photo. A computer without photos shows this one. */
   bgPrev: Bg;
@@ -112,12 +126,13 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   v: SETTINGS_VERSION,
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
+  dock: false, dockSize: 'm', dockShelf: 'card', dockShape: 'match', dockFill: 'match', dockMag: true, dockHide: false,
   bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

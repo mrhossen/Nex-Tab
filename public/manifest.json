@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nex Tab",
   "short_name": "Nex Tab",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "A calm new tab: one search bar, your own bookmarks, and an optional frosted glass look with your photos. No tracking.",
   "minimum_chrome_version": "120",
   "chrome_url_overrides": { "newtab": "newtab.html" },

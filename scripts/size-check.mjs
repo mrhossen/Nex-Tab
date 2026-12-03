@@ -31,7 +31,14 @@ const WALLPAPER_BUDGET = 8 * 1024;
 // The one place allowed to go online: photo.js, for the opt-in photo of the day, and only to these hosts.
 const NET_FILE = 'assets/photo.js';
 const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org']);
-const code = files.filter((f) => /\.(js|css|html)$/.test(f) && f !== SCENES && !THEME.includes(f) && !WALLPAPER.includes(f));
+// The dock loads only when it is on, so it has its own limit (plan, steps 21 and 22).
+const DOCK = ['assets/dock.js', 'assets/dock.css'];
+const DOCK_BUDGET = 4 * 1024;
+// Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026).
+const WIDGETS = ['assets/widgets.js', 'assets/widgets.css'];
+const WIDGETS_BUDGET = 60 * 1024;
+const OWN = [SCENES, ...THEME, ...WALLPAPER, ...DOCK, ...WIDGETS];
+const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
 const firstPaint = ['newtab.html', ...new Set(linked)];
@@ -91,6 +98,28 @@ if (themeFiles.length) {
   console.log(`Theme builder, loaded only when the Theme tab opens: ${kb(t)} of ${kb(THEME_BUDGET)}`);
   if (t > THEME_BUDGET) problems.push(`the theme builder is ${kb(t)}, over ${kb(THEME_BUDGET)}`);
   for (const f of themeFiles.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+const wFiles = WIDGETS.filter((f) => files.includes(f));
+if (wFiles.length) {
+  const t = wFiles.reduce((n, f) => n + gz(f), 0);
+  console.log(`Widgets, loaded only when one is on the page: ${kb(t)} of ${kb(WIDGETS_BUDGET)}`);
+  if (t > WIDGETS_BUDGET) problems.push(`the widgets are ${kb(t)}, over ${kb(WIDGETS_BUDGET)}`);
+  for (const f of wFiles.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+const dockFiles = DOCK.filter((f) => files.includes(f));
+if (dockFiles.length) {
+  const t = dockFiles.reduce((n, f) => n + gz(f), 0);
+  console.log(`Dock, loaded only when it is on: ${kb(t)} of ${kb(DOCK_BUDGET)}`);
+  if (t > DOCK_BUDGET) problems.push(`the dock is ${kb(t)}, over ${kb(DOCK_BUDGET)}`);
+  for (const f of dockFiles.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
     if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);

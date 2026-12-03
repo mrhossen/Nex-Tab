@@ -830,3 +830,89 @@ test.describe('theme tab', () => {
     await expect(newtab.locator('#ctPresets input')).toHaveCount(12);
   });
 });
+
+test.describe('dock', () => {
+  const two = { name: 'Home', items: [bm('A', 'https://a.example.com'), bm('B', 'https://b.example.com', 'bb')] };
+
+  test('is off until turned on, then adds its own bookmarks with + and syncs them', async ({ newtab }) => {
+    await expect(newtab.locator('#dockZone')).toHaveCount(0);
+    await newtab.click('#gear');
+    await newtab.click('#tab-bookmarks');
+    await expect(newtab.locator('#dockOpts')).toBeHidden();
+    await newtab.click('label[for="dock"]');
+    await expect(newtab.locator('#dockZone')).toBeVisible();
+    await expect(newtab.locator('#dockHint')).toBeVisible();
+    await expect(newtab.locator('#dockOpts')).toBeVisible();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-dock', '');
+    await newtab.keyboard.press('Escape');
+    await newtab.click('#dockAdd');
+    await newtab.fill('#bmUrl', 'github.com');
+    await newtab.click('#bmSave');
+    await expect(newtab.locator('#dockList .tile')).toHaveAttribute('href', 'https://github.com');
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(0);
+    await newtab.waitForTimeout(400);
+    const stored = await newtab.evaluate(() => chrome.storage.sync.get('dock'));
+    expect((stored.dock as { items: { url: string }[] }).items[0].url).toBe('https://github.com');
+    await newtab.reload();
+    await expect(newtab.locator('#dockList .tile')).toHaveCount(1);
+  });
+
+  test('Move to dock and Move to bookmarks carry a bookmark across', async ({ newtab }) => {
+    await seed(newtab, { settings: { dock: true }, set0: two });
+    await newtab.locator('#tiles .tile-wrap').first().hover();
+    await newtab.locator('#tiles .tile-edit').first().click();
+    await newtab.click('#bmMove');
+    await expect(newtab.locator('#dockList .tile-name')).toHaveText(['A']);
+    await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B']);
+    await newtab.locator('#dockList .tile-wrap').first().hover();
+    await newtab.locator('#dockList .tile-edit').first().click();
+    await expect(newtab.locator('#bmMove')).toHaveText('Move to bookmarks');
+    await newtab.click('#bmMove');
+    await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B', 'A']);
+    await expect(newtab.locator('#dockList .tile')).toHaveCount(0);
+  });
+
+  test('drag a bookmark from the grid onto the dock, and Alt with an arrow reorders the dock', async ({ newtab }) => {
+    await seed(newtab, { settings: { dock: true }, set0: two, dock: { name: 'Dock', items: [bm('C', 'https://c.example.com')] } });
+    await expect(newtab.locator('#dockList .tile')).toHaveCount(1);
+    await newtab.locator('#tiles .tile').first().dragTo(newtab.locator('#dockList .tile-wrap').first());
+    await expect(newtab.locator('#dockList .tile-name')).toHaveText(['A', 'C']);
+    await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B']);
+    await newtab.locator('#dockList .tile').first().focus();
+    await newtab.keyboard.press('Alt+ArrowRight');
+    await expect(newtab.locator('#dockList .tile-name')).toHaveText(['C', 'A']);
+    await expect(newtab.locator('#dockList .tile').nth(1)).toBeFocused();
+  });
+
+  test('with bookmarks off, number keys and shortcuts open dock icons', async ({ newtab }) => {
+    await seed(newtab, { settings: { dock: true, bookmarks: false }, dock: two });
+    await expect(newtab.locator('#dockList .tile-num')).toHaveCount(2);
+    await newtab.fill('#q', 'bb');
+    await newtab.press('#q', 'Enter');
+    await expect(newtab).toHaveURL('https://b.example.com/');
+    await newtab.goBack();
+    await expect(newtab.locator('#dockList .tile')).toHaveCount(2);
+    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
+    await newtab.keyboard.press('1');
+    await expect(newtab).toHaveURL('https://a.example.com/');
+  });
+
+  test('size, shelf, shape and hide change the dock, and the backup carries it', async ({ newtab }) => {
+    await seed(newtab, { settings: { dock: true, bmShape: 'pill' }, dock: two });
+    await expect(newtab.locator('#dockList')).toHaveAttribute('data-shape', 'circle');
+    await newtab.click('#gear');
+    await newtab.click('#tab-bookmarks');
+    await newtab.click('label[for="set-dockSize-l"]');
+    await newtab.click('label[for="set-dockShelf-bar"]');
+    await newtab.click('label[for="set-dockShape-square"]');
+    await newtab.click('label[for="dockHide"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-size', 'l');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-hide', '');
+    await expect(newtab.locator('#dockBox')).toHaveAttribute('data-shelf', 'bar');
+    await expect(newtab.locator('#dockList')).toHaveAttribute('data-shape', 'square');
+    await newtab.click('#tab-more');
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+    const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+    expect(data.dock.map((b: { name: string }) => b.name)).toEqual(['A', 'B']);
+  });
+});

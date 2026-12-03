@@ -1,16 +1,25 @@
 // Shared page state. The first-paint code and the parts loaded on demand (settings panel, editor,
 // photo, widgets) all read and change settings through here.
-import { readSets, type Bookmark, type BookmarkSet } from './core/bookmarks';
+import { cleanItems, MAX_BOOKMARKS, readSets, type Bookmark, type BookmarkSet } from './core/bookmarks';
 import { cachedLib, cachedPotd, cachedPre, cachedSettings, loadCached, PHOTO_META, photoFor, POTD_META, PRE_META, SETS_CACHE, SETTINGS_CACHE, tabCount, type PhotoMeta } from './core/paint';
 import { DEFAULTS, readSettings, type Settings } from './core/settings';
 import { cache, put } from './core/store';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 export const stage = $('stage');
+export const DOCK_CACHE = 'nx-dock';
 
 export const app = {
   s: cachedSettings(),
   sets: loadCached(SETS_CACHE, readSets) as BookmarkSet[],
+  /** The dock's own list, separate from the sets. Synced as the item "dock". */
+  dock: loadCached(DOCK_CACHE, (v) => cleanItems((v as { items?: unknown } | null)?.items)),
+  /** Builds one bookmark tile. Set by main.ts, so the grid and the dock share it. */
+  tile: (() => document.createElement('li')) as (b: Bookmark, i: number, where: Where) => HTMLLIElement,
+  /** Adds drag and Alt+arrow moves to a list of tiles. Set by main.ts. */
+  bindList: (() => {}) as (ul: HTMLElement, where: Where) => void,
+  /** The tile being dragged, so it can drop in either list. */
+  drag: null as { w: Where; i: number } | null,
   /** Your photos on this computer, and the cached photo of the day. */
   lib: cachedLib(),
   potd: cachedPotd(),
@@ -41,6 +50,26 @@ export function setSettings(patch: Partial<Settings>): void {
 export function resetSettings(): void {
   app.s = { ...DEFAULTS };
   saveSettings();
+  app.apply();
+}
+
+/** Which list a bookmark lives in: the grid under the search bar, or the dock. */
+export type Where = 'grid' | 'dock';
+export const listOf = (where: Where): Bookmark[] => (where === 'dock' ? app.dock : bookmarks());
+export function saveDock(): void {
+  const v = { name: 'Dock', items: app.dock };
+  cache(DOCK_CACHE, v);
+  put('dock', v);
+}
+export const saveList = (where: Where): void => (where === 'dock' ? saveDock() : saveSet(app.s.set));
+/** Moves a bookmark within its list, or to the other one (to -1 means the end). */
+export function moveItem(fw: Where, from: number, tw: Where, to: number): void {
+  const a = listOf(fw), b = listOf(tw);
+  if (from < 0 || from >= a.length || (fw === tw ? from === to : b.length >= MAX_BOOKMARKS)) return;
+  const [it] = a.splice(from, 1);
+  b.splice(to < 0 ? b.length : to, 0, it);
+  saveList(fw);
+  if (tw !== fw) saveList(tw);
   app.apply();
 }
 

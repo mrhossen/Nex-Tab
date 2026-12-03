@@ -1,0 +1,66 @@
+/* The dock: a shelf at the bottom with its own bookmarks. Magnify and the name bubble are CSS only. */
+.dock-zone { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 76px 12px; pointer-events: none; transition: opacity .6s; }
+.dock {
+  --dock-i: clamp(30px, calc((100vw - 190px) / (var(--n, 1) + 1.4) - 6px), var(--dock-icon));
+  pointer-events: auto; display: flex; align-items: flex-end; min-width: 0; max-width: 100%;
+  height: calc(var(--dock-i) + 18px); padding: 0 9px 9px; border-radius: calc(var(--dock-i) * .3 + 9px);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), background-color .3s, border-color .3s, box-shadow .3s;
+}
+.stage[data-theme="minimal"] .dock { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.dock-list.tiles { --icon: var(--dock-i); --letter: calc(var(--dock-i) * .38); display: flex; align-items: flex-end; gap: 0; width: auto; min-width: 0; margin: 0; }
+.dock-list .tile-wrap { --m: 1; flex: none; padding: 0 3px; }
+.dock-list .tile { display: block; width: auto; padding: 0; border-radius: var(--radius); }
+.dock-list .tile-icon {
+  width: calc(var(--icon) * var(--m)); height: calc(var(--icon) * var(--m)); font-size: calc(var(--letter) * var(--m)); border-radius: calc(var(--radius) * var(--m));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: width .13s ease-out, height .13s ease-out, font-size .13s ease-out, box-shadow .18s;
+}
+.dock-list .tile:hover .tile-icon, .dock-list .tile.pressed .tile-icon { transform: none; }
+/* Magnify: the icon under the pointer grows, and its neighbours grow a little less. */
+.dock[data-mag] .tile-wrap:hover, .dock[data-mag] .tile-wrap:focus-within { --m: 1.45; }
+.dock[data-mag] .tile-wrap:hover + .tile-wrap, .dock[data-mag] .tile-wrap:has(+ .tile-wrap:hover) { --m: 1.22; }
+.dock[data-mag] .tile-wrap:hover + .tile-wrap + .tile-wrap, .dock[data-mag] .tile-wrap:has(+ .tile-wrap + .tile-wrap:hover) { --m: 1.07; }
+/* The name shows in a small bubble above the icon. */
+.dock-list .tile-name { position: absolute; z-index: 1; left: 50%; bottom: calc(100% + 9px); translate: -50% 4px; max-width: none; padding: 3px 9px; border-radius: 8px; background: rgb(20 22 28 / .9); color: #fff; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .12s, translate .12s; }
+.dock-list .tile-wrap:hover .tile-name, .dock-list .tile:focus-visible .tile-name { opacity: 1; translate: -50% 0; }
+.dock-list .tile-edit { top: -7px; right: -3px; width: 20px; height: 20px; }
+.dock-list .tile-num { top: -7px; left: -3px; }
+.dock-sep { flex: none; align-self: flex-end; width: 1px; height: calc(var(--dock-i) * .7); margin: 0 7px calc(var(--dock-i) * .15) 5px; background: var(--surface-edge); }
+.stage[data-theme="minimal"] .dock-sep { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.dock-add { flex: none; display: grid; place-items: center; width: var(--dock-i); height: var(--dock-i); margin: 0 3px; padding: 0; border: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent); border-radius: calc(var(--dock-i) * .3); background: none; color: var(--ink-muted); transition: color .15s, border-color .15s; }
+.dock[data-shape="circle"] .dock-add { border-radius: 50%; }
+.dock[data-shape="square"] .dock-add { border-radius: calc(var(--dock-i) * .14); }
+.dock-add:hover, .dock-add:focus-visible { color: var(--ink); border-color: var(--ink-muted); }
+.dock-hint { height: var(--dock-i); display: flex; align-items: center; padding: 0 10px 0 6px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+/* Opening a site: the icon hops once. */
+@keyframes dock-hop { 30% { translate: 0 -14px; } 60% { translate: 0 0; } 80% { translate: 0 -5px; } }
+.dock-list .tile.pressed .tile-icon { animation: dock-hop .5s ease-out; }
+/* Dragging: a line shows where the bookmark will land, and the list it would move into lights up. */
+.dock-list .tile-wrap.drop-before::before { content: ""; position: absolute; left: -1px; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--accent); }
+.dock.drop { box-shadow: var(--surface-shadow), inset 0 1px 0 var(--surface-hi), 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
+
+/* Hide automatically: the dock waits below the edge and comes back when the pointer reaches the bottom. */
+.stage[data-dock-hide] .dock-zone::before { content: ""; position: absolute; left: 20%; right: 20%; bottom: 0; height: 12px; pointer-events: auto; }
+.stage[data-dock-hide] .dock { transform: translateY(calc(100% + 20px)); }
+.stage[data-dock-hide] .dock-zone:hover .dock, .stage[data-dock-hide] .dock-zone:focus-within .dock, .stage[data-dock-hide][data-dock-peek] .dock { transform: none; }
+/* The rest of the page keeps clear of the dock. */
+.stage[data-zen="idle"] .dock-zone { opacity: 0; }
+@media (max-width: 760px) { .stage[data-dock] .widgets { bottom: calc(var(--dock-icon) + 44px); } }
+/* Narrow or touch screens: no magnify, and a long dock scrolls sideways. */
+@media (hover: none), (max-width: 700px), (prefers-reduced-motion: reduce) { .dock .tile-wrap { --m: 1 !important; } }
+@media (max-width: 700px) {
+  .dock-list.tiles { overflow-x: auto; scrollbar-width: none; padding-top: 6px; }
+  .dock-list .tile-edit { top: -4px; right: 0; }
+  .dock-list .tile-name { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dock-list .tile.pressed .tile-icon { animation: none; } }
+
+/* Dock style: the shelf can be a floating card, clear (icons only), or a bar along the bottom edge.
+   Icon shape and color can match the bookmarks or be set for the dock alone. */
+.stage .dock.surface[data-shelf="clear"] { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.stage[data-dock-shelf="bar"] .dock-zone { padding: 0; }
+.stage[data-dock-shelf="bar"] .dock { width: 100%; justify-content: center; height: calc(var(--dock-i) + 22px); padding: 0 76px 11px; border-radius: 22px 22px 0 0; border-bottom-width: 0; }
+.stage[data-dock-shelf="clear"] .dock-sep { opacity: .6; }
+.dock-zone[hidden] { display: none; }
+#dockOpts:not([hidden]) { display: contents; }
+#dockOpts > .group { padding: 12px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }

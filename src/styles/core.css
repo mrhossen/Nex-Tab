@@ -363,3 +363,10 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-greet-font="vibes"] .greet { font-family: "nx-vibes", var(--font); font-weight: 400; letter-spacing: 0; --greet-k: 1.3; }
 .stage[data-greet-font="serif"] .greet { font-family: var(--gf-serif); font-weight: 600; letter-spacing: -.01em; }
 .stage[data-greet-font="mono"] .greet { font-family: var(--gf-mono); font-weight: 600; letter-spacing: -.03em; }
+
+/* The dock (its own file) sits at the bottom. The page keeps clear of it from the first frame. */
+.stage { --dock-icon: 48px; }
+.stage[data-dock-size="s"] { --dock-icon: 40px; }
+.stage[data-dock-size="l"] { --dock-icon: 58px; }
+.stage[data-dock]:not([data-dock-hide]) .center { padding-bottom: calc(var(--dock-icon) + 30px); }
+.stage[data-dock]:not([data-dock-hide]) .credit { bottom: calc(var(--dock-icon) + 40px); }

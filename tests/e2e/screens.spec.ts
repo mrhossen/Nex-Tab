@@ -216,3 +216,29 @@ test('wallpaper-ready', async ({ newtab }) => {
   await newtab.waitForTimeout(800);
   await newtab.screenshot({ path: `${dir}/wallpaper-ready-aurora.png` });
 });
+
+test('dock', async ({ newtab }) => {
+  const dock = [
+    ['Gmail', 'https://mail.google.com'], ['Calendar', 'https://calendar.google.com'], ['Figma', 'https://figma.com'], ['Notion', 'https://notion.so'],
+    ['Slack', 'https://slack.com'], ['Spotify', 'https://spotify.com'], ['Maps', 'https://maps.google.com'],
+  ].map(([name, url]) => ({ name, url }));
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'nebworld', name: 'Alex', dock: true }, set0: { name: 'Home', items: items.slice(0, 4) }, dock: { name: 'Dock', items: dock } });
+  await newtab.reload();
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/dock-card.png` });
+  await newtab.locator('#dockList .tile-wrap').nth(3).hover();
+  await newtab.waitForTimeout(300);
+  await newtab.screenshot({ path: `${dir}/dock-magnify.png` });
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'light', bg: 'aurora', wall: '4', dock: true, dockShelf: 'bar', dockShape: 'circle', dockFill: 'solid', bookmarks: false } });
+  await newtab.mouse.move(5, 5);
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/dock-bar-no-grid.png` });
+  await seed(newtab, { settings: { theme: 'minimal', scheme: 'light', dock: true, dockShelf: 'clear', bookmarks: true } });
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/dock-clear-minimal.png` });
+  await newtab.click('#gear');
+  await newtab.click('#tab-bookmarks');
+  await newtab.locator('#dockOpts').scrollIntoViewIfNeeded();
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/dock-settings.png` });
+});
