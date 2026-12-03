@@ -297,5 +297,5 @@ deletes its bookmarks and cards; the last page left takes its layout into the sh
 Custom layout, so the first frame is the right page with no new work in `boot.js`. The bar itself loads after.
 
 **Weight.** First paint 23.5 of 25 KB (+0.7 KB, mostly settings and page data in the main file). The bar is 5.3 KB
-(3.7 KB code, 1.6 KB CSS), over the 4 KB line in the plan, so its line is Rahat's call. All code is 44.4 of 45 KB.
+(3.7 KB code, 1.6 KB CSS), over the 4 KB line in the plan, so Rahat raised its line to 5.5 KB (3 December 2026). All code is 44.4 of 45 KB.
 Widgets 76.8 of 78 KB.

@@ -48,7 +48,7 @@ const LAYOUT_BUDGET = 4 * 1024;
 // The page bar loads only when there are two or more pages, and its icons only with Icons on. Both count in all code,
 // and each has its own line too (plan, Pages, steps 38 to 40).
 const PAGES = ['assets/pages.js', 'assets/pages.css'];
-const PAGES_BUDGET = 4 * 1024;
+const PAGES_BUDGET = 5.5 * 1024; // Raised from 4 KB by Rahat, 3 December 2026.
 const PG_ICONS = ['assets/pgicons.js'];
 const PG_ICONS_BUDGET = 1.5 * 1024;
 const OWN = [SCENES, ...THEME, ...WALLPAPER, ...DOCK, ...WIDGETS, ...LAYOUT];
