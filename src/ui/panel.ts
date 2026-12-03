@@ -159,6 +159,10 @@ function renderWidgetAdds(): void {
     'Drag a widget to move it; its round button changes its size, design, style and color.';
   $('wLayout').hidden = widgetCounts.total === 0;
 }
+$('wGal').addEventListener('click', () => {
+  togglePanel(false);
+  void loadWidgets().then((m) => m.gallery());
+});
 $('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));
 addEventListener('nexchrome:widgets', renderWidgetAdds);
 
@@ -201,7 +205,7 @@ $('backupExport').addEventListener('click', async () => {
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : undefined;
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, dock: app.dock, layout: all.layout, widgets, chromeTheme: all.ctheme, photos }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -234,6 +238,7 @@ $('backupInput').addEventListener('change', async (e) => {
       app.dock = cleanItems(data.dock);
       saveDock();
     }
+    if (Array.isArray(data.events)) put('ev', data.events.slice(0, 50));
     if (Array.isArray(data.widgets)) await (await loadWidgets()).replaceAll(data.widgets);
     // The Theme tab's design. The tab checks every field when it reads it.
     const theme = !!data.chromeTheme && typeof data.chromeTheme === 'object' && JSON.stringify(data.chromeTheme).length < 4096;

@@ -320,6 +320,101 @@ test.describe('widgets', () => {
     await newtab.locator('.nw .nw-task input').first().check();
     await expect(newtab.locator('.nw .nw-k')).toHaveText('To-do · 1 left');
   });
+
+  test('clock shows the time in each design, and a flip clock in a pill', async ({ newtab }) => {
+    await seed(newtab, {
+      wl: ['k1', 'k2'],
+      w_k1: { id: 'k1', type: 'clock', z: 's', v: 'analog', k: 'card', c: 0, a: 'tr', gx: 0, gy: 0, d: {} },
+      w_k2: { id: 'k2', type: 'clock', z: 'p', v: 'flip', k: 'card', c: 0, a: 'tr', gx: 0, gy: 2, d: {} },
+    });
+    await expect(newtab.locator('.nw[data-type="clock"] .nw-dial')).toHaveCount(1);
+    await expect(newtab.locator('.nw[data-type="clock"][data-z="p"]')).toHaveAttribute('aria-label', /\d{1,2}:\d{2}/);
+  });
+
+  test('multi-city clock: add a city by time zone, and it syncs', async ({ newtab }) => {
+    await add(newtab, 'Multi-city clock');
+    await expect(newtab.locator('.nw[data-type="world"]')).toContainText('London');
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Multi-city clock options' }).click();
+    await newtab.getByRole('button', { name: 'Edit', exact: true }).click();
+    await newtab.getByLabel('Time zone').fill('Asia/Dhaka');
+    await newtab.getByLabel('City name').fill('Home');
+    await newtab.keyboard.press('Enter');
+    await expect(newtab.getByRole('button', { name: 'Remove Home' })).toBeVisible();
+    await newtab.getByLabel('Time zone').fill('Not/AZone');
+    await newtab.keyboard.press('Enter');
+    await expect(newtab.locator('#nwPop')).toContainText('Pick a time zone from the list.');
+    await newtab.waitForTimeout(800);
+    await expect.poll(async () => ((await stored(newtab))[0]?.d as { cities: string[][] } | undefined)?.cities.at(-1)).toEqual(['Home', 'Asia/Dhaka']);
+  });
+
+  test('birthdays and events: add one, it shows next up, syncs, and the calendar marks it', async ({ newtab }) => {
+    await add(newtab, 'Birthdays and events');
+    await newtab.keyboard.press('Escape');
+    await newtab.locator('.nw[data-type="events"]').getByRole('button', { name: 'Add one' }).click();
+    const d = new Date();
+    d.setDate(d.getDate() + 3);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await newtab.getByLabel('Name', { exact: true }).fill('Maya');
+    await newtab.getByLabel('Date').fill(key.replace(/^\d{4}/, '1990'));
+    await newtab.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(newtab.getByRole('button', { name: 'Delete Maya' })).toBeVisible();
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw[data-type="events"]')).toContainText('Maya');
+    await expect(newtab.locator('.nw[data-type="events"]')).toContainText(/In 3 days/);
+    await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('ev').then((r) => r.ev))).toEqual([{ n: 'Maya', k: 'b', d: key.replace(/^\d{4}/, '1990'), yr: true }]);
+    await add(newtab, 'Calendar');
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Calendar options' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'Week' }).click();
+    // Events from another device arrive through sync, and the calendar marks today's.
+    const today = await newtab.evaluate(() => new Date().toLocaleDateString('sv'));
+    await seed(newtab, { ev: [{ n: 'Launch', k: 'e', d: today, yr: false }] });
+    await expect(newtab.locator('.nw[data-type="events"]')).toContainText('Launch');
+    await expect(newtab.locator('.nw[data-type="cal"] .on.ev')).toHaveCount(1);
+  });
+
+  test('note: lined and mono designs keep the text', async ({ newtab }) => {
+    await add(newtab, 'Note');
+    await newtab.locator('.nw[data-type="pad"] .nw-ta').fill('plain words');
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Note options' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'Lined' }).click();
+    await expect(newtab.locator('.nw[data-type="pad"]')).toHaveAttribute('data-v', 'lined');
+    await expect(newtab.locator('.nw[data-type="pad"] .nw-ta')).toHaveValue('plain words');
+  });
+
+  test('the gallery shows every shape, and Add puts that shape on the page', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
+    await newtab.getByRole('button', { name: 'Open gallery' }).click();
+    await expect(newtab.locator('#gal')).toBeVisible();
+    await newtab.getByRole('tab', { name: /Calendar/ }).click();
+    await expect(newtab.locator('#gal .gal-fig')).toHaveCount(5);
+    await newtab.getByRole('button', { name: 'Add the medium Calendar to the page' }).click();
+    await expect(newtab.locator('#gal .gal-say')).toContainText('Added the medium Calendar');
+    await expect(newtab.locator('#gal .gal-fig .w-btn2').first()).toBeDisabled();
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#gal')).toBeHidden();
+    await expect(newtab.locator('.nw[data-type="cal"]')).toHaveAttribute('data-z', 'm');
+  });
+
+  test('every widget draws in the gallery in every shape and style without an error', async ({ newtab }) => {
+    const errs: string[] = [];
+    newtab.on('pageerror', (e) => errs.push(e.message));
+    await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
+    await newtab.getByRole('button', { name: 'Open gallery' }).click();
+    const tabs = newtab.locator('#gal [role=tab]');
+    await expect(tabs).not.toHaveCount(0);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      await expect(newtab.locator('#gal h3')).toHaveText((await tab.locator('.nw-el').textContent())!);
+      for (const k of ['Tinted', 'Photo', 'Pattern', 'Card']) await newtab.locator('#gal .gal-ctl label', { hasText: k }).first().click();
+      await expect(newtab.locator('#gal .gal-fig').first()).toBeVisible();
+    }
+    expect(errs).toEqual([]);
+  });
 });
 
 test.describe('focus', () => {

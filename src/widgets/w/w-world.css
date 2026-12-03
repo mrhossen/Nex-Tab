@@ -1,0 +1,41 @@
+/* Multi-city clock. Loaded with its widget. */
+/* Multi-city dials: a light face by day and a dark one by night, in both themes. */
+.nw[data-type="world"] .nw-dial { --ink: #14161b; --ink-muted: rgb(20 22 27 / .6); }
+.nw[data-type="world"] .nw-dial .nw-face { fill: #f6f7fa; stroke: rgb(20 26 44 / .14); }
+.nw[data-type="world"] .nw-dial[data-night] { --ink: #f2f4f8; --ink-muted: rgb(242 244 248 / .6); }
+.nw[data-type="world"] .nw-dial[data-night] .nw-face { fill: #1c2130; stroke: rgb(255 255 255 / .14); }
+/* Multi-city clock. */
+.nw-wt { flex: none; font-size: 20px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nw-wt small { margin-left: 3px; font-size: .5em; font-weight: 600; letter-spacing: 0; color: var(--ink-muted); }
+.nw-wt.sm { font-size: 13px; letter-spacing: 0; } .nw-wt.sm small { font-size: .72em; margin-left: 2px; }
+.nw-wt.lg { font-size: 26px; } .nw-wt.xl { font-size: 36px; }
+.nw-dn { flex: none; width: 10px; height: 10px; border-radius: 50%; background: oklch(.8 .16 80); }
+.nw-dn.night { background: none; box-shadow: inset 3.5px -1px 0 0 var(--ink-muted); }
+.nw-tl { display: flex; flex-direction: column; justify-content: space-around; gap: 4px; min-height: 0; }
+.nw-tl-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nw-tl-n { flex: none; width: 66px; }
+.nw-tl-bar { flex: 1; position: relative; height: 10px; border-radius: 99px; background: var(--seg-track); }
+.nw-tl-bar span { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: var(--wa); opacity: .85; }
+.nw-tl-bar i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.nw-tl-ax { flex: 1; display: flex; justify-content: space-between; font-size: 9.5px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.nw-tl .nw-wt.sm { width: 60px; text-align: right; }
+.nw[data-z="x"] .nw-tl-n { width: 110px; font-size: 13.5px; } .nw[data-z="x"] .nw-tl .nw-wt.sm { width: 76px; font-size: 15px; } .nw[data-z="x"] .nw-tl-bar { height: 14px; }
+.nw-tl.st .nw-tl-row { flex-wrap: wrap; gap: 4px 6px; }
+.nw-tl.st .nw-tl-n { flex: 1; width: auto; } .nw-tl.st .nw-wt.sm { width: auto; } .nw-tl.st .nw-tl-bar { order: 2; flex: 0 0 100%; }
+/* Multi-city clock: the time slider. */
+.nw-wbody { display: contents; }
+.nw-slide { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; height: 20px; margin-top: auto; }
+.nw-shift { flex: none; width: 82px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nw-range { --p: 50%; --tr: color-mix(in srgb, var(--ink) 15%, transparent); flex: 1; min-width: 0; height: 20px; margin: 0; padding: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.nw-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--tr) min(50%, var(--p)), var(--wa) min(50%, var(--p)) max(50%, var(--p)), var(--tr) max(50%, var(--p))); }
+.nw-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 4px rgb(0 0 0 / .3); transition: transform .15s; }
+.nw-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.nw-range::-moz-range-track { height: 6px; border-radius: 99px; background: var(--tr); }
+.nw-range::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 4px rgb(0 0 0 / .3); }
+.nw .nw-range:focus-visible { outline: none; }
+.nw-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--wa) 55%, transparent), 0 1px 4px rgb(0 0 0 / .3); }
+.nw-slide .w-link { visibility: hidden; padding: 0; }
+.nw[data-shift] .nw-slide .w-link { visibility: visible; }
+.nw[data-shift] :is(.nw-wt, .nw-shift) { color: var(--wa); }
+.nw[data-shift] .nw-tl-bar i { background: var(--wa); width: 3px; }
+.nw-here svg { display: inline; margin-right: 4px; vertical-align: 0; color: var(--wa); }

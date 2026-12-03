@@ -18,9 +18,10 @@ glass look. It is built to weigh almost nothing.
   downloads a small ZIP that you load once from `chrome://extensions`, because Chrome lets no extension recolor
   its window directly. The builder loads only when the tab opens.
 - **Widgets** in six shapes (Circle, Pill, Small, Medium, Large, Extra large) on a grid, each with its own
-  designs and six styles (Card, Tinted, Solid, Clear, Photo, Pattern) and colors: sticky notes, to-do, today's
-  focus, countdown, focus timer, habit dots, your own lines, year progress and project links. Drag one and it
-  snaps to the nearest corner. Off by default; the page holds 8 small squares of widgets.
+  designs and six styles (Card, Tinted, Solid, Clear, Photo, Pattern) and colors: clock, multi-city clock,
+  calendar, notes, sticky notes, birthdays and events, to-do, today's focus, countdown, focus timer, habit dots,
+  your own lines, year progress and project links. The gallery shows each one in every shape before you add it.
+  Drag one and it snaps to the nearest corner. Off by default; the page holds 8 small squares of widgets.
 
 ## How light it is
 
@@ -36,7 +37,7 @@ only when used. `npm run size` enforces the budget in CI.
 | Wallpaper (photos, photo of the day), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
 | Dock, loaded only when it is on | 4 KB | ~3 KB |
 | Arrange the page, loaded only when it opens | 4 KB | ~3 KB |
-| Widgets, loaded only when one is on the page (one file per widget) | 60 KB | ~26 KB |
+| Widgets, loaded only when one is on the page (one file per widget) | 60 KB | ~40 KB |
 | Theme tab builder, loaded only when that tab opens | 10 KB | ~8 KB |
 | Background processes, content scripts | 0 | 0 |
 | Network requests | 0 unless Photo of the day is on | the same |

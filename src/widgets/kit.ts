@@ -160,3 +160,37 @@ export function ring(p: number, size: number, inner: Kid[], sw = 10): HTMLElemen
 }
 export const b = (text: string) => mk('b', '', text);
 export const sm = (text: string) => mk('small', '', text);
+
+/** An analog clock face. */
+export function dial(hh: number, mm: number, size: number, o: { nums?: boolean; night?: boolean } = {}): HTMLElement {
+  const box = mk('div', 'nw-dial');
+  let marks = '';
+  for (let i = 0; i < 12; i++) marks += `<line class="t" x1="50" y1="${i % 3 ? 7 : 6}" x2="50" y2="${i % 3 ? 10.5 : 13}" transform="rotate(${i * 30} 50 50)"/>`;
+  if (o.nums) marks += [[12, 50, 22], [3, 79, 50], [6, 50, 79], [9, 21, 50]].map(([n, x, y]) => `<text x="${x}" y="${y}">${n}</text>`).join('');
+  box.style.width = box.style.height = size + 'px';
+  if (o.night) box.dataset.night = '';
+  box.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="nw-face" cx="50" cy="50" r="48"/>${marks}<line class="nw-hh" x1="50" y1="50" x2="50" y2="27" transform="rotate(${((hh % 12) + mm / 60) * 30} 50 50)"/><line class="nw-mh" x1="50" y1="50" x2="50" y2="${o.nums ? 15 : 13}" transform="rotate(${mm * 6} 50 50)"/><circle class="nw-pin" cx="50" cy="50" r="3.4"/></svg>`;
+  return box;
+}
+/** A month as a grid of days. Days in dots get a small mark. */
+export function monthGrid(y: number, mth: number, cls: string, dots: Set<string>): HTMLElement {
+  const g = mk('div', 'nw-cal ' + cls), lead = (new Date(y, mth, 1).getDay() - WEEK0 + 7) % 7, n = new Date(y, mth + 1, 0).getDate(), today = dayKey();
+  for (let i = 0; i < 7; i++) g.append(mk('span', 'nw-cal-h', dfmt(new Date(2024, 0, 7 + WEEK0 + i), { weekday: 'narrow' }))); // 7 January 2024 was a Sunday
+  for (let i = 0; i < lead; i++) g.append(mk('span'));
+  for (let d = 1; d <= n; d++) {
+    const k = dayKey(new Date(y, mth, d));
+    g.append(mk('span', 'nw-cal-d' + (k === today ? ' on' : '') + (dots.has(k) ? ' ev' : ''), String(d)));
+  }
+  return g;
+}
+/** This week (or more) as a strip of days. */
+export function weekStrip(dots: Set<string>, weeks = 1): HTMLElement {
+  const g = mk('div', 'nw-week'), start = plusDays(-((new Date().getDay() - WEEK0 + 7) % 7)), today = dayKey();
+  for (let i = 0; i < 7 * weeks; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const k = dayKey(d);
+    g.append(mk('span', 'nw-wd' + (k === today ? ' on' : '') + (dots.has(k) ? ' ev' : ''), sm(dfmt(d, { weekday: 'narrow' })), b(String(d.getDate()))));
+  }
+  return g;
+}

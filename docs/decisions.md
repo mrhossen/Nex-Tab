@@ -178,3 +178,29 @@ pictures are drawn SVGs in their own data file (`pics.js`, 2.6 KB), loaded only 
 photo for that style is shrunk to 720 px and kept in localStorage on this computer (`nx-wpic`), never synced. The
 size check gives each widget file 3.5 KB (Project links 4.5 KB) and each data file 5 KB, inside the 60 KB
 widget budget (about 26 KB used).
+
+## Clocks, calendar, notes, events and the gallery (0.11.0)
+
+Plan steps 28 and 29. Five new widgets, each its own file:
+
+- **Clock** (`clock`): Digital, Analog and Flip, in Circle to Large. Large adds this week as a strip, with dots on
+  days that have a birthday or an event. It follows the browser's 12 or 24 hour setting.
+- **Multi-city clock** (`world`): Digital, Dials and Work hours (a bar from 9 to 5 for each city). Cities are
+  picked by IANA time zone from the browser's own list (`Intl.supportedValuesOf`), so no data file is needed. It
+  starts with London, New York and Tokyo, and can show your own time first. A slider on the larger shapes moves
+  every city up to 12 hours either way to find a time that suits all of them; it is never saved.
+- **Calendar** (`cal`): Date, Month and Week. Days with a birthday, an event or a countdown date get a dot.
+- **Note** (`pad`): a plain note with Plain, Lined and Mono designs. It shares the Sticky note's text handling.
+- **Birthdays and events** (`events`): Next up and List. Birthdays and anniversaries come round every year and
+  can count the years (turns 32, 8 years); events are one date. The list is one shared sync item (`ev`, at most
+  50) that the Calendar and Clock also read, rather than data inside one card, so it survives removing the card
+  and the backup carries it on its own (`events`).
+
+**Gallery.** The Widgets tab has an Open gallery button. The gallery lists every widget, shows the chosen one in
+every shape it comes in, with its designs, styles and colors to try on example data, and each shape has its own
+Add, turned off with the reason when that shape will not fit. It is its own file (`gallery.js` 3.0 KB and
+`gallery.css` 1.2 KB), counted in the widget budget, and its example cards are dropped when it closes. The
+quick list of widgets in the tab stays for a one-click add.
+
+Faces that share data (Calendar and Birthdays and events) share one sync reader, so the frame runs each reader
+once per change. Widget code is now about 40 KB of the 60 KB budget; the frame is 9.0 KB.

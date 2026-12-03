@@ -75,3 +75,24 @@ describe('project links', () => {
     expect((links.clean({ projects }).projects as unknown[]).length).toBe(8);
   });
 });
+
+describe('birthdays, events and cities', async () => {
+  const ev = await import('../../src/widgets/w/ev');
+  const world = await face('world');
+  const { dayKey, plusDays } = await import('../../src/widgets/kit');
+  it('keeps good events only, at most 50, and counts the years to the next birthday', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ n: 'E' + i, k: 'e', d: '2030-01-01' }));
+    expect(ev.cleanEv([...many, { n: '', d: '2030-01-01' }, { n: 'x', d: 'bad' }])).toHaveLength(50);
+    const soon = dayKey(plusDays(2)).replace(/^\d{4}/, '2000');
+    const next = ev.nextOf({ n: 'Sam', k: 'b', d: soon, yr: true });
+    expect(next.in).toBe(2);
+    expect(ev.more(next)).toBe(`turns ${plusDays(2).getFullYear() - 2000}`);
+    expect(ev.nextOf({ n: 'Old', k: 'e', d: '2001-01-01', yr: false }).in).toBe(-1);
+    expect(ev.takeEv({ ev: [{ n: 'Sam', k: 'b', d: soon, yr: true }] })).toBe(true);
+    expect(ev.evDays().has(dayKey(plusDays(2)))).toBe(true);
+  });
+  it('drops time zones the browser does not know', () => {
+    const d = world.clean({ cities: [['Home', 'Asia/Dhaka'], ['Nowhere', 'Not/AZone']] }) as { cities: string[][] };
+    expect(d.cities).toEqual([['Home', 'Asia/Dhaka']]);
+  });
+});

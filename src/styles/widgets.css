@@ -144,6 +144,53 @@
 .nw-box b { font-size: 27px; font-weight: 650; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .nw-box small { font-size: 10.5px; font-weight: 600; color: var(--ink-muted); }
 .nw-line { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+/* Clock dial, flip tiles, calendar, week strip, events. */
+.nw-datecol { flex: none; width: 96px; } .nw-calcol { flex: none; width: 136px; } .nw-splitcol { flex: none; width: 124px; }
+.nw-dial { flex: none; }
+.nw-dial svg { display: block; width: 100%; height: 100%; }
+.nw-face { fill: var(--seg-track); stroke: var(--surface-edge); stroke-width: 1; }
+.nw-dial line { stroke: var(--ink); stroke-linecap: round; }
+.nw-dial line.t { stroke: var(--ink-muted); stroke-width: 1.4; opacity: .75; }
+.nw-hh { stroke-width: 4.4; } .nw-mh { stroke-width: 2.8; }
+.nw-pin { fill: var(--wa); }
+.nw-dial text { font-size: 9.5px; font-weight: 650; fill: var(--ink-muted); text-anchor: middle; dominant-baseline: central; }
+.nw-flip { flex: none; display: flex; gap: 6px; }
+.nw-flip span { position: relative; display: grid; place-items: center; width: 61px; height: 62px; border-radius: 12px; background: var(--seg-track); font-size: 42px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.nw-flip span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -1px; background: rgb(var(--scrim-rgb) / .55); }
+.nw[data-z="p"] .nw-flip { gap: 4px; } .nw[data-z="p"] .nw-flip span { width: 36px; height: 44px; border-radius: 9px; font-size: 25px; }
+.nw[data-z="m"] .nw-flip span { width: 74px; height: 104px; border-radius: 16px; font-size: 52px; }
+.nw[data-z="l"] .nw-flip { gap: 8px; } .nw[data-z="l"] .nw-flip span { width: 144px; height: 128px; border-radius: 20px; font-size: 98px; }
+/* Calendar. */
+.nw-cal { flex: none; width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.nw-row > .nw-cal { flex: 1; width: auto; min-width: 0; }
+.nw-cal > span { position: relative; display: grid; place-items: center; height: 27px; }
+.nw-cal.xs { font-size: 9.5px; } .nw-cal.xs > span { height: 15px; }
+.nw-cal.sm { font-size: 10.5px; } .nw-cal.sm > span { height: 17px; }
+.nw-cal.lg { font-size: 13.5px; } .nw-cal.lg > span { height: 31px; }
+.nw-cal-h { font-size: .86em; font-weight: 650; color: var(--ink-muted); }
+.nw-cal-d.on { background: radial-gradient(circle closest-side, var(--wa) calc(100% - 1px), transparent); color: var(--on-wa); font-weight: 700; }
+.nw-cal-d.ev::after, .nw-wd.ev::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: var(--wa); }
+.nw-cal.xs .nw-cal-d.ev::after, .nw-cal.sm .nw-cal-d.ev::after { bottom: -1px; }
+.nw-cal-d.on.ev::after, .nw-wd.on.ev::after { background: var(--on-wa); bottom: 2px; }
+.nw-week { flex: none; width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.nw-wd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 6px; border-radius: 9px; }
+.nw-wd small { font-size: 9.5px; font-weight: 650; color: var(--ink-muted); }
+.nw-wd b { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nw-wd.on { background: var(--wa); color: var(--on-wa); } .nw-wd.on small { color: inherit; opacity: .8; }
+.nw:is([data-z="m"], [data-z="l"], [data-z="x"]) .nw-wd { padding: 6px 0 8px; border-radius: 12px; }
+.nw:is([data-z="m"], [data-z="l"], [data-z="x"]) .nw-wd b { font-size: 16px; }
+.nw[data-type="pad"][data-v="lined"] .nw-ta { line-height: 22px; background: repeating-linear-gradient(transparent 0 21px, var(--surface-edge) 21px 22px) local; }
+.nw[data-type="pad"][data-v="mono"] .nw-ta { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+/* Birthdays and events, countdown. */
+.nw-ev { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 21px; font-size: 13px; }
+.nw-ev-n { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.22; font-weight: 500; }
+.nw-ev-n small { font-size: 11px; font-weight: 400; color: var(--ink-muted); }
+.nw-ev-d { flex: none; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.nw-gl { flex: none; display: grid; place-items: center; color: var(--wa); }
+.nw-chip { flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--seg-track); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 8.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; line-height: 1; color: var(--wa); }
+.nw-chip b { font-size: 13.5px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.nw-badge { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--wa) 16%, transparent); }
+.nw-herobox { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: color-mix(in oklab, var(--wa) 13%, transparent); }
 /* Widgets on the page: no title bar. Drag a card anywhere that is not a control; the round button opens its options. */
 .widgets { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .6s; }
 .stage[data-zen="idle"] .widgets { opacity: 0; }

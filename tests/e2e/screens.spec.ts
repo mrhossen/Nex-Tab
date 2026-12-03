@@ -141,6 +141,40 @@ test('project-links', async ({ newtab }) => {
   }
 });
 
+test('widgets-011', async ({ newtab }) => {
+  const W = (id: string, type: string, z: string, a: string, gx: number, gy: number, more: Record<string, unknown> = {}) => ({ id, type, z, v: more.v ?? undefined, k: 'card', c: 0, a, gx, gy, d: {}, ...more });
+  const day = (n: number, y?: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return `${y ?? d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  await seed(newtab, {
+    settings: { theme: 'glass', scheme: 'dark', bg: 'aurora', name: 'Alex' },
+    set0: { name: 'Home', items },
+    ev: [{ n: "Maya's birthday", k: 'b', d: day(4, 1994), yr: true }, { n: 'Wedding day', k: 'a', d: day(12, 2018), yr: true }, { n: 'Launch', k: 'e', d: day(20), yr: false }],
+    wl: ['k1', 'c1', 'w1', 'e1', 'p1'],
+    w_k1: W('k1', 'clock', 's', 'tl', 0, 0, { v: 'analog' }),
+    w_c1: W('c1', 'cal', 'm', 'bl', 0, 0, { v: 'date' }),
+    w_w1: W('w1', 'world', 'm', 'tr', 0, 0, { v: 'dials', d: { cities: [['London', 'Europe/London'], ['New York', 'America/New_York'], ['Tokyo', 'Asia/Tokyo']], here: false } }),
+    w_e1: W('e1', 'events', 's', 'tr', 0, 2, { v: 'next' }),
+    w_p1: W('p1', 'pad', 's', 'tr', 2, 2, { v: 'lined', d: { text: 'Call the bank\nBuy flowers for Maya\nBook train' } }),
+  });
+  await newtab.reload();
+  await newtab.waitForTimeout(600);
+  await newtab.screenshot({ path: `${dir}/widgets-011.png` });
+  await newtab.click('#gear');
+  await newtab.click('#tab-widgets');
+  await newtab.getByRole('button', { name: 'Open gallery' }).click();
+  await newtab.getByRole('tab', { name: /Clock/ }).first().click();
+  await newtab.waitForTimeout(300);
+  await newtab.screenshot({ path: `${dir}/gallery-clock.png` });
+  for (const t of ['Calendar', 'Multi-city clock', 'Birthdays and events']) {
+    await newtab.getByRole('tab', { name: t }).click();
+    await newtab.waitForTimeout(300);
+    await newtab.screenshot({ path: `${dir}/gallery-${t.split(' ')[0].toLowerCase()}.png` });
+  }
+});
+
 /** A drawn landscape photo, so the wallpaper shots need no real photos. */
 async function landscape(page: import('@playwright/test').Page, sky: [string, string], hills: string[], name: string) {
   const data = await page.evaluate(([sky, hills]) => {

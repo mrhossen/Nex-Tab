@@ -36,7 +36,7 @@ const DOCK = ['assets/dock.js', 'assets/dock.css'];
 const DOCK_BUDGET = 4 * 1024;
 // Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026): the frame and the
 // pieces the faces share, then one file per widget (3.5 KB each, Project links 4.5 KB) and data files (5 KB each).
-const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
+const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|gallery|ev|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
 const WIDGETS_BUDGET = 60 * 1024;
 const widgetLimit = (f) => (/\/(pics|wd-)/.test(f) ? 5 : /w-links/.test(f) ? 4.5 : /\/w-/.test(f) ? 3.5 : 0) * 1024;
 // Arrange the page loads only when it is opened; placing the parts is CSS in the main files (plan, steps 23 and 24).

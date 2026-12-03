@@ -10,9 +10,9 @@ import { firstShape, MAX_WIDGETS, ROOM, SIZES, widgetCounts, WTYPES, type Shape,
 
 export type { Widget };
 export const HUES = [255, 160, 70, 30, 345, 300];
-const STYLES = [['card', 'Card'], ['tint', 'Tinted'], ['solid', 'Solid'], ['clear', 'Clear'], ['photo', 'Photo'], ['pat', 'Pattern']];
-const PICS = [['moon', 'Moon'], ['tide', 'Tide'], ['dunes', 'Dunes'], ['mist', 'Mist'], ['bloom', 'Bloom'], ['sage', 'Sage']];
-const PATS = [['waves', 'Waves'], ['arcs', 'Arcs'], ['folds', 'Folds'], ['ripples', 'Ripples'], ['bubbles', 'Bubbles'], ['glow', 'Glow']];
+export const STYLES = [['card', 'Card'], ['tint', 'Tinted'], ['solid', 'Solid'], ['clear', 'Clear'], ['photo', 'Photo'], ['pat', 'Pattern']];
+export const PICS = [['moon', 'Moon'], ['tide', 'Tide'], ['dunes', 'Dunes'], ['mist', 'Mist'], ['bloom', 'Bloom'], ['sage', 'Sage']];
+export const PATS = [['waves', 'Waves'], ['arcs', 'Arcs'], ['folds', 'Folds'], ['ripples', 'Ripples'], ['bubbles', 'Bubbles'], ['glow', 'Glow']];
 /** Sticky note colors from before 0.10, matched to the nearest of the six colors. */
 const OLD_NOTE = [3, 2, 1, 5];
 const EDGE = 16, TOP = 16, PITCH = 86;
@@ -22,7 +22,7 @@ const cost = (z: Shape) => SIZES[z][3];
 
 /* ---------- Faces: one file per widget ---------- */
 const FILES = import.meta.glob<{ default: Face }>('./w/w-*.ts');
-const FACES: Partial<Record<WType, Face>> = {};
+export const FACES: Partial<Record<WType, Face>> = {};
 export async function faces(types: string[]): Promise<void> {
   await Promise.all([...new Set(types)].filter((t) => t in WTYPES && !FACES[t as WType]).map(async (t) => {
     const f = FILES[`./w/w-${t}.ts`];
@@ -32,7 +32,7 @@ export async function faces(types: string[]): Promise<void> {
 /** Pictures for the Photo style load only when a card uses it. Your own photo stays on this computer. */
 let pics: Record<string, { src: string; lit?: boolean }> | null = null;
 const OWN_PIC = 'nx-wpic';
-async function loadPics(): Promise<void> {
+export async function loadPics(): Promise<void> {
   if (pics) return;
   pics = { ...(await import('./pics')).PICS };
   try {
@@ -227,7 +227,7 @@ addEventListener('resize', () => {
 const DOTS = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="6" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="10" cy="6" r="1.2"/></svg>';
 const X = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 /** One card. Its look is all data attributes; the face draws what is inside. */
-function card(w: Widget): HTMLElement {
+function card(w: Widget, c: Ctx = ctx): HTMLElement {
   const z = viewZ(w), el = mk('section', 'nw' + (['card', 'tint', 'pat'].includes(w.k) ? ' surface' : ''));
   Object.assign(el.dataset, { type: w.type, z, v: w.v, k: w.k });
   if (w.c) {
@@ -242,7 +242,7 @@ function card(w: Widget): HTMLElement {
   }
   if (w.k === 'pat') el.dataset.p = w.p;
   el.setAttribute('aria-label', `${WTYPES[w.type].name}, ${SIZES[z][0].toLowerCase()}`);
-  FACES[w.type]?.draw(el, w, ctx);
+  FACES[w.type]?.draw(el, w, c);
   return el;
 }
 function slotFor(w: Widget): HTMLElement {
@@ -313,7 +313,7 @@ popEl.hidden = true;
 popEl.setAttribute('role', 'dialog');
 stage.append(popEl);
 let popFor: Widget | null = null;
-function seg(name: string, label: string, choices: string[][], value: string, onPick: (v: string) => void): HTMLElement {
+export function seg(name: string, label: string, choices: string[][], value: string, onPick: (v: string) => void): HTMLElement {
   const s = mk('div', 'seg');
   s.setAttribute('role', 'radiogroup');
   s.setAttribute('aria-label', label);
@@ -327,7 +327,7 @@ function seg(name: string, label: string, choices: string[][], value: string, on
   }
   return s;
 }
-function swatches(label: string, list: string[][], value: string, paint: (b: HTMLElement, v: string) => void, onPick: (v: string) => void): HTMLElement {
+export function swatches(label: string, list: string[][], value: string, paint: (b: HTMLElement, v: string) => void, onPick: (v: string) => void): HTMLElement {
   const s = mk('div', 'nw-picks');
   s.setAttribute('role', 'group');
   s.setAttribute('aria-label', label);
@@ -468,11 +468,25 @@ document.addEventListener('keydown', (e) => {
 }, true);
 
 /* ---------- Adding and removing ---------- */
-export async function addWidget(type: WType, z = firstShape(type)): Promise<void> {
+/** Why a widget of this type and shape cannot be added, or an empty string. */
+export function cannotAdd(type: WType, z: Shape): string {
+  if (widgets.filter((w) => w.type === type).length >= WTYPES[type].max) return WTYPES[type].max === 1 ? 'There is one on the page already.' : `Up to ${WTYPES[type].max} on the page.`;
+  if (widgets.length >= MAX_WIDGETS || used() + cost(z) > ROOM) return 'The page has no room for this size. Remove a widget first.';
+  return '';
+}
+export const roomUsed = () => used();
+/** A card for the gallery, drawn by the widget's own face with its own context. */
+export const preview = (w: Widget, c: Ctx) => card(w, c);
+export const picSrc = (b: string) => pics?.[b]?.src ?? '';
+export const hasOwnPic = () => !!pics?.own;
+export { ownPic };
+export const gallery = (type?: WType) => import('./gallery').then((g) => g.open(type));
+export async function addWidget(type: WType, z = firstShape(type), look: Partial<Widget> = {}): Promise<void> {
   const T = WTYPES[type];
-  if (widgets.length >= MAX_WIDGETS || used() + cost(z) > ROOM || widgets.filter((w) => w.type === type).length >= T.max) return;
+  if (cannotAdd(type, z)) return;
   await faces([type]);
-  const w: Widget = { id: uid(), type, z, v: T.v[0][0], k: type === 'note' ? 'tint' : 'card', c: type === 'note' ? 3 : 0, b: 'moon', p: 'waves', a: 'tr', gx: 0, gy: 0, d: FACES[type]!.clean({}) };
+  if (look.k === 'photo') await loadPics();
+  const w: Widget = { id: uid(), type, z, v: T.v[0][0], k: type === 'note' ? 'tint' : 'card', c: type === 'note' ? 3 : 0, b: 'moon', p: 'waves', a: 'tr', gx: 0, gy: 0, ...look, d: FACES[type]!.clean({}) };
   FACES[type]!.added?.(w);
   widgets.push(w);
   Object.assign(w, findSpot(w));
@@ -552,7 +566,15 @@ function settle(moved: Set<string>): void {
 
 /* ---------- Loading and syncing ---------- */
 /** Storage keys a widget keeps outside its own item, such as Project links' projects. Returns the types that changed. */
-const takeAll = (data: Record<string, unknown>) => (Object.keys(FACES) as WType[]).filter((t) => FACES[t]!.take?.(data));
+/** Faces can share one take (Calendar and Birthdays and events share the events), so each runs once. */
+function takeAll(data: Record<string, unknown>): WType[] {
+  const ran = new Map<unknown, boolean>();
+  return (Object.keys(FACES) as WType[]).filter((t) => {
+    const f = FACES[t]!.take;
+    if (f && !ran.has(f)) ran.set(f, f(data));
+    return !!ran.get(f);
+  });
+}
 const idsOf = () => (Array.isArray(remote.wl) ? (remote.wl as unknown[]) : []);
 const typesIn = (list: unknown[]) => list.map((w) => (w as { type?: string } | null)?.type ?? '');
 async function fromStore(moved?: Set<string>): Promise<Widget[]> {
