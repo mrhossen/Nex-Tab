@@ -1,11 +1,9 @@
 // Arrange the page: move, resize and hide the greeting, the search bar and the bookmarks. Loads only when
 // Arrange the page is opened. Placing itself is CSS (see core/layout.ts), so a normal new tab never loads this.
 import './arrange.css';
-import { $, app, setSettings, stage } from '../app';
-import { cleanLayout, LAYOUTS, LAY_CACHE, PARTS, placeParts, WIDTHS, type Layout, type Part } from '../core/layout';
-import { loadCached } from '../core/paint';
+import { $, app, freeOf, saveFree, setSettings, stage } from '../app';
+import { cleanLayout, LAYOUTS, PARTS, placeParts, WIDTHS, type Layout, type Part } from '../core/layout';
 import { CHOICES } from '../core/settings';
-import { cache, put } from '../core/store';
 import { loadPanel } from '../lazy';
 
 const NAME: Record<Part, string> = { greet: 'Greeting', search: 'Search bar', bm: 'Bookmarks' };
@@ -44,11 +42,10 @@ function room(k: Part) {
 }
 const frac = (at: number, from: number, span: number) => (span > 0 ? clamp((at - from) / span) : 0.5);
 
-let lay: Layout = loadCached(LAY_CACHE, cleanLayout);
+let lay: Layout = cleanLayout(freeOf(app.s.set));
 const save = () => {
   lay = cleanLayout(lay);
-  cache(LAY_CACHE, lay);
-  put('layout', lay);
+  saveFree(lay);
 };
 /** The first move turns the layout on screen into a custom one, with every part where it is now. */
 function toFree(): void {
@@ -168,7 +165,7 @@ function sync(): void {
     const c = EL(k).querySelector('[data-act="card"]');
     if (c && k !== 'search') c.setAttribute('aria-pressed', String(s[CARD[k]]));
   }
-  if (s.layout === 'free') lay = loadCached(LAY_CACHE, cleanLayout);
+  if (s.layout === 'free') lay = cleanLayout(freeOf(app.s.set));
 }
 app.listeners.add(sync);
 

@@ -3,10 +3,10 @@
 // control; its round button opens its size, design, style and color. Each widget's face is its own small file,
 // loaded only when that widget is on the page. Each widget is its own chrome.storage.sync item (w_<id>).
 import '../styles/widgets.css';
-import { $, stage } from '../app';
+import { $, app, stage } from '../app';
 import { drop, put, stable } from '../core/store';
 import { btn, clamp, mk, type Ctx, type Face, type Widget } from './kit';
-import { firstShape, MAX_WIDGETS, PERMS, ROOM, SIZES, widgetCounts, WTYPES, type Shape, type WType } from './types';
+import { firstShape, MAX_WIDGETS, PERMS, ROOM, SIZES, TOTAL, widgetCounts, WTYPES, type Shape, type WType } from './types';
 
 export type { Widget };
 export const HUES = [255, 160, 70, 30, 345, 300];
@@ -51,18 +51,16 @@ function nearest(zs: string, w: number, h: number): Shape {
 /** The same checks run on saved widgets, on changes from other devices, and on an imported backup.
  *  Faces must be loaded first. Cards that do not fit in the room shrink, or are left out. */
 export function readWidgets(list: unknown, moved?: Set<string>): Widget[] {
-  const out: Widget[] = [], count: Partial<Record<WType, number>> = {};
-  let used = 0;
+  const out: Widget[] = [];
   for (const raw of Array.isArray(list) ? list : []) {
     const w = raw as Record<string, unknown> | null;
-    if (!w || typeof w.type !== 'string' || !(w.type in WTYPES) || out.length >= MAX_WIDGETS) continue;
+    if (!w || typeof w.type !== 'string' || !(w.type in WTYPES)) continue;
     const type = w.type as WType, T = WTYPES[type], d = (w.d && typeof w.d === 'object' ? w.d : {}) as Record<string, unknown>;
-    if ((count[type] = (count[type] ?? 0) + 1) > T.max) continue;
+    const pg = Number.isInteger(w.pg) && (w.pg as number) >= 0 && (w.pg as number) < 6 ? (w.pg as number) : undefined;
     const old = typeof w.fx === 'number';
     let z: Shape = typeof w.z === 'string' && w.z.length === 1 && T.z.includes(w.z) ? (w.z as Shape) : old ? nearest(T.z.replace(/[cp]/g, '') || T.z, Number(w.w) || 0, Number(w.h) || 0) : firstShape(type);
-    while (used + cost(z) > ROOM && T.z.indexOf(z) > 0) z = T.z[T.z.indexOf(z) - 1] as Shape;
-    if (used + cost(z) > ROOM) continue;
-    used += cost(z);
+    while (!fits({ type, z, pg }, out) && T.z.indexOf(z) > 0) z = T.z[T.z.indexOf(z) - 1] as Shape;
+    if (!fits({ type, z, pg }, out)) continue;
     const id = typeof w.id === 'string' && /^[a-z0-9]{1,12}$/.test(w.id) && !out.some((o) => o.id === w.id) ? w.id : uid();
     const c = old && type === 'note' ? (OLD_NOTE[d.color as number] ?? 3) : Number.isInteger(w.c) && (w.c as number) >= 0 && (w.c as number) <= 6 ? (w.c as number) : 0;
     const a = typeof w.a === 'string' && /^[tb][lr]$/.test(w.a) ? w.a : old ? ((w.fy as number) < 0.5 ? 't' : 'b') + ((w.fx as number) < 0.5 ? 'l' : 'r') : 'tr';
@@ -75,16 +73,32 @@ export function readWidgets(list: unknown, moved?: Set<string>): Widget[] {
       p: ofList(w.p, PATS, 'waves'),
       gx: clamp(Number(w.gx) || 0, 0, 40), gy: clamp(Number(w.gy) || 0, 0, 40),
       d: FACES[type]?.clean(d) ?? {},
+      ...(pg === undefined ? {} : { pg }),
     });
   }
   return out;
+}
+/** Whether a card fits on its page, or on every page, beside the others: room, cards per page, and how many of its type.
+ *  Project links and the Reading list keep one list each, so there is one of them in all. */
+function fits(w: Pick<Widget, 'type' | 'z' | 'pg'>, others: Widget[]): boolean {
+  const one = w.type === 'links' || w.type === 'read';
+  if (others.length >= TOTAL || (one && others.some((o) => o.type === w.type))) return false;
+  return (w.pg === undefined ? app.pages.map((p) => p.n) : [w.pg]).every((n) => {
+    const on = others.filter((o) => o.pg === undefined || o.pg === n);
+    return on.length < MAX_WIDGETS && on.reduce((t, o) => t + cost(o.z), 0) + cost(w.z) <= ROOM && on.filter((o) => o.type === w.type).length < WTYPES[w.type].max;
+  });
 }
 
 let widgets: Widget[] = [];
 /** The last known stored state, kept in step with local saves, so a partial change from elsewhere merges cleanly. */
 let remote: Record<string, unknown> = {};
 const box = $('widgets');
-const used = (skip?: Widget) => widgets.reduce((n, w) => n + (w === skip ? 0 : cost(w.z)), 0);
+/** The cards on the page on screen: its own, and those set to Every page. */
+const here = (w: Widget) => w.pg === undefined || w.pg === app.s.set;
+const shown = () => widgets.filter(here);
+const used = () => shown().reduce((n, w) => n + cost(w.z), 0);
+/** The page a new card goes on: the one on screen, or every page while there is only one. */
+const newPg = () => (app.pages.length > 1 ? app.s.set : undefined);
 
 /* ---------- Saving ---------- */
 let savedIds: string[] = [];
@@ -103,9 +117,10 @@ const saveWidget = (w: Widget, typing = false): void => {
   put('w_' + w.id, w, typing ? 1200 : 250);
 };
 function saveCounts(): void {
-  widgetCounts.total = widgets.length;
+  const sh = shown();
+  widgetCounts.total = sh.length;
   widgetCounts.used = used();
-  for (const t of Object.keys(WTYPES) as WType[]) widgetCounts[t] = widgets.filter((w) => w.type === t).length;
+  for (const t of Object.keys(WTYPES) as WType[]) widgetCounts[t] = (t === 'links' || t === 'read' ? widgets : sh).filter((w) => w.type === t).length;
   dispatchEvent(new Event('nexchrome:widgets'));
 }
 
@@ -273,17 +288,41 @@ let timeTick: ReturnType<typeof setTimeout> | undefined;
 /** Clocks and dates redraw once a minute, and only while the tab is in view. */
 function minute(): void {
   clearTimeout(timeTick);
-  if (document.hidden || !widgets.some((w) => FACES[w.type]?.tick)) return;
+  if (document.hidden || !shown().some((w) => FACES[w.type]?.tick)) return;
   timeTick = setTimeout(() => {
-    widgets.filter((w) => FACES[w.type]?.tick).forEach((w) => redraw(w));
+    shown().filter((w) => FACES[w.type]?.tick).forEach((w) => redraw(w));
     minute();
   }, 60000 - (Date.now() % 60000) + 50);
 }
 function render(): void {
-  box.replaceChildren(...widgets.map(slotFor));
-  widgets.forEach((w) => FACES[w.type]?.wake?.(ctx));
+  box.replaceChildren(...shown().map(slotFor));
+  shown().forEach((w) => FACES[w.type]?.wake?.(ctx));
   minute();
 }
+/* Pages: only the page on screen has its cards built. Leaving a page stops its cards' timers. */
+app.onPage = () => {
+  pop(null);
+  widgets.filter((w) => !here(w)).forEach((w) => FACES[w.type]?.stop?.());
+  render();
+  saveCounts();
+};
+/** The first extra page: the cards so far belong to the first page. Deleting a page: its cards go, and come back on Undo. */
+app.pageCards = (n, drop) => {
+  if (!drop) widgets.forEach((w) => w.pg === undefined && (w.pg = n, saveWidget(w)));
+  const gone = drop ? widgets.filter((w) => w.pg === n) : [];
+  widgets = widgets.filter((w) => !gone.includes(w));
+  gone.forEach((w) => FACES[w.type]?.removed?.(w));
+  saveList();
+  return () => {
+    for (const w of gone) if (fits(w, widgets)) {
+      widgets.push(w);
+      FACES[w.type]?.restored?.(w);
+      saveWidget(w);
+    }
+    saveList();
+    app.onPage();
+  };
+};
 /** Draws one card again and keeps the keyboard focus where it was, or moves it to the nth match of sel. */
 function redraw(w: Widget, sel?: string, i = 0): void {
   const slot = slotOf(w), old = slot?.querySelector('.nw');
@@ -370,7 +409,7 @@ function ownPic(file: File, done: () => void): void {
 }
 /** Change a card's shape, design, style or color. A bigger shape is refused when the page has no room for it. */
 function setLook(w: Widget, patch: Partial<Widget>): boolean {
-  if (patch.z && used(w) + cost(patch.z) > ROOM) {
+  if ((patch.z || 'pg' in patch) && !fits({ ...w, ...patch }, widgets.filter((o) => o !== w))) {
     say(`That size does not fit. The page holds ${ROOM} small squares of widgets.`);
     return false;
   }
@@ -431,6 +470,13 @@ function pop(w: Widget | null, editing = false): void {
         seat(w);
       })),
     );
+    // With two or more pages, a card lives on one page or on every page.
+    if (app.pages.length > 1)
+      kids.push(grp('Page', seg('nwp-pg', 'Page', [...app.pages.map((p) => [String(p.n), app.sets[p.n].name]), ['a', 'Every page']], w.pg === undefined ? 'a' : String(w.pg), (v) => {
+        if (!setLook(w, { pg: v === 'a' ? undefined : +v })) return say('That page has no room for this card.');
+        if (here(w)) again('#nwp-pg-' + v);
+        else app.onPage();
+      })));
     if (w.k === 'photo' && pics) {
       const list = [...PICS, ...(pics.own ? [['own', 'Your photo']] : [])];
       const s = swatches('Photo', list, w.b, (b, v) => (b.style.backgroundImage = `url("${pics![v].src}")`), (b) => (setLook(w, { b }), again()));
@@ -471,9 +517,9 @@ document.addEventListener('keydown', (e) => {
 /* ---------- Adding and removing ---------- */
 /** Why a widget of this type and shape cannot be added, or an empty string. */
 export function cannotAdd(type: WType, z: Shape): string {
-  if (widgets.filter((w) => w.type === type).length >= WTYPES[type].max) return WTYPES[type].max === 1 ? 'There is one on the page already.' : `Up to ${WTYPES[type].max} on the page.`;
-  if (widgets.length >= MAX_WIDGETS || used() + cost(z) > ROOM) return 'The page has no room for this size. Remove a widget first.';
-  return '';
+  if (fits({ type, z, pg: newPg() }, widgets)) return '';
+  if ((type === 'links' || type === 'read' ? widgets : shown()).filter((w) => w.type === type).length >= WTYPES[type].max) return WTYPES[type].max === 1 ? 'There is one on the page already.' : `Up to ${WTYPES[type].max} on the page.`;
+  return 'The page has no room for this size. Remove a widget first.';
 }
 export const roomUsed = () => used();
 /** A card for the gallery, drawn by the widget's own face with its own context. */
@@ -490,6 +536,7 @@ export async function addWidget(type: WType, z = firstShape(type), look: Partial
   await faces([type]);
   if (look.k === 'photo') await loadPics();
   const w: Widget = { id: uid(), type, z, v: T.v[0][0], k: type === 'note' ? 'tint' : 'card', c: type === 'note' ? 3 : 0, b: 'moon', p: 'waves', a: 'tr', gx: 0, gy: 0, ...look, d: FACES[type]!.clean({}) };
+  if (newPg() !== undefined) w.pg = newPg();
   FACES[type]!.added?.(w);
   widgets.push(w);
   Object.assign(w, findSpot(w));
@@ -533,7 +580,7 @@ function removeWidget(w: Widget): void {
   saveList();
   render();
   showToast(`Removed ${WTYPES[w.type].name}.`, () => {
-    if (widgets.length >= MAX_WIDGETS || used() + cost(w.z) > ROOM || widgets.filter((o) => o.type === w.type).length >= WTYPES[w.type].max) return;
+    if (!fits(w, widgets)) return;
     widgets.splice(i, 0, w);
     FACES[w.type]?.restored?.(w);
     saveWidget(w);
@@ -545,9 +592,9 @@ function removeWidget(w: Widget): void {
 
 /** Tidy up: every card moves to the first free spot from the top right, in order. */
 export function tidy(): void {
-  widgets.forEach((w) => Object.assign(w, { a: 'tr', gx: 99, gy: 99 }));
+  shown().forEach((w) => Object.assign(w, { a: 'tr', gx: 99, gy: 99 }));
   render();
-  for (const w of widgets) {
+  for (const w of shown()) {
     Object.assign(w, findSpot(w));
     const sl = slotOf(w);
     if (sl) place(sl, w);
@@ -556,7 +603,7 @@ export function tidy(): void {
 }
 /** Cards carried over from before 0.10, or added elsewhere without a corner, find a free spot once. */
 function settle(moved: Set<string>): void {
-  const list = widgets.filter((w) => moved.has(w.id));
+  const list = shown().filter((w) => moved.has(w.id));
   if (!list.length || narrow()) return;
   list.forEach((w) => slotOf(w)?.remove());
   for (const w of list) {
@@ -613,8 +660,8 @@ export async function takeRemote(data: Record<string, unknown>): Promise<void> {
   savedIds = widgets.map((w) => w.id);
   saveCounts();
   if (busy) {
-    for (const w of widgets) if (w !== busy) { const s = slotOf(w); if (s) s.replaceWith(slotFor(w)); else box.append(slotFor(w)); }
-    box.querySelectorAll<HTMLElement>('.nw-slot').forEach((s) => !widgets.some((w) => w.id === s.dataset.id) && s.remove());
+    for (const w of shown()) if (w !== busy) { const s = slotOf(w); if (s) s.replaceWith(slotFor(w)); else box.append(slotFor(w)); }
+    box.querySelectorAll<HTMLElement>('.nw-slot').forEach((s) => !shown().some((w) => w.id === s.dataset.id) && s.remove());
   } else render();
   settle(moved);
 }
@@ -638,7 +685,7 @@ export async function replaceAll(list: unknown): Promise<void> {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return void widgets.forEach((w) => FACES[w.type]?.stop?.());
   // A new day may have started: draw again every card nobody is typing in.
-  widgets.forEach((w) => !slotOf(w)?.contains(document.activeElement) && redraw(w));
-  widgets.forEach((w) => FACES[w.type]?.wake?.(ctx));
+  shown().forEach((w) => !slotOf(w)?.contains(document.activeElement) && redraw(w));
+  shown().forEach((w) => FACES[w.type]?.wake?.(ctx));
   minute();
 });

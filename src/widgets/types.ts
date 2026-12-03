@@ -43,8 +43,8 @@ export type WType = keyof typeof WTYPES;
 /** Widgets that need a Chrome permission, asked for when added and given back when removed. */
 export const PERMS: Partial<Record<WType, chrome.permissions.Permissions['permissions']>> = { closed: ['sessions', 'tabs'], top: ['topSites'] };
 
-/** The page holds 8 small squares of widgets, and at most 8 cards. */
-export const ROOM = 8, MAX_WIDGETS = 8;
+/** Each page holds 8 small squares of widgets, and at most 8 cards. All pages together hold at most 24 cards. */
+export const ROOM = 8, MAX_WIDGETS = 8, TOTAL = 24;
 /** The shape a new widget starts in. */
 export const firstShape = (t: WType): Shape => (t === 'links' ? 'l' : WTYPES[t].z.includes('s') ? 's' : WTYPES[t].z[0]) as Shape;
 

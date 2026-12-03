@@ -358,3 +358,34 @@ for (const [name, settings, extra] of dockShots) {
     await newtab.screenshot({ path: `${dir}/${name}.png` });
   });
 }
+
+const PAGES = [{ n: 0, ic: 'home' }, { n: 1, ic: 'work' }, { n: 2, ic: 'code' }, { n: 3, ic: 'music' }];
+for (const [label, settings] of [
+  ['dots-glass', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2', name: 'Alex' }],
+  ['icons-glass', { theme: 'glass', scheme: 'light', bg: 'halo', wall: '10', pgMarks: 'icon', pgBack: 'card' }],
+  ['numbers-minimal', { scheme: 'light', pgMarks: 'num' }],
+  ['letters-dark-right', { scheme: 'dark', pgMarks: 'let', pgSide: 'right', dock: true }],
+] as [string, Record<string, unknown>][]) {
+  test(`pages-${label}`, async ({ newtab }) => {
+    await seed(newtab, { settings, pages: PAGES, set0: { name: 'Home', items }, set1: { name: 'Work', items: items.slice(0, 3) }, set2: { name: 'Code', items: [] }, set3: { name: 'Music', items: [] } });
+    await newtab.reload();
+    await newtab.locator('#pgRail .pg-mark').nth(1).hover();
+    await newtab.waitForTimeout(300);
+    await newtab.screenshot({ path: `${dir}/pages-${label}.png` });
+  });
+}
+test('pages-menu-and-settings', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'nebula', pgMarks: 'icon' }, pages: PAGES, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.locator('#pgRail .pg-mark').nth(1).click({ button: 'right' });
+  await newtab.waitForTimeout(300);
+  await newtab.screenshot({ path: `${dir}/pages-menu.png` });
+  await newtab.locator('#pgMenu').getByRole('button', { name: 'Change icon' }).click();
+  await newtab.waitForTimeout(200);
+  await newtab.screenshot({ path: `${dir}/pages-icons.png` });
+  await newtab.keyboard.press('Escape');
+  await newtab.click('#gear');
+  await newtab.click('#tab-page');
+  await newtab.waitForTimeout(450);
+  await newtab.screenshot({ path: `${dir}/pages-settings.png` });
+});

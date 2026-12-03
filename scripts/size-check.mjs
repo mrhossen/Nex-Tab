@@ -45,6 +45,12 @@ const widgetLimit = (f) => (/\/(pics|wd-)/.test(f) ? 5 : /w-links/.test(f) ? 4.5
 // Arrange the page loads only when it is opened; placing the parts is CSS in the main files (plan, steps 23 and 24).
 const LAYOUT = ['assets/arrange.js', 'assets/arrange.css'];
 const LAYOUT_BUDGET = 4 * 1024;
+// The page bar loads only when there are two or more pages, and its icons only with Icons on. Both count in all code,
+// and each has its own line too (plan, Pages, steps 38 to 40).
+const PAGES = ['assets/pages.js', 'assets/pages.css'];
+const PAGES_BUDGET = 4 * 1024;
+const PG_ICONS = ['assets/pgicons.js'];
+const PG_ICONS_BUDGET = 1.5 * 1024;
 const OWN = [SCENES, ...THEME, ...WALLPAPER, ...DOCK, ...WIDGETS, ...LAYOUT];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
@@ -135,7 +141,7 @@ if (wFiles.length) {
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-for (const [label, list, budget] of [['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET]]) {
+for (const [label, list, budget] of [['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET], ['Page bar, loaded only with two or more pages (inside all code)', PAGES, PAGES_BUDGET], ['Page icons, loaded only with Icons on (inside all code)', PG_ICONS, PG_ICONS_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);

@@ -1,0 +1,77 @@
+/* The page bar: a thin rail on one edge, centered in the space the dock leaves. Marks are dots, icons, numbers or letters. */
+.pg-zone { position: absolute; z-index: 3; left: 0; top: 0; bottom: 0; width: 48px; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity .25s; }
+.stage[data-pg-side="right"] .pg-zone { left: auto; right: 0; }
+.stage[data-dock]:not([data-dock-hide]):not([data-dock-pos]) .pg-zone { bottom: calc(var(--dock-icon) + 30px); }
+.stage[data-dock][data-dock-pos="top"]:not([data-dock-hide]) .pg-zone { top: calc(var(--dock-icon) + 30px); }
+.pg-zone[hidden] { display: none; }
+.pg-rail { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 38px; padding: 3px 0; border-radius: 14px; border: 1px solid transparent; }
+.pg-rail:not(.surface) { background: none; box-shadow: none; }
+.pg-mark { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; color: var(--ink); }
+.pg-mark i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font-size: 12px; font-weight: 650; font-style: normal; line-height: 1; opacity: .5; transition: opacity .16s, background-color .16s, height .16s; }
+.pg-mark:hover i, .pg-mark.drop i { opacity: .85; }
+.pg-mark[aria-current] i { opacity: 1; background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.pg-rail[data-marks="num"] .pg-mark[aria-current] i, .pg-rail[data-marks="let"] .pg-mark[aria-current] i { background: var(--ink); color: var(--bg); }
+.pg-mark.drop i { outline: 2px solid var(--accent); }
+.pg-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* Dots: the page on screen is a taller pill. */
+.pg-rail[data-marks="dots"] { width: 26px; gap: 2px; padding: 6px 0; }
+.pg-rail[data-marks="dots"] .pg-mark { width: 26px; height: 22px; transition: height .16s; }
+.pg-rail[data-marks="dots"] .pg-mark[aria-current] { height: 30px; }
+.pg-rail[data-marks="dots"] .pg-mark i { width: 6px; height: 6px; border-radius: 3px; background: var(--ink); opacity: .32; }
+.pg-rail[data-marks="dots"] .pg-mark:hover i { opacity: .62; }
+.pg-rail[data-marks="dots"] .pg-mark[aria-current] i { height: 18px; opacity: 1; background: var(--ink); }
+.pg-rail[data-marks="dots"] .pg-add i { width: 22px; height: 22px; background: none; }
+/* The + shows when the pointer is on the rail. */
+.pg-add { opacity: 0; transition: opacity .16s; }
+.pg-rail:hover .pg-add, .pg-add:focus-visible { opacity: 1; }
+/* The page's name in a bubble beside its mark. */
+.pg-mark::after { content: attr(data-name); position: absolute; left: calc(100% + 8px); top: 50%; translate: 0 -50%; padding: 3px 9px; border-radius: 8px; background: rgb(20 22 28 / .9); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.stage[data-pg-side="right"] .pg-mark::after { left: auto; right: calc(100% + 8px); }
+.pg-mark:hover::after, .pg-mark:focus-visible::after { opacity: 1; }
+@media (hover: none) { .pg-mark:hover::after { opacity: 0; } .pg-add { opacity: .6; } }
+/* Hide until near, Zen mode. */
+.stage[data-pg-hide] .pg-zone { opacity: 0; }
+.stage[data-pg-hide][data-pg-near] .pg-zone, .stage[data-pg-hide] .pg-zone:focus-within { opacity: 1; }
+.stage[data-zen="idle"] .pg-zone { opacity: 0; }
+
+/* The page keeps clear of the rail. */
+@media (min-width: 761px) {
+  .stage[data-pages][data-layout]:not([data-pg-side="right"]) .part { left: calc(48px + var(--x) * (100% - 64px)); }
+  .stage[data-pages][data-layout][data-pg-side="right"] .part { left: calc(16px + var(--x) * (100% - 64px)); }
+}
+@media (max-width: 760px) {
+  .stage[data-pages]:not([data-pg-side="right"]) .center { padding-left: 40px; }
+  .stage[data-pages][data-pg-side="right"] .center { padding-right: 40px; }
+}
+/* Changing page: the page slides 12 px and fades in, from the side it came from. The background and dock stay. */
+@keyframes pg-d { from { opacity: 0; translate: 0 12px; } }
+@keyframes pg-u { from { opacity: 0; translate: 0 -12px; } }
+.stage[data-turn="d"] .center, .stage[data-turn="d"] .widgets { animation: pg-d .16s ease-out; }
+.stage[data-turn="u"] .center, .stage[data-turn="u"] .widgets { animation: pg-u .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .stage[data-turn] .center, .stage[data-turn] .widgets { animation-name: none; } .pg-mark i, .pg-mark { transition: none; } }
+
+/* The mark's menu and the Undo toast. */
+.pg-menu { position: absolute; z-index: 7; min-width: 150px; padding: 5px; border-radius: 12px; font-size: 13.5px; }
+.pg-menu[hidden], .pg-toast[hidden] { display: none; }
+.pg-menu > button, .pg-icons button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; }
+.pg-menu button:hover:not(:disabled), .pg-menu button:focus-visible { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.pg-menu button:disabled { opacity: .4; }
+.pg-menu .danger { color: #d33b2f; }
+.pg-menu p { max-width: 190px; margin: 4px 8px 6px; color: var(--ink-muted); font-size: 12.5px; }
+.pg-menu .mini { width: 150px; margin: 3px; height: 32px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--surface-edge); background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font-size: 13px; }
+.pg-icons { display: grid; grid-template-columns: repeat(4, 34px); gap: 4px; padding: 3px; }
+.pg-icons button { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; }
+.pg-icons button[aria-pressed="true"] { background: var(--accent-soft); }
+.pg-toast { position: absolute; z-index: 6; left: 50%; bottom: 20px; translate: -50% 0; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 8px 8px 8px 16px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; }
+.pg-toast button { border: 0; border-radius: 999px; padding: 5px 12px; background: var(--accent); color: #fff; font-weight: 600; }
+.pg-toast button[hidden] { display: none; }
+
+/* The page list in settings. */
+#pgOpts:not([hidden]) { display: contents; }
+#pgOpts > .group { padding: 12px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.pg-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pg-list li { display: flex; align-items: center; gap: 4px; }
+.pg-list .icon-btn { flex: none; width: 30px; height: 30px; background: none; }
+.pg-list .icon-btn:hover:not(:disabled) { background: var(--seg-track); color: var(--ink); }
+.pg-list .icon-btn:disabled { opacity: .3; }
+.pg-list .icon-btn:first-child:has(svg[width="18"]) { color: var(--ink); border: 1px solid var(--surface-edge); }

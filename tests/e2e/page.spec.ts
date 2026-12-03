@@ -115,16 +115,65 @@ test.describe('bookmarks', () => {
     await expect(newtab).toHaveURL(/q=site(%3A|:)blog\.example\.com/);
   });
 
-  test('bookmark sets switch with the arrow keys', async ({ newtab }) => {
+  test('pages switch from the bar, the keyboard and the wheel', async ({ newtab }) => {
     await seed(newtab, {
       settings: { sets: '2' },
       set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] },
       set1: { name: 'Work', items: [bm('W', 'https://w.example.com')] },
     });
-    await expect(newtab.locator('.set-tab')).toHaveText(['Home', 'Work']);
-    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
-    await newtab.keyboard.press('ArrowRight');
+    const marks = newtab.locator('#pgRail .pg-mark[data-n]');
+    await expect(marks).toHaveCount(2);
+    await expect(marks.first()).toHaveAttribute('aria-current', 'page');
+    await marks.nth(1).click();
     await expect(newtab.locator('.tile-name')).toHaveText(['W']);
+    await newtab.locator('body').click({ position: { x: 600, y: 5 } });
+    await newtab.keyboard.press('PageUp');
+    await expect(newtab.locator('.tile-name')).toHaveText(['A']);
+    await newtab.keyboard.press('Alt+Digit2');
+    await expect(newtab.locator('.tile-name')).toHaveText(['W']);
+    await newtab.mouse.move(640, 400);
+    await newtab.mouse.wheel(0, -120);
+    await expect(newtab.locator('.tile-name')).toHaveText(['A']);
+    // A new tab opens on the page last shown.
+    await marks.nth(1).click();
+    await newtab.reload();
+    await expect(newtab.locator('.tile-name')).toHaveText(['W']);
+  });
+
+  test('pages can be added, renamed and deleted with Undo', async ({ newtab }) => {
+    await expect(newtab.locator('#pageRail')).toHaveCount(0);
+    await newtab.click('#gear');
+    await newtab.click('#tab-page');
+    await newtab.click('#pgAdd');
+    const marks = newtab.locator('#pgRail .pg-mark[data-n]');
+    await expect(marks).toHaveCount(2);
+    await expect(marks.nth(1)).toHaveAttribute('aria-current', 'page');
+    const name = newtab.locator('#pgList li').nth(1).locator('input');
+    await name.fill('Study');
+    await name.press('Enter');
+    await expect(marks.nth(1)).toHaveAttribute('data-name', 'Study');
+    await newtab.keyboard.press('Escape');
+    await marks.nth(1).click({ button: 'right' });
+    await newtab.locator('#pgMenu').getByRole('button', { name: 'Delete' }).click();
+    await expect(newtab.locator('#pgMenu p')).toHaveText('Delete Study with its bookmarks and widgets?');
+    await newtab.locator('#pgMenu').getByRole('button', { name: 'Delete' }).click();
+    await expect(newtab.locator('#pageRail')).toBeHidden();
+    await newtab.locator('#pgToast').getByText('Undo').click();
+    await expect(marks).toHaveCount(2);
+    await expect(marks.nth(1)).toHaveAttribute('data-name', 'Study');
+  });
+
+  test('each page keeps its own layout', async ({ newtab }) => {
+    await seed(newtab, { settings: { sets: '2', search: false } });
+    await expect(newtab.locator('#pgRail .pg-mark[data-n]')).toHaveCount(2);
+    await expect(newtab.locator('#q')).toBeHidden();
+    await newtab.click('#gear');
+    await newtab.click('#tab-page');
+    await newtab.locator('label[for="search"]').click();
+    await expect(newtab.locator('#q')).toBeVisible();
+    await newtab.keyboard.press('Escape');
+    await newtab.locator('#pgRail .pg-mark[data-n]').nth(1).click();
+    await expect(newtab.locator('#q')).toBeHidden();
   });
 });
 

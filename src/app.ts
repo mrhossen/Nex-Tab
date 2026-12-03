@@ -1,16 +1,34 @@
 // Shared page state. The first-paint code and the parts loaded on demand (settings panel, editor,
 // photo, widgets) all read and change settings through here.
 import { cleanItems, MAX_BOOKMARKS, readSets, type Bookmark, type BookmarkSet } from './core/bookmarks';
+import { cleanLayout, LAY_CACHE, type Layout } from './core/layout';
+import { pick, readPages, type Page } from './core/pages';
 import { cachedLib, cachedPotd, cachedPre, cachedSettings, loadCached, PHOTO_META, photoFor, POTD_META, PRE_META, SETS_CACHE, SETTINGS_CACHE, tabCount, type PhotoMeta } from './core/paint';
 import { DEFAULTS, readSettings, type Settings } from './core/settings';
-import { cache, put } from './core/store';
+import { cache, put, stable } from './core/store';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 export const stage = $('stage');
 export const DOCK_CACHE = 'nx-dock';
+/** On this computer: the shared settings, the page list, the shared Custom layout, and the page last shown.
+ *  "nx-settings" holds the settings of the page a new tab opens on, so the first frame needs no page code. */
+export const BASE_CACHE = 'nx-base', PAGES_CACHE = 'nx-pages', FREE_CACHE = 'nx-free', PAGE_NOW = 'nx-page';
+const base = loadCached(BASE_CACHE, (v) => (v ? readSettings(v) : null)) ?? cachedSettings();
+const pages = loadCached(PAGES_CACHE, (v) => readPages(v, Number(base.sets)));
+const first = cachedSettings();
 
 export const app = {
-  s: cachedSettings(),
+  /** The settings on screen: the shared ones, with the page's own layout over them. */
+  s: first,
+  /** The shared settings, as synced. */
+  base,
+  pages,
+  /** The shared Custom layout, synced as the item "layout". A page can have its own. */
+  free: loadCached(FREE_CACHE, (v) => (v ? cleanLayout(v) : null)) ?? loadCached(LAY_CACHE, (v) => (v ? cleanLayout(v) : null)) as Layout | null,
+  /** Shows the widgets of the page on screen. Set by the widget code once it loads. */
+  onPage: (): void => {},
+  /** Gives the cards on every page to page n, or removes page n's cards (drop). Returns an undo. Set by the widget code. */
+  pageCards: ((): (() => void) => () => {}) as (n: number, drop?: boolean) => () => void,
   sets: loadCached(SETS_CACHE, readSets) as BookmarkSet[],
   /** The dock's own list, separate from the sets. Synced as the item "dock". */
   dock: loadCached(DOCK_CACHE, (v) => cleanItems((v as { items?: unknown } | null)?.items)),
@@ -34,10 +52,59 @@ export const app = {
 
 export const bookmarks = (): Bookmark[] => app.sets[app.s.set]?.items ?? app.sets[0].items;
 
+/* ---------- Pages ---------- */
+export const pageOf = (n: number): Page => app.pages.find((p) => p.n === n) ?? app.pages[0];
+/** The settings for a page: the shared ones with its own layout over them. */
+export const effOf = (n: number): Settings => ({ ...app.base, ...pageOf(n).lay, set: pageOf(n).n });
+export const freeOf = (n: number): Layout | null => pageOf(n).free ?? app.free;
+/** Keeps this computer's copies right for the first frame of the next new tab. */
+export function cacheOpen(): void {
+  const n = app.base.pgOpen === 'first' ? app.pages[0].n : app.s.set;
+  cache(SETTINGS_CACHE, effOf(n));
+  cache(LAY_CACHE, freeOf(n));
+  cache(PAGE_NOW, app.s.set);
+}
+// The page shown when this tab opened. Usually it is already in the cached settings.
+app.s = effOf(base.pgOpen === 'first' ? pages[0].n : loadCached(PAGE_NOW, (v) => (typeof v === 'number' ? v : first.set)));
+export function savePages(): void {
+  cache(PAGES_CACHE, app.pages);
+  put('pages', app.pages);
+}
+/** Shows another page. Nothing is synced, so other tabs stay on their own page. */
+export function showPage(n: number): void {
+  if (n === app.s.set || !app.pages.some((p) => p.n === n)) return;
+  app.s = effOf(n);
+  cacheOpen();
+  app.apply();
+  app.onPage();
+}
+/** Saves the Custom layout for the page on screen, or for every page when there is one. */
+export function saveFree(lay: Layout): void {
+  const p = pageOf(app.s.set);
+  if (app.pages.length > 1) {
+    p.free = lay;
+    p.lay ??= pick(app.s);
+    savePages();
+  } else {
+    app.free = lay;
+    cache(FREE_CACHE, lay);
+    put('layout', lay);
+  }
+  cacheOpen();
+}
+
 export function saveSettings(): void {
-  app.s = readSettings(app.s);
-  cache(SETTINGS_CACHE, app.s);
-  put('settings', app.s);
+  const s = readSettings(app.s), p = pageOf(s.set), multi = app.pages.length > 1;
+  // With two or more pages, a layout change belongs to the page on screen.
+  if (multi && stable(pick(s)) !== stable(pick(effOf(p.n)))) {
+    p.lay = pick(s);
+    savePages();
+  }
+  app.base = multi ? { ...s, ...pick(app.base) } : s;
+  app.s = effOf(p.n);
+  cache(BASE_CACHE, app.base);
+  put('settings', app.base);
+  cacheOpen();
 }
 
 /** Changes some settings, saves them and updates the page. */
@@ -48,7 +115,7 @@ export function setSettings(patch: Partial<Settings>): void {
 }
 
 export function resetSettings(): void {
-  app.s = { ...DEFAULTS };
+  app.s = { ...DEFAULTS, set: app.s.set };
   saveSettings();
   app.apply();
 }

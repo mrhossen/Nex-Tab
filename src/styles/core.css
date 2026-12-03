@@ -271,10 +271,6 @@ button { cursor: pointer; }
 .tiles[data-shape="pill"] .tile-num { top: -8px; left: -6px; }
 .stage[data-hints] .tile-num { opacity: 1; }
 .tile.pressed .tile-icon { transform: scale(.9); }
-/* Bookmark sets: names under the tiles. */
-.sets { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
-.set-tab { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; color: var(--ink-muted); }
-.set-tab[aria-selected="true"] { background: var(--seg-track); color: var(--ink); font-weight: 600; }
 .bm-empty { margin: 4px 0 0; font-size: 14px; color: var(--ink-muted); text-align: center; }
 .empty { margin: 0; max-width: 34ch; text-align: center; font-size: 15px; color: var(--ink-muted); text-wrap: balance; }
 .empty button { border: 0; background: none; padding: 0; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

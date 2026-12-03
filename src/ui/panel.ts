@@ -1,14 +1,15 @@
 // The settings panel. It loads the first time the gear is pressed. Every change applies at once,
 // saves to chrome.storage.sync, and shows in every open new tab.
 import '../styles/panel.css';
-import { $, app, node, resetSettings, saveDock, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
+import { $, app, effOf, FREE_CACHE, node, resetSettings, saveDock, savePages, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
 import { cleanItems, readSets } from '../core/bookmarks';
+import { readPages } from '../core/pages';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
 import { cache, loadAll, put } from '../core/store';
-import { cleanLayout, LAY_CACHE } from '../core/layout';
-import { loadArrange, loadDock, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { cleanLayout } from '../core/layout';
+import { loadArrange, loadDock, loadPages, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { firstShape, MAX_WIDGETS, PERMS, ROOM, SIZES, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
@@ -90,13 +91,8 @@ function sync(): void {
     ? `Showing ${PERIODS[period][0].toLowerCase()}: ${WALLS[Number(PERIODS[period][1]) - 1]} colors. The buttons above only preview each part of the day.`
     : 'Colors change on their own through morning, day, evening and night.';
   stage.toggleAttribute('data-has-photo', app.lib.length > 0 || (s.potd && !!app.potd));
-  const n = Number(s.sets);
-  $('setNames').hidden = n < 2;
-  app.sets.forEach((set, i) => {
-    const el = $<HTMLInputElement>('setName' + i);
-    el.hidden = i >= n;
-    if (document.activeElement !== el) el.value = set.name;
-  });
+  $('pgAdd').toggleAttribute('disabled', app.pages.length >= 6);
+  $('pgOpts').hidden = app.pages.length < 2;
   $<HTMLInputElement>('lookCode').value = encodeLook(s);
   renderWidgetAdds();
 }
@@ -123,18 +119,14 @@ $('reset').addEventListener('click', () => {
   resetSettings();
 });
 
-[0, 1, 2].forEach((i) =>
-  $('setName' + i).addEventListener('input', (e) => {
-    app.sets[i].name = (e.target as HTMLInputElement).value.trim().slice(0, 12) || readSets([])[i].name;
-    saveSet(i);
-    app.apply();
-  }),
-);
+// Add a page is here from the start; the rest of the Pages group comes with the page bar's own file.
+$('pgAdd').addEventListener('click', () => void loadPages().then((m) => m.add()));
 
 /* ---------- Wallpaper: its controls load as their own file ---------- */
 void loadWallpaper().then((m) => m.mount());
 // The Dock options come with the dock's own file.
 void loadDock().then((m) => m.mountPanel());
+if (app.pages.length > 1) void loadPages().then((m) => m.list());
 $('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.arrange(true)));
 
 /* ---------- Widgets ---------- */
@@ -208,7 +200,7 @@ $('backupExport').addEventListener('click', async () => {
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : undefined;
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, photos }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -228,14 +220,18 @@ $('backupInput').addEventListener('change', async (e) => {
     if (file.size > 24 * 1024 * 1024) throw new Error('too big');
     const data = JSON.parse(await file.text());
     if (!data || !['Nex Tab', 'NexChrome'].includes(data.app) || !Array.isArray(data.sets)) throw new Error('not a backup');
-    app.s = readSettings(data.settings);
+    // A backup from before pages has bookmark sets, and they come in as pages.
+    app.base = readSettings(data.settings);
+    app.pages = readPages(data.pages, Number(app.base.sets));
     app.sets = readSets(data.sets);
+    app.s = effOf(app.pages[0].n);
     saveSettings();
-    [0, 1, 2].forEach(saveSet);
+    savePages();
+    app.sets.forEach((_, i) => saveSet(i));
     if (data.layout) {
-      const lay = cleanLayout(data.layout);
-      cache(LAY_CACHE, lay);
-      put('layout', lay);
+      app.free = cleanLayout(data.layout);
+      cache(FREE_CACHE, app.free);
+      put('layout', app.free);
     }
     if (Array.isArray(data.dock)) {
       app.dock = cleanItems(data.dock);
