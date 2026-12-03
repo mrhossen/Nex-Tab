@@ -9,7 +9,7 @@ import { loadScenes } from '../core/paint';
 import { cache, loadAll, put } from '../core/store';
 import { cleanLayout, LAY_CACHE } from '../core/layout';
 import { loadArrange, loadDock, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
-import { firstShape, MAX_WIDGETS, ROOM, SIZES, widgetCounts, WTYPES, type WType } from '../widgets/types';
+import { firstShape, MAX_WIDGETS, PERMS, ROOM, SIZES, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
 stage.insertAdjacentHTML('beforeend', PANEL_HTML);
@@ -148,7 +148,10 @@ function renderWidgetAdds(): void {
       b.append(node('span', { textContent: T.name }));
       b.disabled = full || have >= T.max || !fits;
       b.title = have >= T.max ? `${T.max === 1 ? 'Only one' : `Up to ${T.max}`} on the page.` : b.disabled ? 'The page has no room for it. Make a widget smaller or remove one.' : `Add ${T.name}`;
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
+        // Asked here, in the click itself: Chrome only shows a permission prompt for a click it has just seen.
+        const need = PERMS[type];
+        if (need && !(await chrome.permissions.request({ permissions: need }).catch(() => false))) return;
         togglePanel(false);
         void loadWidgets().then((m) => m.addWidget(type));
       });

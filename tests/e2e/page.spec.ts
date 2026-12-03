@@ -399,6 +399,148 @@ test.describe('widgets', () => {
     await expect(newtab.locator('.nw[data-type="cal"]')).toHaveAttribute('data-z', 'm');
   });
 
+  test('calculator answers as you type, converts units and keeps the sum on Enter', async ({ newtab }) => {
+    await add(newtab, 'Calculator');
+    const f = newtab.getByLabel('Sum');
+    await f.fill('18% of 240');
+    await expect(newtab.locator('.nw-calc-out')).toHaveText('= 43.2');
+    await f.fill('5 kg in lb');
+    await expect(newtab.locator('.nw-calc-out')).toHaveText('= 11.0231 lb');
+    await f.press('Enter');
+    await expect.poll(async () => ((await stored(newtab))[0]?.d as { hist?: unknown[] } | undefined)?.hist).toEqual([{ q: '5 kg in lb', a: '11.0231 lb' }]);
+  });
+
+  test('water counts glasses, and breaks count down and glow when due', async ({ newtab }) => {
+    await add(newtab, 'Water and breaks');
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Add a glass of water' }).click();
+    await newtab.getByRole('button', { name: 'Add a glass of water' }).click();
+    await expect(newtab.locator('.nw[data-type="water"]')).toHaveAttribute('aria-label', 'Water, 2 of 8 glasses');
+    await newtab.getByRole('button', { name: 'Water and breaks options' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'Breaks' }).click();
+    await newtab.keyboard.press('Escape');
+    await newtab.locator('.nw[data-type="water"]').getByRole('button', { name: 'Start' }).click();
+    await expect(newtab.locator('.nw[data-type="water"]')).toHaveAttribute('aria-label', 'Breaks, 45 min to go');
+    await expect.poll(async () => ((await stored(newtab))[0]?.d as { next?: number } | undefined)?.next).toBeGreaterThan(0);
+    const [w] = await stored(newtab);
+    await seed(newtab, { ['w_' + w.id]: { ...w, d: { ...(w.d as object), next: Date.now() - 1000 } } });
+    await expect(newtab.locator('.nw[data-type="water"]')).toHaveAttribute('data-due', '');
+  });
+
+  test('pomodoro: Start shows the time left in the tab title, and Skip moves to the break', async ({ newtab }) => {
+    await add(newtab, 'Pomodoro timer');
+    await newtab.keyboard.press('Escape');
+    await newtab.locator('.nw[data-type="timer"]').getByRole('button', { name: 'Start' }).click();
+    await expect(newtab).toHaveTitle(/^2[45]:\d\d · Work$/);
+    await newtab.getByRole('button', { name: 'Pomodoro timer options' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'Rounds' }).click();
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Skip to the break' }).click();
+    await expect(newtab.locator('.nw[data-type="timer"]')).toContainText('Break');
+    await expect(newtab).toHaveTitle('New Tab');
+    await expect.poll(async () => (await stored(newtab))[0]?.d).toMatchObject({ mode: 'break', round: 1 });
+  });
+
+  test('reading list: add a link, rename it, tick it off, and paste one on the card', async ({ newtab }) => {
+    await add(newtab, 'Reading list');
+    await newtab.keyboard.press('Escape');
+    await newtab.locator('.nw[data-type="read"]').getByRole('button', { name: 'Add a link' }).click();
+    await newtab.getByLabel('Link', { exact: true }).fill('example.com/blog/a-post');
+    await newtab.keyboard.press('Enter');
+    await newtab.getByLabel('Name for example.com/blog/a-post').fill('A post');
+    await newtab.getByLabel('Name for example.com/blog/a-post').press('Tab');
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw-rl-a')).toHaveText('A post');
+    await newtab.getByLabel('Read A post').check();
+    await expect(newtab.locator('.nw-rl.done')).toHaveCount(1);
+    await newtab.locator('.nw-slot').focus();
+    await newtab.locator('.nw-slot').evaluate((el) => {
+      const dt = new DataTransfer();
+      dt.setData('text', 'https://news.example.org/today');
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await expect(newtab.locator('.nw-rl-a').first()).toHaveText('news.example.org/today');
+    await expect.poll(async () => ((await stored(newtab))[0]?.d as { items?: unknown[] } | undefined)?.items).toHaveLength(2);
+  });
+
+  test('weather stays offline until you type a city, then asks Open-Meteo and keeps the answer', async ({ newtab, context }) => {
+    const asked: string[] = [];
+    await context.route(/open-meteo\.com/, (route) => {
+      const url = route.request().url();
+      asked.push(url);
+      const h = { 'access-control-allow-origin': '*' };
+      if (url.includes('geocoding')) return route.fulfill({ headers: h, json: { results: [{ name: 'Lisbon', latitude: 38.72, longitude: -9.14, country: 'Portugal', timezone: 'Europe/Lisbon' }] } });
+      return route.fulfill({ headers: h, json: {
+        current: { time: '2026-12-03T10:00', temperature_2m: 17.4, apparent_temperature: 16, precipitation: 0, weather_code: 1, wind_speed_10m: 9, is_day: 1 },
+        hourly: { time: Array.from({ length: 24 }, (_, i) => `2026-12-03T${String(i).padStart(2, '0')}:00`), temperature_2m: Array(24).fill(17), weather_code: Array(24).fill(1), precipitation_probability: Array(24).fill(0) },
+        daily: { time: ['2026-12-03', '2026-12-04'], temperature_2m_min: [11, 12], temperature_2m_max: [18, 19], weather_code: [1, 3], precipitation_probability_max: [0, 10] },
+      } });
+    });
+    await add(newtab, 'Weather');
+    await newtab.keyboard.press('Escape');
+    await newtab.waitForTimeout(300);
+    expect(asked).toEqual([]);
+    await newtab.locator('.nw[data-type="weather"]').getByRole('button', { name: 'Type your city' }).click();
+    await newtab.getByLabel('City', { exact: true }).fill('Lisbon');
+    await newtab.keyboard.press('Enter');
+    await newtab.getByRole('button', { name: 'Lisbon, Portugal' }).click();
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw[data-type="weather"]')).toHaveAttribute('aria-label', /^Weather in Lisbon: 63°/);
+    expect(asked.filter((u) => u.includes('api.open-meteo.com/v1/forecast'))).toHaveLength(1);
+    expect(asked.every((u) => !/email|name=[^L]/.test(u))).toBe(true);
+    await newtab.reload();
+    await expect(newtab.locator('.nw[data-type="weather"]')).toHaveAttribute('aria-label', /^Weather in Lisbon: 63°/);
+    expect(asked.filter((u) => u.includes('/v1/forecast'))).toHaveLength(1);
+  });
+
+  test('exchange rate: pick a pair, read the rate, and keep a rate for the chart', async ({ newtab, context }) => {
+    const asked: string[] = [];
+    await context.route(/open\.er-api\.com/, (route) => {
+      asked.push(route.request().url());
+      return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { result: 'success', rates: { USD: 1, BDT: 122.1, EUR: 0.92, GBP: 0.79, INR: 84.4, JPY: 151 } } });
+    });
+    await add(newtab, 'Exchange rate');
+    await newtab.keyboard.press('Escape');
+    expect(asked).toEqual([]);
+    await newtab.locator('.nw[data-type="fx"]').getByRole('button', { name: 'Pick currencies' }).click();
+    await newtab.getByLabel('From', { exact: true }).selectOption('USD');
+    await newtab.getByLabel('To', { exact: true }).selectOption('BDT');
+    await newtab.getByRole('button', { name: 'Add pair' }).click();
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw[data-type="fx"]')).toHaveAttribute('aria-label', /1 USD is 122\.10 BDT/);
+    expect(asked).toHaveLength(1);
+    const h = await newtab.evaluate(() => chrome.storage.local.get('fxh').then((r) => r.fxh as object));
+    expect(Object.keys(h)).toEqual(['USDBDT']);
+  });
+
+  test('moon and sun and prayer times work out the day from the place', async ({ newtab }) => {
+    await add(newtab, 'Prayer times');
+    await newtab.keyboard.press('Escape');
+    await newtab.getByRole('button', { name: 'Prayer times options' }).click();
+    await newtab.getByRole('button', { name: 'Edit', exact: true }).click();
+    await newtab.getByLabel('Place').fill('Dhaka');
+    await newtab.getByRole('button', { name: 'Set place' }).click();
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw[data-type="prayer"]')).toHaveAttribute('aria-label', /^Prayer times in Dhaka\. Next is (Fajr|Dhuhr|Asr|Maghrib|Isha) at /);
+    await add(newtab, 'Moon and sun');
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw[data-type="sky"]')).toHaveAttribute('aria-label', /^Moon and sun\. (New moon|Waxing|First|Full|Waning|Last)/);
+  });
+
+  test('recently closed and most visited ask Chrome first, and are not added without a yes', async ({ newtab }) => {
+    await newtab.evaluate(() => {
+      (window as unknown as { asks: unknown[] }).asks = [];
+      chrome.permissions.request = ((p: unknown) => ((window as unknown as { asks: unknown[] }).asks.push(p), Promise.resolve(false))) as typeof chrome.permissions.request;
+    });
+    await add(newtab, 'Most visited');
+    await newtab.waitForTimeout(300);
+    await expect(newtab.locator('.nw-slot')).toHaveCount(0);
+    expect(await newtab.evaluate(() => (window as unknown as { asks: unknown[] }).asks)).toEqual([{ permissions: ['topSites'] }]);
+    await newtab.evaluate(() => (chrome.permissions.request = (() => Promise.resolve(true)) as typeof chrome.permissions.request));
+    await newtab.getByRole('button', { name: 'Recently closed tabs', exact: true }).click();
+    await expect(newtab.locator('.nw[data-type="closed"]')).toBeVisible();
+  });
+
   test('every widget draws in the gallery in every shape and style without an error', async ({ newtab }) => {
     const errs: string[] = [];
     newtab.on('pageerror', (e) => errs.push(e.message));

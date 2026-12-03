@@ -1,9 +1,10 @@
 # Nex Tab privacy policy
 
-_Last updated: 2 December 2026_
+_Last updated: 3 December 2026_
 
 Nex Tab does not collect, sell or share any data. It makes no network requests of its own, except for
-Photo of the day, which is off unless you turn it on (see below).
+Photo of the day, which is off unless you turn it on, and the Weather and Exchange rate widgets, which
+ask only once you add them (see below).
 
 **What it stores, and where**
 
@@ -34,7 +35,31 @@ Photo of the day, which is off unless you turn it on (see below).
   made without cookies or a referrer. See the Wikimedia privacy policy at
   https://foundation.wikimedia.org/wiki/Policy:Privacy_policy.
 - The picture and its credit are kept on this computer (IndexedDB and local storage) and reused offline.
-- While the switch is off, Nex Tab makes no network requests at all.
+- While the switch is off, and no Weather or Exchange rate widget is on the page, Nex Tab makes no
+  network requests at all.
+
+**Weather widget (optional)**
+
+- Once you add Weather and pick a city, Nex Tab asks Open-Meteo (`api.open-meteo.com`) for that place's
+  forecast, at most once every 30 minutes. It sends only the place's latitude and longitude, rounded to
+  about a kilometre. When you search for a city, the name you type and your browser's language go to
+  Open-Meteo's place search (`geocoding-api.open-meteo.com`). Open-Meteo sees your IP address, as any
+  website would. See https://open-meteo.com/en/terms.
+- The last forecast is kept on this computer (`storage.local`) so it shows offline. The city you chose
+  syncs like your other widget settings.
+
+**Exchange rate widget (optional)**
+
+- Once you add Exchange rate, Nex Tab downloads the day's rates against the US dollar from the source
+  you pick: ExchangeRate-API (`open.er-api.com`, the default), the free Currency API on jsDelivr
+  (`cdn.jsdelivr.net`) or the European Central Bank's rates through Frankfurter (`api.frankfurter.app`).
+  The request is the same for everyone: it does not name your currencies or amounts. The source sees
+  your IP address, as any website would.
+- The rates, and one rate a day for 14 days to draw the chart, are kept on this computer
+  (`storage.local`).
+
+All of these requests are made without cookies or a referrer. Removing the widget deletes its kept
+copies.
 
 **Permissions**
 
@@ -42,8 +67,17 @@ Photo of the day, which is off unless you turn it on (see below).
 - `search`: to send searches to your default search engine.
 - `favicon`: to show each bookmark's site icon.
 
+Three optional permissions are asked for only when you add the widget that needs them, and are given
+back when you remove it:
+
+- `sessions` and `tabs`: Recently closed lists the tabs and windows you closed and reopens one when you
+  click it. The list is read when the page draws and is not kept.
+- `topSites`: Most visited shows Chrome's own list of your most visited sites. Sites you hide are kept
+  in your widget settings.
+
 Nex Tab has no background process, no access to the websites you visit, no analytics and no ads.
-Photo of the day needs no extra permission, because Wikimedia allows these requests from any page.
+Photo of the day, Weather and Exchange rate need no extra permission, because these services allow
+requests from any page.
 Removing the extension removes everything it stored on this computer.
 
 Questions: open an issue at https://github.com/mrhossen/NexChome/issues.

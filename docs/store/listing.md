@@ -21,11 +21,11 @@ Nex Tab replaces the new tab page with something quiet: one search bar, the site
 • A welcome line, such as "Good morning, Sam", that follows the time of day. Turn it off any time.
 • Small extras: press 1–9 to open a bookmark, paste a link to add it, type "gh react" to search a site, colors that follow the time of day, zen mode, and a code to share your look.
 • Photo of the day from Wikimedia Commons, with its credit. Off by default.
-• Optional widgets you can drag and resize: sticky notes, a to-do list, today's focus, countdowns, a focus timer, habit dots, your own lines and year progress.
+• Optional widgets you can drag and resize, in up to five shapes each: clocks and world clocks, a calendar and events, sticky notes, a to-do list, today's focus, countdowns, a Pomodoro timer, habit dots, a calculator with unit conversion, water and breaks, weather, moon and sun, prayer times, exchange rates, recently closed tabs, most visited sites, a reading list, a quote or word of the day, your own lines and year progress. A gallery shows each one before you add it.
 
-Light by design. Nex Tab has no background process, never runs on the websites you visit, and makes no network requests unless you turn on Photo of the day. The page loads about 20 KB at first paint.
+Light by design. Nex Tab has no background process, never runs on the websites you visit, and makes no network requests unless you turn on Photo of the day or add the Weather or Exchange rate widget. The page loads about 20 KB at first paint.
 
-Private by design. Your settings and bookmarks sync through your own Chrome account. Photos you add stay on your computer. Nothing is collected. The only request Nex Tab can make is Photo of the day, off by default, which downloads a picture from Wikimedia Commons; Wikimedia then sees your IP address, as any website would.
+Private by design. Your settings and bookmarks sync through your own Chrome account. Photos you add stay on your computer. Nothing is collected. Nex Tab makes a request only for Photo of the day (off by default, from Wikimedia Commons), Weather (Open-Meteo, sent only the rounded location of the city you pick) and Exchange rate (the day's public rates). Each service sees your IP address, as any website would. Recently closed and Most visited ask Chrome's permission when you add them and give it back when you remove them.
 
 When you open your first new tab, Chrome asks whether to keep the new page. Choose Keep it. Only one extension can control the new tab, so turn off any other new tab extension first.
 
@@ -50,10 +50,12 @@ Regenerate the icons and promo tile with `npm run icons`, and screenshots with
 - `storage`: saves the person's settings, bookmarks and widgets, and syncs them through their Chrome account.
 - `search`: sends text typed in the search bar to the person's default search engine with the chrome.search API.
 - `favicon`: shows each bookmark's website icon from Chrome's local icon store. No network request is made.
+- `sessions` and `tabs` (optional, asked only when the person adds the Recently closed widget, removed with it): list recently closed tabs and windows and reopen one on click.
+- `topSites` (optional, asked only when the person adds the Most visited widget, removed with it): show Chrome's list of most visited sites.
 
-**Remote code:** No, I am not using remote code. (Photo of the day downloads an image and its credit text from Wikimedia Commons, never code.)
+**Remote code:** No, I am not using remote code. (Photo of the day downloads an image and its credit text from Wikimedia Commons; Weather and Exchange rate download JSON data. Never code.)
 
-**Data usage:** The extension does not collect any of the listed data types. Photo of the day, off by default, fetches a public image from Wikimedia Commons and sends nothing about the person. Tick all three certifications
+**Data usage:** The extension does not collect any of the listed data types. Photo of the day, off by default, fetches a public image from Wikimedia Commons and sends nothing about the person. The optional Weather widget sends the rounded coordinates of the city the person picks to Open-Meteo to get a forecast; it is not stored or used by the developer. Exchange rate fetches the same public rate list for everyone. Tick all three certifications
 (not sold, not used for unrelated purposes, not used for creditworthiness).
 
 **Privacy policy URL:** https://github.com/mrhossen/NexChome/blob/main/PRIVACY.md

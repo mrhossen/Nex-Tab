@@ -204,3 +204,49 @@ quick list of widgets in the tab stays for a one-click add.
 
 Faces that share data (Calendar and Birthdays and events) share one sync reader, so the frame runs each reader
 once per change. Widget code is now about 40 KB of the 60 KB budget; the frame is 9.0 KB.
+
+## More widgets, network widgets and optional permissions (0.12.0)
+
+Plan step 30. Eleven new widgets, each its own file, all one per page:
+
+- **Pomodoro timer** (`timer`, renamed from Focus timer): Digits, Ring and Rounds. 25 or 50 minutes of work,
+  5 or 10 of break, a long break after four rounds. While it runs the tab title shows the time left. A soft chime
+  plays only if the tab is open when a part ends; there is no background timer and no notification.
+- **Calculator** (`calc`): Line and Keys. Its own small parser, never `eval`: + − × ÷ ^, brackets, percent
+  ("18% of 240", and "200 + 10%" as on a pocket calculator), and length, weight, volume and temperature units
+  ("5 kg in lb"). Enter keeps the sum; the last 6 are kept.
+- **Water and breaks** (`water`): glasses toward a daily goal that starts again at midnight, or a countdown to the
+  next break that glows when one is due. Page only, nothing reminds you when no tab is open.
+- **Weather** (`weather`): Now, Hourly and Week, from Open-Meteo. The unit is chosen from the browser's locale
+  (°F for the US and the few other places that use it), with no setting. The forecast is kept for 30 minutes.
+- **Moon and sun** (`sky`): phase, sunrise and sunset worked out on the page from the place, with no request.
+- **Prayer times** (`prayer`): worked out on the page. Karachi method and Hanafi Asr by default, with MWL, ISNA,
+  Egypt, Makkah and Gulf, ±30 minutes per prayer, and the Hijri date from the browser (Umm al-Qura, ±1 day).
+  Dhuhr is a minute after noon, as most published timetables print it.
+- **Exchange rate** (`fx`): Rate, Convert, Chart and Compare (up to 4 pairs). Rates come from ExchangeRate-API by
+  default, or the Currency API on jsDelivr, or the ECB through Frankfurter; every source is asked for USD rates
+  and the pairs are worked out on the page, so the request never names your currencies. One rate a day for 14
+  days is kept on this computer to draw the chart.
+- **Recently closed** (`closed`) and **Most visited** (`top`): Chrome's own lists. Most visited lets you hide a
+  site and show the hidden ones again.
+- **Reading list** (`read`): paste or type links, tick them read; read ones clear after a week. At most 40.
+- **Quote or word** (`quote`): one of 100 quotes or 100 words a day, with Show another.
+
+**Places.** Moon and sun and Prayer times use the place set on the widget, else the Weather widget's city, else
+the time zone's main city from a table built from the system's `zone.tab` (`wd-places.js`, 418 zones, 4.4 KB,
+loaded only when needed). A place can be typed as a city or as "lat, lon".
+
+**Network.** All widget requests go through one file, `net.js`, which keeps each answer in `storage.local` with
+its time, asks again only when it is older than the widget's limit, shows the last copy offline, and sends no
+cookies or referrer. `npm run size` allows `fetch` in no other widget file and fails if `net.js` names a host
+outside its list of five. Nothing is asked until the widget is on the page and has a place or pairs; the
+gallery's examples never go online.
+
+**Optional permissions.** `sessions` and `tabs` (Recently closed) and `topSites` (Most visited) are optional.
+They are asked when the widget is added, from the click itself so Chrome shows its prompt, and given back when
+the widget is removed (asked again on Undo). Without them the card shows an Allow button. The size check fails
+on any other optional permission.
+
+**Weight.** The widget code is now about 76 KB, so the widget budget went from 60 to 78 KB (Rahat, 3 December 2026): the three data files (places, quotes,
+words) are about 10 KB of it, and the rest is the eleven faces and their shared CSS. Each face still loads only
+when its widget is on the page, so a page with one widget loads the frame (about 15 KB) plus that face.

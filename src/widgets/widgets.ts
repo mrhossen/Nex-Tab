@@ -6,7 +6,7 @@ import '../styles/widgets.css';
 import { $, stage } from '../app';
 import { drop, put, stable } from '../core/store';
 import { btn, clamp, mk, type Ctx, type Face, type Widget } from './kit';
-import { firstShape, MAX_WIDGETS, ROOM, SIZES, widgetCounts, WTYPES, type Shape, type WType } from './types';
+import { firstShape, MAX_WIDGETS, PERMS, ROOM, SIZES, widgetCounts, WTYPES, type Shape, type WType } from './types';
 
 export type { Widget };
 export const HUES = [255, 160, 70, 30, 345, 300];
@@ -263,6 +263,7 @@ function slotFor(w: Widget): HTMLElement {
     if (!f?.paste || (e.target as Element).closest('input, textarea') || !f.paste(w, e.clipboardData?.getData('text') ?? '')) return;
     e.preventDefault();
     e.stopPropagation();
+    saveWidget(w);
     redraw(w);
   });
   place(slot, w);
@@ -484,6 +485,8 @@ export const gallery = (type?: WType) => import('./gallery').then((g) => g.open(
 export async function addWidget(type: WType, z = firstShape(type), look: Partial<Widget> = {}): Promise<void> {
   const T = WTYPES[type];
   if (cannotAdd(type, z)) return;
+  // Chrome asks for the permission now, while the click still counts, and only then is the widget added.
+  if (PERMS[type] && !(await chrome.permissions.request({ permissions: PERMS[type] }).catch(() => false))) return;
   await faces([type]);
   if (look.k === 'photo') await loadPics();
   const w: Widget = { id: uid(), type, z, v: T.v[0][0], k: type === 'note' ? 'tint' : 'card', c: type === 'note' ? 3 : 0, b: 'moon', p: 'waves', a: 'tr', gx: 0, gy: 0, ...look, d: FACES[type]!.clean({}) };

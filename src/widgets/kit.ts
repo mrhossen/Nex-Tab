@@ -30,6 +30,8 @@ export interface Ctx {
   all: () => Widget[];
   /** Shows a short message with Undo for 7 seconds. */
   toast: (text: string, undo: () => void) => void;
+  /** Set in the gallery: show example content, and touch no network, permission or storage. */
+  demo?: true;
 }
 /** One widget's own file. clean checks saved data; draw fills the card; edit fills the options' edit page. */
 export interface Face {

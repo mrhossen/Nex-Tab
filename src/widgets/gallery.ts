@@ -14,7 +14,17 @@ const DESC: Record<WType, string> = {
   todo: 'Tasks you tick off, as a list, a ring or a count.',
   focus: 'One line for the day. It clears itself tomorrow.',
   countdown: 'Days until, or since, a date you pick.',
-  timer: '25 minutes of work, then a 5 minute break.',
+  timer: '25 minutes of work, then a 5 minute break, and a long break after round 4. The tab title shows the time left, and a soft chime plays at the end.',
+  weather: 'Now, the next hours or the week, for the city you type. The only widget besides Exchange rate that goes online: Open-Meteo, at most every 30 minutes.',
+  sky: 'The moon\'s phase, sunrise and sunset, worked out on your computer from the date and your place.',
+  prayer: 'The five prayer times and the next one, worked out on your computer. Karachi method and Hanafi Asr by default; both can be changed.',
+  fx: 'Exchange rates for the currencies you pick, checked at most every hour. Mid-market by default, with links to Wise, Google and Xe.',
+  calc: 'Type a sum and the answer shows as you type. Units and percentages too: 5 kg in lb, 18% of 240.',
+  water: 'Glasses of water toward a daily goal, or a countdown to your next break. On the page only, no notifications.',
+  quote: 'A short quote or a word with its meaning, new each day. They ship with Nex Tab, so it works offline.',
+  read: 'Links you want to read later. Paste one on the card to add it, and tick it off once read.',
+  closed: 'Your recently closed tabs and windows. Click one to bring it back. Chrome asks for your OK when you add it.',
+  top: 'The sites you visit most, from Chrome. Hide any you like. Chrome asks for your OK when you add it.',
   habits: 'A dot a day for each habit. Click a dot to mark it.',
   lines: 'Lines you write yourself. A different one shows each day.',
   year: 'How much of the year has passed. The bigger sizes add the day, the week and the month.',
@@ -22,7 +32,7 @@ const DESC: Record<WType, string> = {
   events: 'Birthdays, anniversaries and one-off dates you add yourself. The calendar shows them too.',
   world: 'The time in up to six cities, with your own local time first. Slide the time to see what it will be there later. Time zones come from the browser, so nothing is downloaded.',
 };
-const NEW = new Set(['clock', 'cal', 'pad', 'events', 'world']);
+const NEW = new Set(['timer', 'weather', 'sky', 'prayer', 'fx', 'calc', 'water', 'quote', 'read', 'closed', 'top']);
 /** Example content, so each card shows what it looks like. It is never saved. */
 const DEMO: Partial<Record<WType, () => Record<string, unknown>>> = {
   pad: () => ({ text: 'Ideas\n\nA calm page with only what I use.\nClock top right, to-do under it.' }),
@@ -32,7 +42,14 @@ const DEMO: Partial<Record<WType, () => Record<string, unknown>>> = {
   countdown: () => ({ title: 'Launch', date: dayKey(plusDays(23)), from: dayKey(plusDays(-37)) }),
   habits: () => ({ list: ['Read', 'Walk', 'Water', 'Sleep early'].map((name, i) => ({ name, days: Array.from({ length: 35 }, (_, j) => j).filter((j) => (j * 7 + i * 3 + 1) % (i + 3)).map((j) => dayKey(plusDays(-j))) })) }),
   lines: () => ({ text: 'Make it work, then make it small.\nOne thing at a time.' }),
-  timer: () => ({ mode: 'work', endsAt: null, left: 18 * 60e3 + 24e3, msg: '' }),
+  timer: () => ({ mode: 'work', endsAt: null, left: 18 * 60e3 + 24e3, msg: '', round: 2 }),
+  weather: () => ({ city: { n: 'Lisbon', lat: 38.72, lon: -9.14 } }),
+  sky: () => ({ place: { n: 'Dhaka', lat: 23.7, lon: 90.4, tz: 'Asia/Dhaka' }, v: 'both' }),
+  prayer: () => ({ place: { n: 'Dhaka', lat: 23.7, lon: 90.4, tz: 'Asia/Dhaka' } }),
+  fx: () => ({ pairs: [['USD', 'BDT'], ['EUR', 'USD'], ['GBP', 'BDT'], ['USD', 'INR']], amt: 100 }),
+  calc: () => ({ hist: [{ q: '18% of 240', a: '43.2' }, { q: '5 kg in lb', a: '11.0231 lb' }, { q: '72 f in c', a: '22.2222 °C' }] }),
+  water: () => ({ goal: 8, n: 5, day: dayKey(), every: 45, next: Date.now() + 17 * 6e4 }),
+  read: () => ({ items: [['https://web.dev/articles/vitals', 'Web Vitals'], ['https://www.smashingmagazine.com/2026/11/calm-interfaces/', ''], ['https://developer.chrome.com/docs/extensions/develop', 'Extensions: develop'], ['https://en.wikipedia.org/wiki/Pomodoro_Technique', 'Pomodoro Technique'], ['https://example.com/long-read', '']].map(([u, n], i) => ({ u, n, at: Date.now() - i * 864e5, r: i === 3 ? Date.now() : 0 })) }),
 };
 const SHORT = { c: 'Circle', p: 'Pill', s: 'Small', m: 'Medium', l: 'Large', x: 'Extra large' };
 
@@ -119,7 +136,7 @@ function ctl(): void {
   opts.replaceChildren(...kids);
 }
 /** Cards in the gallery are examples: ticking a box changes the example, and nothing is saved. */
-const gctx: Ctx = { save: () => {}, redraw: () => draw(), edit: () => null, close: () => {}, card: () => null, all: () => [], toast: () => {} };
+const gctx: Ctx = { save: () => {}, redraw: () => draw(), edit: () => null, close: () => {}, card: () => null, all: () => [], toast: () => {}, demo: true };
 function draw(): void {
   const T = WTYPES[g.type], s = sel();
   view.replaceChildren(...([...T.z] as Shape[]).map((z) => {

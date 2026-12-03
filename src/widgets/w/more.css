@@ -1,0 +1,100 @@
+/* The widgets added in 0.12: Pomodoro, Calculator, Water and breaks, Weather, Moon and sun, Prayer times, Exchange
+   rate, Recently closed, Most visited, Reading list, Quote or word. Loaded with the first of them on the page. */
+/* Pomodoro: four rounds as dots. */
+.nw-pom { flex: none; display: flex; gap: 6px; }
+.nw-pom i { width: 10px; height: 10px; border-radius: 50%; background: var(--seg-track); }
+.nw-pom i.on { background: var(--wa); }
+.nw-pom i.now { box-shadow: inset 0 0 0 2px var(--wa); }
+.nw[data-z="l"] .nw-pom { gap: 10px; } .nw[data-z="l"] .nw-pom i { width: 14px; height: 14px; }
+/* Calculator. */
+.nw-calc-in { flex: none; width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--surface-edge); border-radius: 10px; background: var(--seg-track); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.nw-calc-in::placeholder { color: var(--ink-muted); }
+.nw-calc-in:focus { outline: 2px solid var(--wa); outline-offset: 1px; }
+.nw-calc-out { flex: none; min-height: 26px; font-size: 21px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nw[data-z="p"] .nw-calc-out { max-width: 45%; }
+.nw-calc-tip { margin-top: auto; }
+.nw-calc-h { min-height: 0; overflow: hidden; }
+.nw-calc-row { display: flex; gap: 8px; min-width: 0; padding: 2px 4px; border: 0; border-radius: 6px; background: none; color: var(--ink-muted); font-size: 12px; text-align: left; }
+.nw-calc-row:hover { background: var(--seg-track); }
+.nw-calc-row span { flex: 1; } .nw-calc-row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.nw-calc-m { flex-direction: row; gap: 12px; }
+.nw-keys { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.nw-calc-m .nw-keys { width: 150px; gap: 3px; }
+.nw-key { height: 30px; border: 0; border-radius: 9px; background: var(--seg-track); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
+.nw-calc-m .nw-key { height: 23px; font-size: 12px; border-radius: 7px; }
+.nw-key:hover { background: var(--seg-thumb); }
+.nw-key.op { color: var(--wa); } .nw-key.eq { background: var(--wa); color: var(--on-wa); }
+/* Water and breaks. */
+.nw-cbtn { display: grid; place-items: center; border: 0; padding: 0; background: none; color: inherit; border-radius: 50%; }
+.nw-glasses { flex: none; display: flex; flex-wrap: wrap; gap: 3px; color: var(--ink-muted); }
+.nw-glasses span { display: grid; } .nw-glasses .w { fill: transparent; }
+.nw-glasses span.on { color: var(--wa); } .nw-glasses span.on .w { fill: var(--wa); }
+.nw[data-due] { box-shadow: 0 0 0 2px var(--wa), 0 0 28px color-mix(in srgb, var(--wa) 45%, transparent); animation: nw-glow 2.4s ease-in-out infinite alternate; }
+@keyframes nw-glow { to { box-shadow: 0 0 0 2px var(--wa), 0 0 8px color-mix(in srgb, var(--wa) 20%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .nw[data-due] { animation: none; } }
+/* Moon and sun. */
+.nw { --moon-lit: #f1ecd8; --moon-dark: color-mix(in srgb, var(--ink) 14%, transparent); }
+.nw-moon { flex: none; display: grid; place-items: center; }
+.nw-moon svg { filter: drop-shadow(0 0 6px rgb(241 236 216 / .25)); }
+.nw-arc { flex: none; display: grid; place-items: center; }
+.nw-sunrow { flex: none; justify-content: space-between; }
+.nw-sunrow b, .nw-pt-r b, .nw-pax b { font-variant-numeric: tabular-nums; font-weight: 650; }
+/* Prayer times. */
+.nw-pt { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.nw-pt-r { display: flex; justify-content: space-between; gap: 8px; padding: 1px 8px; border-radius: 7px; font-size: 12.5px; }
+.nw-pt-r.sub { color: var(--ink-muted); }
+.nw-pt-r.on { background: color-mix(in oklab, var(--wa) 18%, transparent); color: var(--ink); font-weight: 650; }
+.nw-pday { flex: none; position: relative; height: 10px; margin: 6px 0; border-radius: 99px; background: linear-gradient(to right, var(--seg-track), color-mix(in oklab, var(--wa) 30%, transparent) 50%, var(--seg-track)); }
+.nw-pday i { position: absolute; top: -3px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink-muted); }
+.nw-pday i.on { background: var(--wa); }
+.nw-pday span { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.nw-pax { flex: none; justify-content: space-between; text-align: center; }
+.nw-adj { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.nw-adj label { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--ink-muted); }
+/* Weather. */
+.nw-wx { --sun: oklch(.84 .15 80); --moonc: oklch(.9 .04 95); --cloud: color-mix(in srgb, var(--ink) 55%, transparent); --rain: oklch(.72 .12 240); --snow: #e9eef7; flex: none; display: grid; place-items: center; }
+.nw-hrs { flex: none; justify-content: space-between; align-items: stretch; min-height: 0; }
+.nw-hrs .nw-col { gap: 4px; } .nw-hrs b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.nw-rainp { font-size: 10px; color: oklch(.72 .12 240); }
+.nw-hcol { justify-content: space-around; }
+.nw-days { flex: none; justify-content: space-around; min-width: 0; gap: 2px; }
+.nw-day { gap: 8px; font-size: 12.5px; } .nw-day b { width: 30px; font-variant-numeric: tabular-nums; } .nw-day .nw-s { width: 30px; }
+.nw-dn2 { width: 40px; flex: none; }
+.nw-dbar { flex: 1; position: relative; height: 5px; border-radius: 99px; background: var(--seg-track); }
+.nw-dbar span { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(to right, oklch(.75 .1 220), oklch(.8 .14 70)); }
+.nw-stale, .nw-credit { flex: none; font-size: 11px; }
+/* Exchange rate. */
+.nw-fxr { flex: none; gap: 8px; font-size: 13px; } .nw-fxr b { font-variant-numeric: tabular-nums; }
+.nw-up, .nw-down { flex: none; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nw-up { color: oklch(.72 .15 150); } .nw-down { color: oklch(.68 .17 25); }
+.nw:is([data-k="solid"], [data-k="photo"]) :is(.nw-up, .nw-down) { color: inherit; }
+.nw-spark { flex: none; display: grid; }
+.nw-fxl { flex: none; gap: 10px; } .nw-fxl a { align-self: center; }
+/* Recently closed and Most visited. */
+.nw-tiles { display: grid; gap: 4px; min-height: 0; } .nw-tiles.c2 { grid-template-columns: repeat(2, 1fr); } .nw-tiles.c4 { grid-template-columns: repeat(4, 1fr); }
+.nw-tiles.row { display: flex; justify-content: space-between; width: 100%; }
+.nw[data-z="m"] .nw-tiles.c4 { row-gap: 0; } .nw[data-z="m"] .nw-tiles .nw-ic.lg { width: 34px; height: 34px; } .nw[data-z="m"] .nw-tiles .nw-tile { padding: 2px; }
+/* Reading list. */
+.nw-rl { flex: none; gap: 8px; min-height: 26px; }
+.nw-rl input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--wa); }
+.nw:is([data-k="solid"], [data-k="photo"]) .nw-rl input { accent-color: var(--on-acc); }
+.nw-rl-a { color: var(--ink); text-decoration: none; font-size: 13px; } .nw-rl-a:hover { text-decoration: underline; }
+.nw-rl.done .nw-rl-a, .nw-rc.done { color: var(--ink-muted); text-decoration: line-through; }
+.nw-rcs { display: grid; gap: 6px; min-height: 0; } .nw-rcs.two { grid-template-columns: 1fr 1fr; }
+.nw-rc { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border-radius: 12px; background: var(--seg-track); color: var(--ink); text-decoration: none; }
+.nw-rc:hover { background: var(--seg-thumb); } .nw-rc small { color: var(--ink-muted); font-size: 11px; }
+/* Quote or word. */
+.nw-q { margin: 0; font-family: var(--font-serif, Georgia, 'Times New Roman', serif); font-size: 16px; line-height: 1.35; overflow: hidden; }
+.nw-q.sm { font-size: 14px; } .nw-q.lg { font-size: 22px; line-height: 1.3; } .nw-q.long { font-size: 13.5px; }
+.nw[data-z="s"] .nw-q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.nw[data-z="p"] .nw-q { flex: 1; min-width: 0; }
+.nw-who { flex: none; font-size: 11.5px; color: var(--ink-muted); }
+.nw[data-z="p"] .nw-who { max-width: 30%; text-align: right; }
+.nw-word { font-family: var(--font-serif, Georgia, 'Times New Roman', serif); font-size: 22px; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.nw-word.lg { font-size: 30px; }
+.nw-more2 { align-self: flex-end; }
+.nw-wbody { display: contents; }
+.nw[data-z="s"] .nw-glasses svg { width: 11px; height: 15px; }
+.nw a.nw-link, .nw a.nw-tile { text-decoration: none; color: var(--ink); }
+.nw a.nw-link small { text-decoration: none; }
+.nw[data-z="s"] .nw-tiles.c2 { gap: 0; } .nw[data-z="s"] .nw-tiles.c2 .nw-ic.lg { width: 36px; height: 36px; }

@@ -19,29 +19,31 @@ glass look. It is built to weigh almost nothing.
   its window directly. The builder loads only when the tab opens.
 - **Widgets** in six shapes (Circle, Pill, Small, Medium, Large, Extra large) on a grid, each with its own
   designs and six styles (Card, Tinted, Solid, Clear, Photo, Pattern) and colors: clock, multi-city clock,
-  calendar, notes, sticky notes, birthdays and events, to-do, today's focus, countdown, focus timer, habit dots,
-  your own lines, year progress and project links. The gallery shows each one in every shape before you add it.
+  calendar, notes, sticky notes, birthdays and events, to-do, today's focus, countdown, Pomodoro timer, habit
+  dots, calculator (with units), water and breaks, weather, moon and sun, prayer times, exchange rate, recently
+  closed, most visited, reading list, quote or word of the day, your own lines, year progress and project links. The gallery shows each one in every shape before you add it.
   Drag one and it snaps to the nearest corner. Off by default; the page holds 8 small squares of widgets.
 
 ## How light it is
 
 No background worker, no scripts on other sites, no third-party code, and no network requests unless you
-turn on Photo of the day (Wikimedia Commons, off by default). The page loads about 23 KB (compressed) at
+turn on Photo of the day (Wikimedia Commons, off by default) or add the Weather (Open-Meteo) or Exchange rate
+widget. See [PRIVACY.md](PRIVACY.md) for what each one sends. The page loads about 23 KB (compressed) at
 first paint; the settings panel, editor, wallpaper, dock, arrange mode and widget code load
 only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
 | First paint, compressed | 25 KB | ~23 KB |
-| All code, compressed | 45 KB | ~36 KB |
+| All code, compressed | 45 KB | ~37 KB |
 | Wallpaper (photos, photo of the day), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
 | Dock, loaded only when it is on | 4 KB | ~3 KB |
 | Arrange the page, loaded only when it opens | 4 KB | ~3 KB |
-| Widgets, loaded only when one is on the page (one file per widget) | 60 KB | ~40 KB |
+| Widgets, loaded only when one is on the page (one file per widget) | 78 KB | ~76 KB |
 | Theme tab builder, loaded only when that tab opens | 10 KB | ~8 KB |
 | Background processes, content scripts | 0 | 0 |
-| Network requests | 0 unless Photo of the day is on | the same |
-| Permissions | storage, search, favicon | the same |
+| Network requests | 0 unless Photo of the day, Weather or Exchange rate is on | the same |
+| Permissions | storage, search, favicon; optional sessions, tabs, topSites, asked only by the widgets that need them | the same |
 
 ## Try it
 

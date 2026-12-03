@@ -20,15 +20,28 @@ export const WTYPES = {
   todo: { name: 'To-do list', z: 'csml', v: [['list', 'List'], ['ring', 'Ring'], ['count', 'Count']], max: 1 },
   focus: { name: "Today's focus", z: 'psm', v: [['line', 'Line'], ['big', 'Big type']], max: 1 },
   countdown: { name: 'Countdown', z: 'cpsm', v: [['number', 'Number'], ['ring', 'Ring'], ['split', 'Weeks and days']], max: 3 },
-  timer: { name: 'Focus timer', z: 'csm', v: [['digits', 'Digits'], ['ring', 'Ring']], max: 1 },
+  timer: { name: 'Pomodoro timer', z: 'cpsml', v: [['digits', 'Digits'], ['ring', 'Ring'], ['rounds', 'Rounds']], max: 1 },
   habits: { name: 'Habit dots', z: 'csml', v: [['week', 'Week'], ['rings', 'Rings'], ['month', 'Month']], max: 1 },
   lines: { name: 'Your own lines', z: 'psm', v: [['plain', 'Plain'], ['quote', 'Quote']], max: 1 },
   year: { name: 'Year progress', z: 'cpsml', v: [['bar', 'Bar'], ['ring', 'Ring'], ['dots', 'Dots']], max: 1 },
   links: { name: 'Project links', z: 'smlx', v: [['list', 'List'], ['icons', 'Icons']], max: 1 },
   events: { name: 'Birthdays and events', z: 'cpsml', v: [['next', 'Next up'], ['list', 'List']], max: 1 },
   world: { name: 'Multi-city clock', z: 'psmlx', v: [['digital', 'Digital'], ['dials', 'Dials'], ['bars', 'Work hours']], max: 1 },
+  weather: { name: 'Weather', z: 'cpsml', v: [['now', 'Now'], ['hourly', 'Hourly'], ['week', 'Week']], max: 1 },
+  sky: { name: 'Moon and sun', z: 'cpsm', v: [['moon', 'Moon'], ['sun', 'Sun'], ['both', 'Both']], max: 1 },
+  prayer: { name: 'Prayer times', z: 'cpsml', v: [['next', 'Next'], ['list', 'List'], ['day', 'Day']], max: 1 },
+  fx: { name: 'Exchange rate', z: 'cpsml', v: [['rate', 'Rate'], ['convert', 'Convert'], ['chart', 'Chart'], ['compare', 'Compare']], max: 1 },
+  calc: { name: 'Calculator', z: 'psml', v: [['line', 'Line'], ['keys', 'Keys']], max: 1 },
+  water: { name: 'Water and breaks', z: 'csm', v: [['water', 'Water'], ['breaks', 'Breaks']], max: 1 },
+  quote: { name: 'Quote or word', z: 'psml', v: [['quote', 'Quote'], ['word', 'Word']], max: 1 },
+  read: { name: 'Reading list', z: 'sml', v: [['list', 'List'], ['cards', 'Cards']], max: 1 },
+  closed: { name: 'Recently closed tabs', z: 'sml', v: [['list', 'List'], ['tiles', 'Tiles']], max: 1 },
+  top: { name: 'Most visited', z: 'psml', v: [['tiles', 'Tiles'], ['list', 'List']], max: 1 },
 } satisfies Record<string, Meta>;
 export type WType = keyof typeof WTYPES;
+
+/** Widgets that need a Chrome permission, asked for when added and given back when removed. */
+export const PERMS: Partial<Record<WType, chrome.permissions.Permissions['permissions']>> = { closed: ['sessions', 'tabs'], top: ['topSites'] };
 
 /** The page holds 8 small squares of widgets, and at most 8 cards. */
 export const ROOM = 8, MAX_WIDGETS = 8;

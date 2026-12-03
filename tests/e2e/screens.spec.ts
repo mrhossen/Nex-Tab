@@ -175,6 +175,19 @@ test('widgets-011', async ({ newtab }) => {
   }
 });
 
+test('gallery-012', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'aurora', name: 'Alex' } });
+  await newtab.reload();
+  await newtab.click('#gear');
+  await newtab.click('#tab-widgets');
+  await newtab.getByRole('button', { name: 'Open gallery' }).click();
+  for (const t of ['Pomodoro timer', 'Weather', 'Moon and sun', 'Prayer times', 'Exchange rate', 'Calculator', 'Water and breaks', 'Quote or word', 'Reading list', 'Recently closed tabs', 'Most visited']) {
+    await newtab.getByRole('tab', { name: t }).click();
+    await newtab.waitForTimeout(350);
+    await newtab.screenshot({ path: `${dir}/gallery-${t.split(' ')[0].toLowerCase()}.png` });
+  }
+});
+
 /** A drawn landscape photo, so the wallpaper shots need no real photos. */
 async function landscape(page: import('@playwright/test').Page, sky: [string, string], hills: string[], name: string) {
   const data = await page.evaluate(([sky, hills]) => {

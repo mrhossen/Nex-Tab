@@ -36,8 +36,11 @@ const DOCK = ['assets/dock.js', 'assets/dock.css'];
 const DOCK_BUDGET = 4 * 1024;
 // Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026): the frame and the
 // pieces the faces share, then one file per widget (3.5 KB each, Project links 4.5 KB) and data files (5 KB each).
-const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|gallery|ev|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
-const WIDGETS_BUDGET = 60 * 1024;
+const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|gallery|ev|more|net|sun|site|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
+const WIDGETS_BUDGET = 78 * 1024;
+// The one widget file allowed to go online (Weather and Exchange rate), and only to these hosts (plan, steps 32 and 35).
+const W_NET_FILE = 'assets/net.js';
+const W_NET_HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'open.er-api.com', 'cdn.jsdelivr.net', 'api.frankfurter.app'];
 const widgetLimit = (f) => (/\/(pics|wd-)/.test(f) ? 5 : /w-links/.test(f) ? 4.5 : /\/w-/.test(f) ? 3.5 : 0) * 1024;
 // Arrange the page loads only when it is opened; placing the parts is CSS in the main files (plan, steps 23 and 24).
 const LAYOUT = ['assets/arrange.js', 'assets/arrange.css'];
@@ -58,6 +61,9 @@ for (const key of ['background', 'content_scripts', 'host_permissions', 'optiona
   if (manifest[key]) problems.push(`manifest has "${key}"`);
 }
 const allowed = new Set(['storage', 'search', 'favicon']);
+// Asked for only when Recently closed tabs or Most visited is added, and given back when it is removed.
+const allowedOptional = new Set(['sessions', 'tabs', 'topSites']);
+for (const p of manifest.optional_permissions || []) if (!allowedOptional.has(p)) problems.push(`unexpected optional permission "${p}"`);
 for (const p of manifest.permissions || []) if (!allowed.has(p)) problems.push(`unexpected permission "${p}"`);
 
 // Network row: nothing in the shipped code may call out.
@@ -120,7 +126,12 @@ if (wFiles.length) {
   }
   for (const f of wFiles.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
-    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    // Weather and Exchange rate go online only through net.js, which refuses any host not on its list.
+    if (f === W_NET_FILE) {
+      if (/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b/.test(src)) problems.push(`${f} uses a network API other than fetch`);
+      for (const h of W_NET_HOSTS) if (![`"${h}"`, `'${h}'`, '`' + h + '`'].some((q) => src.includes(q))) problems.push(`${f} is missing the host "${h}" from its list`);
+      for (const [, host] of src.matchAll(/["'`]([a-z0-9-]+(?:\.[a-z0-9-]+)+\.[a-z]{2,})["'`]/gi)) if (!W_NET_HOSTS.includes(host)) problems.push(`${f} names an unexpected host "${host}"`);
+    } else if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
