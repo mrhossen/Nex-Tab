@@ -250,3 +250,18 @@ on any other optional permission.
 **Weight.** The widget code is now about 76 KB, so the widget budget went from 60 to 78 KB (Rahat, 3 December 2026): the three data files (places, quotes,
 words) are about 10 KB of it, and the rest is the eleven faces and their shared CSS. Each face still loads only
 when its widget is on the page, so a page with one widget loads the frame (about 15 KB) plus that face.
+
+## Dock on top (0.13.0)
+
+Rahat asked for a way to put the dock at the top of the page. Bookmarks, Dock now has **Position**: Bottom (the
+default, as before) or Top. It is one setting, `dockPos`, saved with the others; the stage gets
+`data-dock-pos="top"` before the first frame, so the page never jumps.
+
+On top the shelf mirrors itself: icons sit at the top edge and magnify downward, the name bubble shows below the
+icon, the open-site hop bounces down, the edit button moves to the lower corner, Hide waits above the edge and
+comes back when the pointer reaches the top, and the Bar shelf hangs from the top edge with rounded lower corners.
+The page keeps clear of it the same way it does at the bottom: the centered column gets top padding, and placed
+layouts (Top, Left, Low, Custom) get a larger `--top`, so the Top layout's search bar sits under the dock. Narrow
+windows keep the widget row at the bottom without the dock's gap.
+
+**Weight.** About 0.2 KB of CSS in the dock's own file (2.9 of 4 KB) and 0.1 KB on the first paint (22.8 of 25 KB).

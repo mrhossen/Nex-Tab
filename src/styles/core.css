@@ -377,6 +377,10 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-dock]:not([data-dock-hide]) .stack { --bot: 94px; }
 .stage[data-dock-size="s"][data-dock]:not([data-dock-hide]) .stack { --bot: 86px; }
 .stage[data-dock-size="l"][data-dock]:not([data-dock-hide]) .stack { --bot: 104px; }
+/* Dock on top: the room moves to the top edge. */
+.stage[data-dock-pos="top"][data-dock]:not([data-dock-hide]) .center { padding-top: calc(var(--dock-icon) + 30px); padding-bottom: 0; }
+.stage[data-dock-pos="top"][data-dock] .credit { bottom: 28px; }
+.stage[data-dock-pos="top"][data-dock]:not([data-dock-hide]) .stack { --top: calc(var(--dock-icon) + 46px); --bot: 76px; }
 .part { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 #partGreet:has(> [hidden]), .stage[data-search="off"] #partSearch, .stage[data-bookmarks="off"] #partBm { display: none; }
 .part[data-card] { padding: 18px 22px; border-radius: 24px; }

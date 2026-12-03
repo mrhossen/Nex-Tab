@@ -65,7 +65,7 @@ const BOOKMARKS =
       '</div>' + note('Keep separate lists, such as Home and Work. Switch with the ← and → keys, or with the names under your bookmarks.')),
     ' data-bm-only') +
   sect('Dock',
-    item(sw('dock', 'Show dock') + note('A shelf at the bottom of the page with its own bookmarks. Drag a bookmark onto it, or use Move to dock when you edit one.')) +
+    item(sw('dock', 'Show dock') + note('A shelf at the bottom or top of the page with its own bookmarks. Drag a bookmark onto it, or use Move to dock when you edit one.')) +
     '<div id="dockOpts"></div>');
 
 const WIDGETS =

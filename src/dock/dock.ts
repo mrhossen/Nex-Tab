@@ -1,4 +1,4 @@
-// The dock: a Mac-style shelf at the bottom of the page with its own short list of bookmarks.
+// The dock: a Mac-style shelf at the bottom (or top) of the page with its own short list of bookmarks.
 // Its icons are bookmark tiles, so shape, color, site icons and your own icons all carry over.
 // Loads only when the dock is on.
 import './dock.css';
@@ -43,7 +43,7 @@ export function render(): void {
 }
 
 /* The Dock options in the Bookmarks tab. The panel keeps them in step with the settings. */
-const seg = (key: 'dockSize' | 'dockShelf' | 'dockShape' | 'dockFill', label: string) =>
+const seg = (key: 'dockPos' | 'dockSize' | 'dockShelf' | 'dockShape' | 'dockFill', label: string) =>
   `<div class="group"><div class="group-label">${label}</div><div class="seg" role="radiogroup" aria-label="${label}">` +
   CHOICES[key].map(([v, l]) => `<input type="radio" name="set-${key}" id="set-${key}-${v}" value="${v}" data-key="${key}"><label for="set-${key}-${v}">${l}</label>`).join('') + '</div></div>';
 const sw = (key: string, label: string) =>
@@ -51,8 +51,8 @@ const sw = (key: string, label: string) =>
 export function mountPanel(): void {
   const box = $('dockOpts');
   if (box.childElementCount) return;
-  box.innerHTML = seg('dockSize', 'Size') + seg('dockShelf', 'Shelf') + seg('dockShape', 'Icon shape') + seg('dockFill', 'Icon color') +
-    sw('dockMag', 'Magnify on hover') + sw('dockHide', 'Hide until the pointer reaches the bottom');
+  box.innerHTML = seg('dockPos', 'Position') + seg('dockSize', 'Size') + seg('dockShelf', 'Shelf') + seg('dockShape', 'Icon shape') + seg('dockFill', 'Icon color') +
+    sw('dockMag', 'Magnify on hover') + sw('dockHide', 'Hide until the pointer reaches the edge');
   box.querySelectorAll<HTMLInputElement>('input').forEach((el) => {
     const v = String(app.s[el.dataset.key as 'dockSize']);
     if (el.type === 'radio') el.checked = el.value === v;

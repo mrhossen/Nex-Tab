@@ -170,5 +170,7 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   stage.toggleAttribute('data-dock-hide', s.dock && s.dockHide);
   d.dockSize = s.dockSize;
   d.dockShelf = s.dockShelf;
+  if (s.dockPos === 'top') d.dockPos = 'top';
+  else delete d.dockPos;
   placeParts(stage, s.layout === 'col' ? null : s.layout === 'free' ? loadCached(LAY_CACHE, cleanLayout) : LAYOUTS[s.layout]);
 }

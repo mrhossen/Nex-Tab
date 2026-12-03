@@ -144,6 +144,9 @@ describe('dock settings', () => {
     expect(s.dockShelf).toBe('bar');
     expect(s.dockShape).toBe('match');
     expect(s.dockMag).toBe(true);
+    expect(s.dockPos).toBe('bottom');
+    expect(readSettings({ dockPos: 'top' }).dockPos).toBe('top');
+    expect(readSettings({ dockPos: 'left' }).dockPos).toBe('bottom');
   });
 });
 
