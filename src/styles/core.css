@@ -370,3 +370,30 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-dock-size="l"] { --dock-icon: 58px; }
 .stage[data-dock]:not([data-dock-hide]) .center { padding-bottom: calc(var(--dock-icon) + 30px); }
 .stage[data-dock]:not([data-dock-hide]) .credit { bottom: calc(var(--dock-icon) + 40px); }
+
+/* Page parts: the greeting, the search bar and the bookmarks. In the centered column they stack as before.
+   --top and --bot keep placed parts clear of the top edge, the corner buttons and the dock. */
+.stack { --top: 56px; --bot: 76px; }
+.stage[data-dock]:not([data-dock-hide]) .stack { --bot: 94px; }
+.stage[data-dock-size="s"][data-dock]:not([data-dock-hide]) .stack { --bot: 86px; }
+.stage[data-dock-size="l"][data-dock]:not([data-dock-hide]) .stack { --bot: 104px; }
+.part { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+#partGreet:has(> [hidden]), .stage[data-search="off"] #partSearch, .stage[data-bookmarks="off"] #partBm { display: none; }
+.part[data-card] { padding: 18px 22px; border-radius: 24px; }
+#partGreet[data-card] { width: auto; max-width: 100%; padding: 14px 26px; }
+#partGreet[data-card] .greet { margin: 0; }
+#partBm[data-card] .tile-icon { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Any other layout places each part from its --x, --y and --w, set before the first frame.
+   A window narrower than 760 px keeps the column. */
+@media (min-width: 761px) {
+  .stage[data-layout] .stack { position: absolute; inset: 0; grid-area: auto; width: auto; margin: 0; display: block; }
+  .stage[data-layout] .part {
+    position: absolute; width: var(--w, max-content); max-width: calc(100% - 32px);
+    left: calc(16px + var(--x) * (100% - 32px)); top: calc(var(--top) + var(--y) * (100% - var(--top) - var(--bot)));
+    translate: calc(var(--x) * -100%) calc(var(--y) * -100%);
+  }
+  #partGreet { --x: var(--greet-x); --y: var(--greet-y); }
+  #partSearch { --x: var(--search-x); --y: var(--search-y); --w: var(--search-w); }
+  #partBm { --x: var(--bm-x); --y: var(--bm-y); --w: var(--bm-w); }
+  .stage[data-layout] .empty { position: absolute; left: 50%; top: 44%; translate: -50% 0; }
+}

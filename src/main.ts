@@ -7,7 +7,8 @@ import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
 import { getIcons, onIconChange } from './core/icons';
 import { go, openUrl } from './core/nav';
-import { paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
+import { cleanLayout, LAY_CACHE } from './core/layout';
+import { loadCached, paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
 import { greeting, readSettings } from './core/settings';
 import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
 import { loadDock, loadEditor, loadPanel, loadPhoto, loadWidgets } from './lazy';
@@ -241,6 +242,11 @@ function apply(): void {
   renderSets();
   if (s.dock || document.getElementById('dockZone')) void loadDock().then((m) => m.render());
   $('empty').hidden = s.search || s.bookmarks;
+  // The greeting and the bookmarks can sit on a card, the same surface a widget uses.
+  for (const [id, on] of [['partGreet', s.cardGreet], ['partBm', s.cardBm]] as const) {
+    $(id).toggleAttribute('data-card', on);
+    $(id).classList.toggle('surface', on);
+  }
   renderGreeting();
   // The wallpaper code loads only with Glass on Photo. It also fetches the photo of the day when that is on.
   if (s.theme === 'glass' && s.bg === 'photo') void loadPhoto().then((m) => m.showPhoto());
@@ -353,6 +359,13 @@ function takeRemote(data: Record<string, unknown>): void {
       changed = true;
     }
   }
+  if ('layout' in data) {
+    const lay = data.layout ? cleanLayout(data.layout) : null;
+    if (stable(lay) !== stable(loadCached(LAY_CACHE, (v) => v))) {
+      cache(LAY_CACHE, lay);
+      changed = true;
+    }
+  }
   if (['set0', 'set1', 'set2'].some((k) => k in data)) {
     const merged = readSets([0, 1, 2].map((i) => ('set' + i in data ? data['set' + i] : app.sets[i])));
     if (stable(merged) !== stable(app.sets)) {
@@ -367,7 +380,7 @@ function takeRemote(data: Record<string, unknown>): void {
 }
 void loadAll().then((all) => {
   if (!all) return;
-  takeRemote({ settings: all.settings ?? null, set0: all.set0, set1: all.set1, set2: all.set2, dock: all.dock ?? null });
+  takeRemote({ settings: all.settings ?? null, set0: all.set0, set1: all.set1, set2: all.set2, dock: all.dock ?? null, layout: all.layout ?? null });
   // Saved themes from versions 0.2 to 0.4, which had a theme feature. Unknown settings are already ignored.
   if (all.themes) drop('themes');
   if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));

@@ -6,8 +6,9 @@ import { cleanItems, readSets } from '../core/bookmarks';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
-import { loadAll, put } from '../core/store';
-import { loadDock, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { cache, loadAll, put } from '../core/store';
+import { cleanLayout, LAY_CACHE } from '../core/layout';
+import { loadArrange, loadDock, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
@@ -134,6 +135,7 @@ $('reset').addEventListener('click', () => {
 void loadWallpaper().then((m) => m.mount());
 // The Dock options come with the dock's own file.
 void loadDock().then((m) => m.mountPanel());
+$('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.arrange(true)));
 
 /* ---------- Widgets ---------- */
 const PLUS_SMALL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
@@ -200,7 +202,7 @@ $('backupExport').addEventListener('click', async () => {
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : undefined;
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, dock: app.dock, widgets, chromeTheme: all.ctheme, photos }, null, 2);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.s, sets: app.sets, dock: app.dock, layout: all.layout, widgets, chromeTheme: all.ctheme, photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -224,6 +226,11 @@ $('backupInput').addEventListener('change', async (e) => {
     app.sets = readSets(data.sets);
     saveSettings();
     [0, 1, 2].forEach(saveSet);
+    if (data.layout) {
+      const lay = cleanLayout(data.layout);
+      cache(LAY_CACHE, lay);
+      put('layout', lay);
+    }
     if (Array.isArray(data.dock)) {
       app.dock = cleanItems(data.dock);
       saveDock();

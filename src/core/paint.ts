@@ -1,5 +1,6 @@
 // Turns settings into attributes on the page root. Used by the first-paint script, so the very first
 // frame has the right theme, and again by the page whenever a setting changes.
+import { cleanLayout, LAYOUTS, LAY_CACHE, placeParts } from './layout';
 import { isScene, PERIODS, periodOf, readSettings, type Preset, type Settings } from './settings';
 
 export const SETTINGS_CACHE = 'nx-settings';
@@ -169,4 +170,5 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   stage.toggleAttribute('data-dock-hide', s.dock && s.dockHide);
   d.dockSize = s.dockSize;
   d.dockShelf = s.dockShelf;
+  placeParts(stage, s.layout === 'col' ? null : s.layout === 'free' ? loadCached(LAY_CACHE, cleanLayout) : LAYOUTS[s.layout]);
 }

@@ -15,6 +15,7 @@ export const CHOICES = {
   bmIcon: [['site', 'Site icon'], ['letter', 'Letter']],
   sets: [['1', 'One'], ['2', 'Two'], ['3', 'Three']],
   pageSize: [['auto', 'Auto'], ['normal', 'Normal'], ['wide', 'Large'], ['xwide', 'Larger']],
+  layout: [['col', 'Centered'], ['top', 'Top'], ['left', 'Left'], ['low', 'Low'], ['free', 'Custom']],
   dockSize: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']],
   dockShelf: [['card', 'Card'], ['clear', 'Clear'], ['bar', 'Bar']],
   dockShape: [['match', 'Match'], ['squircle', 'Rounded'], ['circle', 'Circle'], ['square', 'Square']],
@@ -82,6 +83,11 @@ export interface Settings {
   /** Magnify the icon under the pointer, and hide the dock below the edge until the pointer reaches it. */
   dockMag: boolean;
   dockHide: boolean;
+  /** Where the greeting, search bar and bookmarks sit. Custom is the synced item "layout". */
+  layout: ChoiceValue<'layout'>;
+  /** The greeting and the bookmarks can each sit on a card. */
+  cardGreet: boolean;
+  cardBm: boolean;
   bg: Bg;
   /** The Glass style chosen before Photo. A computer without photos shows this one. */
   bgPrev: Bg;
@@ -127,12 +133,13 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
   dock: false, dockSize: 'm', dockShelf: 'card', dockShape: 'match', dockFill: 'match', dockMag: true, dockHide: false,
+  layout: 'col', cardGreet: false, cardBm: false,
   bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

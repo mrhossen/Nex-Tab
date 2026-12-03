@@ -37,7 +37,10 @@ const DOCK_BUDGET = 4 * 1024;
 // Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026).
 const WIDGETS = ['assets/widgets.js', 'assets/widgets.css'];
 const WIDGETS_BUDGET = 60 * 1024;
-const OWN = [SCENES, ...THEME, ...WALLPAPER, ...DOCK, ...WIDGETS];
+// Arrange the page loads only when it is opened; placing the parts is CSS in the main files (plan, steps 23 and 24).
+const LAYOUT = ['assets/arrange.js', 'assets/arrange.css'];
+const LAYOUT_BUDGET = 4 * 1024;
+const OWN = [SCENES, ...THEME, ...WALLPAPER, ...DOCK, ...WIDGETS, ...LAYOUT];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -109,6 +112,18 @@ if (wFiles.length) {
   console.log(`Widgets, loaded only when one is on the page: ${kb(t)} of ${kb(WIDGETS_BUDGET)}`);
   if (t > WIDGETS_BUDGET) problems.push(`the widgets are ${kb(t)}, over ${kb(WIDGETS_BUDGET)}`);
   for (const f of wFiles.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+for (const [label, list, budget] of [['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET]]) {
+  const have = list.filter((f) => files.includes(f));
+  if (!have.length) continue;
+  const t = have.reduce((n, f) => n + gz(f), 0);
+  console.log(`${label}: ${kb(t)} of ${kb(budget)}`);
+  if (t > budget) problems.push(`${label.split(',')[0]} is ${kb(t)}, over ${kb(budget)}`);
+  for (const f of have.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
     if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);

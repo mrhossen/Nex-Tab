@@ -146,3 +146,15 @@ describe('dock settings', () => {
     expect(s.dockMag).toBe(true);
   });
 });
+
+describe('page layout', () => {
+  it('cleans a saved custom layout', async () => {
+    const { cleanLayout, LAYOUTS } = await import('../../src/core/layout');
+    const lay = cleanLayout({ greet: { x: 0.2, y: 2, w: 900 }, search: { x: 'a', y: 0.1, w: 5000 }, bm: null });
+    expect(lay.greet).toEqual({ x: 0.2, y: 0.3, w: 0 });
+    expect(lay.search).toEqual({ x: 0.5, y: 0.1, w: 640 });
+    expect(lay.bm).toEqual({ x: 0.5, y: 0.58, w: 640 });
+    expect(cleanLayout(LAYOUTS.top)).toEqual(LAYOUTS.top);
+    expect(readSettings({ layout: 'diagonal' }).layout).toBe('col');
+  });
+});

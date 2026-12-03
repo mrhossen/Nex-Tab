@@ -916,3 +916,88 @@ test.describe('dock', () => {
     expect(data.dock.map((b: { name: string }) => b.name)).toEqual(['A', 'B']);
   });
 });
+
+test.describe('page layout', () => {
+  const box = (page: import('@playwright/test').Page, id: string) => page.locator(id).evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+
+  test('Centered stores nothing, and Top puts the search bar at the top before the first frame', async ({ newtab }) => {
+    const before = await box(newtab, '#bar');
+    await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
+    await newtab.click('label[for="set-layout-top"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-layout', '');
+    const top = await box(newtab, '#bar');
+    expect(top.y).toBeLessThan(before.y - 100);
+    expect(Math.abs(top.x + top.width / 2 - 640)).toBeLessThan(2);
+    expect(await newtab.evaluate(() => chrome.storage.sync.get('layout'))).toEqual({});
+    await newtab.reload();
+    // Placed by the first-paint script, before the page code runs.
+    expect((await box(newtab, '#bar')).y).toBeCloseTo(top.y, 0);
+  });
+
+  test('arrange mode moves a part, snaps to the middle, resizes, and keeps it as Custom', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
+    await newtab.click('#arrOpen');
+    await expect(newtab.locator('#arrBar')).toBeVisible();
+    await expect(newtab.locator('#panel')).not.toHaveClass(/open/);
+    const ov = newtab.locator('#partSearch .part-ov');
+    const r = await box(newtab, '#partSearch');
+    await newtab.mouse.move(r.x + 200, r.y + 20);
+    await newtab.mouse.down();
+    await newtab.mouse.move(r.x + 205, r.y - 100, { steps: 4 });
+    await expect(newtab.locator('#arrGuide')).toBeVisible();
+    await newtab.mouse.move(r.x + 400, r.y - 100, { steps: 4 });
+    await newtab.mouse.up();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-layout', '');
+    const moved = await box(newtab, '#partSearch');
+    expect(moved.x).toBeGreaterThan(r.x + 150);
+    expect(moved.y).toBeLessThan(r.y - 80);
+    await expect(newtab.locator('#arr-free')).toBeChecked();
+    // Shift with an arrow key resizes from the right edge.
+    await ov.focus();
+    await newtab.keyboard.press('Shift+ArrowLeft');
+    expect((await box(newtab, '#partSearch')).width).toBeLessThan(moved.width - 10);
+    await newtab.waitForTimeout(400);
+    const stored = (await newtab.evaluate(() => chrome.storage.sync.get('layout'))).layout as { search: { x: number; w: number } };
+    expect(stored.search.x).toBeGreaterThan(0.5);
+    expect(stored.search.w).toBeLessThan(640);
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#arrBar')).toBeHidden();
+    await newtab.reload();
+    expect((await box(newtab, '#partSearch')).x).toBeCloseTo(moved.x, 0);
+  });
+
+  test('hide a part in arrange mode and bring it back, and cards for the greeting and bookmarks', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] } });
+    await newtab.click('#gear');
+    await newtab.click('#tab-widgets');
+    await newtab.click('label[for="cardBm"]');
+    await expect(newtab.locator('#partBm')).toHaveAttribute('data-card', '');
+    await newtab.click('#arrOpen');
+    await newtab.locator('#partGreet .part-ov [data-act="hide"]').click();
+    await expect(newtab.locator('#greet')).toBeHidden();
+    await newtab.getByRole('button', { name: '+ Greeting' }).click();
+    await expect(newtab.locator('#greet')).toBeVisible();
+    await newtab.locator('#partGreet .part-ov [data-act="card"]').click();
+    await expect(newtab.locator('#partGreet')).toHaveAttribute('data-card', '');
+    await newtab.locator('#partSearch .part-ov').focus();
+    await newtab.keyboard.press('Delete');
+    await expect(newtab.locator('#bar')).toBeHidden();
+    await expect(newtab.getByRole('button', { name: '+ Search bar' })).toBeVisible();
+  });
+
+  test('a narrow window keeps the column, and the backup carries a custom layout', async ({ newtab }) => {
+    const lay = { greet: { x: 0.1, y: 0.2, w: 0 }, search: { x: 0.1, y: 0.4, w: 500 }, bm: { x: 0.1, y: 0.6, w: 500 } };
+    await seed(newtab, { settings: { layout: 'free' }, layout: lay });
+    await expect.poll(async () => (await box(newtab, '#bar')).x).toBeLessThan(200);
+    await newtab.setViewportSize({ width: 700, height: 800 });
+    await expect.poll(async () => { const b = await box(newtab, '#bar'); return Math.round(b.x + b.width / 2); }).toBe(350);
+    await newtab.setViewportSize({ width: 1280, height: 800 });
+    await newtab.click('#gear');
+    await newtab.click('#tab-more');
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+    const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+    expect(data.layout.search.w).toBe(500);
+  });
+});

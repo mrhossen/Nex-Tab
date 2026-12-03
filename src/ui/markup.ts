@@ -69,6 +69,11 @@ const BOOKMARKS =
     '<div id="dockOpts"></div>');
 
 const WIDGETS =
+  sect('Page layout',
+    item(seg('layout', 'Layout') + note('Where the greeting, the search bar and the bookmarks sit. Custom is your own arrangement.')) +
+    item('<div class="row"><span class="note">Move, resize or hide each part of the page.</span><button class="reset" id="arrOpen" type="button">Arrange the page</button></div>') +
+    item(sw('cardGreet', 'Greeting on a card')) + item(sw('cardBm', 'Bookmarks on a card'))) +
+  sect('On the page', item(sw('opGreet', 'Greeting', 'greet') + sw('opSearch', 'Search bar', 'search') + sw('opBm', 'Bookmarks', 'bookmarks') + sw('opDock', 'Dock', 'dock'))) +
   sect('Add a widget', item('<div class="w-adds" id="wAdds"></div><p class="note" id="wNote"></p>')) +
   sect('Layout', item('<div class="row"><span class="note">Puts every widget back in a neat column at the side.</span><button class="reset" id="wTidy" type="button">Tidy up</button></div>'), ' id="wLayout"');
 

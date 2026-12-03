@@ -242,3 +242,24 @@ test('dock', async ({ newtab }) => {
   await newtab.waitForTimeout(400);
   await newtab.screenshot({ path: `${dir}/dock-settings.png` });
 });
+
+test('layouts', async ({ newtab }) => {
+  const base = { theme: 'glass', scheme: 'dark', bg: 'nebworld', name: 'Alex' };
+  await seed(newtab, { settings: base, set0: { name: 'Home', items } });
+  for (const layout of ['top', 'left', 'low']) {
+    await seed(newtab, { settings: { ...base, layout, cardBm: layout === 'left', cardGreet: layout === 'left' } });
+    await newtab.waitForTimeout(400);
+    await newtab.screenshot({ path: `${dir}/layout-${layout}.png` });
+  }
+  await seed(newtab, { settings: { ...base, layout: 'low', dock: true }, dock: { name: 'Dock', items: items.slice(0, 5) } });
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/layout-low-dock.png` });
+  await seed(newtab, { settings: { ...base, scheme: 'light', bg: 'aurora', wall: '4', layout: 'col', dock: false } });
+  await newtab.click('#gear');
+  await newtab.click('#tab-widgets');
+  await newtab.waitForTimeout(300);
+  await newtab.screenshot({ path: `${dir}/layout-settings.png` });
+  await newtab.click('#arrOpen');
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/layout-arrange.png` });
+});

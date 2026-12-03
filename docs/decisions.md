@@ -133,3 +133,20 @@ settings panel opens. First paint grew by about 0.7 KB for the shared drag code 
 keep the page clear of the dock from the first frame. The plan's widget budget (60 KB, Rahat's call) now has its
 own row too, so `widgets.js` and `widgets.css` count there instead of in the 45 KB all-code cap: all code went
 from 44.2 to 34.4 KB.
+
+## Page layout (0.9.0)
+
+Plan steps 23 and 24. The greeting, the search bar and the bookmarks are page parts (`#partGreet`, `#partSearch`,
+`#partBm`). Centered is the old column and stores nothing. Top, Left and Low are constants in
+`src/core/layout.ts`; Custom is the synced item `layout` (about 120 bytes), with a copy in localStorage
+(`nx-layout`) for the first frame. Placing is CSS only: `paintStage` sets `--greet-x`, `--search-w` and so on,
+and each part uses `left: calc(16px + x * (100% - 32px))` with `translate: calc(x * -100%)`, inside the zoomed
+column, so Page size still scales the parts. A window narrower than 760 px keeps the column. The greeting and the
+bookmarks can sit on a card. Arrange the page (Widgets tab) loads `arrange.js` and `arrange.css`: drag with a
+center snap, resize from the right edge (the greeting's handle sets its text size), hide and bring back, cards,
+arrow keys (Alt for small steps, Shift to resize, Delete to hide), and Esc or Done to leave. The backup carries
+the custom layout.
+
+Weight: the arrange files have their own 4 KB budget (3.3 KB). First paint grew from 21.2 to 22.7 KB, more than the
+plan's 0.3 KB estimate: the placing code and ready-made layouts are in both the first-paint script and the page
+script, plus the part styles. It is within the 25 KB cap.
