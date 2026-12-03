@@ -9,7 +9,7 @@ import { loadScenes } from '../core/paint';
 import { cache, loadAll, put } from '../core/store';
 import { cleanLayout, LAY_CACHE } from '../core/layout';
 import { loadArrange, loadDock, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
-import { MAX_WIDGETS, widgetCounts, WTYPES, type WType } from '../widgets/types';
+import { firstShape, MAX_WIDGETS, ROOM, SIZES, widgetCounts, WTYPES, type WType } from '../widgets/types';
 import { PANEL_HTML, TABS, type Tab } from './markup';
 
 stage.insertAdjacentHTML('beforeend', PANEL_HTML);
@@ -140,14 +140,14 @@ $('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.ar
 /* ---------- Widgets ---------- */
 const PLUS_SMALL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
 function renderWidgetAdds(): void {
-  const full = widgetCounts.total >= MAX_WIDGETS;
+  const full = widgetCounts.total >= MAX_WIDGETS, room = ROOM - widgetCounts.used;
   $('wAdds').replaceChildren(
     ...(Object.entries(WTYPES) as [WType, (typeof WTYPES)[WType]][]).map(([type, T]) => {
-      const have = widgetCounts[type] ?? 0;
+      const have = widgetCounts[type] ?? 0, fits = SIZES[firstShape(type)][3] <= room;
       const b = node('button', { type: 'button', className: 'w-add', innerHTML: PLUS_SMALL });
       b.append(node('span', { textContent: T.name }));
-      b.disabled = full || have >= T.max;
-      b.title = full ? 'Remove a widget to add another.' : have >= T.max ? `${T.max === 1 ? 'Only one' : `Up to ${T.max}`} on the page.` : `Add ${T.name}`;
+      b.disabled = full || have >= T.max || !fits;
+      b.title = have >= T.max ? `${T.max === 1 ? 'Only one' : `Up to ${T.max}`} on the page.` : b.disabled ? 'The page has no room for it. Make a widget smaller or remove one.' : `Add ${T.name}`;
       b.addEventListener('click', () => {
         togglePanel(false);
         void loadWidgets().then((m) => m.addWidget(type));
@@ -155,9 +155,8 @@ function renderWidgetAdds(): void {
       return b;
     }),
   );
-  $('wNote').textContent = full
-    ? `${MAX_WIDGETS} widgets is the limit. Remove one from its top bar to add another.`
-    : `Up to ${MAX_WIDGETS} on the page at once. Drag a widget by its top bar to move it, and by its corner to resize it.`;
+  $('wNote').textContent = `The page holds ${ROOM} small squares of widgets; ${+widgetCounts.used.toFixed(2)} are used. A Circle takes a quarter, a Pill half, Medium 2, Large 4 and Extra large 8. ` +
+    'Drag a widget to move it; its round button changes its size, design, style and color.';
   $('wLayout').hidden = widgetCounts.total === 0;
 }
 $('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));

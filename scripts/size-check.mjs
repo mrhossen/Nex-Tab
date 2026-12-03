@@ -34,9 +34,11 @@ const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org']);
 // The dock loads only when it is on, so it has its own limit (plan, steps 21 and 22).
 const DOCK = ['assets/dock.js', 'assets/dock.css'];
 const DOCK_BUDGET = 4 * 1024;
-// Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026).
-const WIDGETS = ['assets/widgets.js', 'assets/widgets.css'];
+// Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026): the frame and the
+// pieces the faces share, then one file per widget (3.5 KB each, Project links 4.5 KB) and data files (5 KB each).
+const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
 const WIDGETS_BUDGET = 60 * 1024;
+const widgetLimit = (f) => (/\/(pics|wd-)/.test(f) ? 5 : /w-links/.test(f) ? 4.5 : /\/w-/.test(f) ? 3.5 : 0) * 1024;
 // Arrange the page loads only when it is opened; placing the parts is CSS in the main files (plan, steps 23 and 24).
 const LAYOUT = ['assets/arrange.js', 'assets/arrange.css'];
 const LAYOUT_BUDGET = 4 * 1024;
@@ -111,6 +113,11 @@ if (wFiles.length) {
   const t = wFiles.reduce((n, f) => n + gz(f), 0);
   console.log(`Widgets, loaded only when one is on the page: ${kb(t)} of ${kb(WIDGETS_BUDGET)}`);
   if (t > WIDGETS_BUDGET) problems.push(`the widgets are ${kb(t)}, over ${kb(WIDGETS_BUDGET)}`);
+  for (const f of wFiles) {
+    const limit = widgetLimit(f);
+    console.log(`  ${f.padEnd(34)} ${kb(gz(f))}${limit ? ` of ${kb(limit)}` : ''}`);
+    if (limit && f.endsWith('.js') && gz(f) > limit) problems.push(`${f} is ${kb(gz(f))}, over ${kb(limit)}`);
+  }
   for (const f of wFiles.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
     if (NETWORK.test(src)) problems.push(`${f} contains a network call`);

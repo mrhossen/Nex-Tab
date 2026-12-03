@@ -150,3 +150,31 @@ the custom layout.
 Weight: the arrange files have their own 4 KB budget (3.3 KB). First paint grew from 21.2 to 22.7 KB, more than the
 plan's 0.3 KB estimate: the placing code and ready-made layouts are in both the first-paint script and the page
 script, plus the part styles. It is within the 25 KB cap.
+
+## Widget frame and shapes (0.10.0)
+
+Plan steps 25 to 27 and 37. Widgets no longer have a title bar or a free size. Each card has one of six shapes on
+an 86 px grid (70 px cells, 16 px gaps): Circle, Pill, Small, Medium, Large and Extra large, and remembers the
+corner it is nearest to and how many grid steps it sits from it (`a`, `gx`, `gy`), so a tidy column stays tidy on
+any screen size. Drag a card anywhere that is not a control and it snaps to the nearest corner (Alt places it
+freely); arrow keys move it a grid step, Shift with an arrow changes its shape, Enter opens its options, Delete
+removes it. The round button opens the options: size, design, style (Card, Tinted, Solid, Clear, Photo, Pattern),
+color (automatic or six), and Remove. The page holds 8 small squares of widgets (a Circle takes a quarter, a Pill
+half, Medium 2, Large 4, Extra large 8) and at most 8 cards; a size that does not fit is refused. A new card takes
+the first free spot from the top right. In a window under 760 px the cards sit in one row along the bottom, and
+nothing is bigger than Medium.
+
+Countdown, Your own lines, To-do, Habit dots, Today's focus and Project links have an edit page in the options,
+because a small card has no room for a form. Project links edits its projects and links there.
+
+Saved widgets from before 0.10 (free position and size) come over on first load: the nearest shape (Circle and
+Pill are never picked), the nearest corner, then the first free spot; a sticky note keeps its text and gets the
+nearest of the six colors in the Tinted style. If the old cards would take more than the room, the bigger ones
+shrink. The type ids stay the same (`note` is the Sticky note), so nothing else in storage changes.
+
+Each widget's face is its own file (`src/widgets/w/w-<type>.ts`), loaded only when that widget is on the page;
+the frame and the shared pieces are `widgets.js` (7.9 KB) and `widgets.css` (4.6 KB). The six Photo-style
+pictures are drawn SVGs in their own data file (`pics.js`, 2.6 KB), loaded only when a card uses Photo. Your own
+photo for that style is shrunk to 720 px and kept in localStorage on this computer (`nx-wpic`), never synced. The
+size check gives each widget file 3.5 KB (Project links 4.5 KB) and each data file 5 KB, inside the 60 KB
+widget budget (about 26 KB used).

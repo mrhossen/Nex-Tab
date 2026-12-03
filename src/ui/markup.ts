@@ -75,7 +75,7 @@ const WIDGETS =
     item(sw('cardGreet', 'Greeting on a card')) + item(sw('cardBm', 'Bookmarks on a card'))) +
   sect('On the page', item(sw('opGreet', 'Greeting', 'greet') + sw('opSearch', 'Search bar', 'search') + sw('opBm', 'Bookmarks', 'bookmarks') + sw('opDock', 'Dock', 'dock'))) +
   sect('Add a widget', item('<div class="w-adds" id="wAdds"></div><p class="note" id="wNote"></p>')) +
-  sect('Layout', item('<div class="row"><span class="note">Puts every widget back in a neat column at the side.</span><button class="reset" id="wTidy" type="button">Tidy up</button></div>'), ' id="wLayout"');
+  sect('Layout', item('<div class="row"><span class="note">Moves every widget to the first free spot from the top right.</span><button class="reset" id="wTidy" type="button">Tidy up</button></div>'), ' id="wLayout"');
 
 const MORE =
   sect('Share this look', item(

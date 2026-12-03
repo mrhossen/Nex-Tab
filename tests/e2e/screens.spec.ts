@@ -46,18 +46,39 @@ for (const [name, settings, panel] of shots) {
   });
 }
 
+/** A page of widgets in their new shapes, designs and styles. */
+const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const WSET = {
+  wl: ['n1', 't1', 'y1', 'c1', 'f1', 'h1', 'y2'],
+  w_n1: { id: 'n1', type: 'note', z: 's', v: 'tape', k: 'tint', c: 3, a: 'tl', gx: 0, gy: 0, d: { text: 'Call the bank before 3\n\nPick up the books' } },
+  w_t1: { id: 't1', type: 'todo', z: 'm', v: 'ring', k: 'card', c: 0, a: 'tr', gx: 0, gy: 0, d: { items: [{ t: 'Review the plan', done: true }, { t: 'Ship the extension', done: false }, { t: 'Reply to Sam', done: false }] } },
+  w_y1: { id: 'y1', type: 'year', z: 'c', v: 'ring', k: 'solid', c: 1, a: 'tr', gx: 0, gy: 2, d: {} },
+  w_c1: { id: 'c1', type: 'countdown', z: 'p', v: 'number', k: 'photo', b: 'dunes', c: 0, a: 'br', gx: 0, gy: 0, d: { title: 'Launch', date: day(23), from: day(-37) } },
+  w_f1: { id: 'f1', type: 'focus', z: 's', v: 'big', k: 'pat', p: 'waves', c: 2, a: 'tr', gx: 1, gy: 2, d: { text: 'Finish the dock', day: day(0), done: false } },
+  w_h1: { id: 'h1', type: 'habits', z: 's', v: 'rings', k: 'clear', c: 0, a: 'bl', gx: 0, gy: 0, d: { list: ['Read', 'Walk', 'Water', 'Sleep'].map((name, i) => ({ name, days: [0, 1, 2, 3, 4, 5, 6].filter((j) => (j + i) % 3).map((j) => day(-j)) })) } },
+  w_y2: { id: 'y2', type: 'lines', z: 'p', v: 'quote', k: 'tint', c: 6, a: 'tl', gx: 0, gy: 2, d: { text: 'Make it work, then make it small.' } },
+};
 test('glass-widgets', async ({ newtab }) => {
-  await seed(newtab, {
-    settings: { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '5' },
-    set0: { name: 'Home', items },
-    wl: ['n1', 't1', 'y1'],
-    w_n1: { id: 'n1', type: 'note', fx: 0, fy: 0, w: 240, h: 200, d: { text: 'Call the bank before 3\n\nPick up the books', color: 0 } },
-    w_t1: { id: 't1', type: 'todo', fx: 1, fy: 0, w: 260, h: 220, d: { items: [{ t: 'Review the plan', done: true }, { t: 'Ship the extension', done: false }] } },
-    w_y1: { id: 'y1', type: 'year', fx: 1, fy: 1, w: 240, h: 130, d: {} },
-  });
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '5' }, set0: { name: 'Home', items }, ...WSET });
   await newtab.reload();
-  await newtab.waitForTimeout(500);
+  await newtab.waitForTimeout(600);
   await newtab.screenshot({ path: `${dir}/glass-widgets.png` });
+  await newtab.getByRole('button', { name: 'To-do list options' }).click();
+  await newtab.waitForTimeout(200);
+  await newtab.screenshot({ path: `${dir}/glass-widget-options.png` });
+});
+test('minimal-widgets', async ({ newtab }) => {
+  await seed(newtab, { settings: { theme: 'minimal', scheme: 'dark' }, set0: { name: 'Home', items }, ...WSET });
+  await newtab.reload();
+  await newtab.waitForTimeout(600);
+  await newtab.screenshot({ path: `${dir}/minimal-widgets.png` });
+});
+test('widgets-narrow', async ({ newtab }) => {
+  await newtab.setViewportSize({ width: 420, height: 860 });
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'aurora' }, set0: { name: 'Home', items }, ...WSET });
+  await newtab.reload();
+  await newtab.waitForTimeout(600);
+  await newtab.screenshot({ path: `${dir}/widgets-narrow.png` });
 });
 
 for (const [size, label] of [['normal', 'normal'], ['auto', 'auto'], ['xwide', 'xwide']]) {
@@ -100,7 +121,7 @@ test('project-links', async ({ newtab }) => {
     settings: { theme: 'glass', scheme: 'dark', bg: 'aurora', name: 'Alex' },
     set0: { name: 'Home', items },
     wl: ['l1'],
-    w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 300, h: 300, d: { order: ['pa', 'pb', 'pc'], cur: 0 } },
+    w_l1: { id: 'l1', type: 'links', z: 'l', a: 'tr', gx: 0, gy: 0, d: { order: ['pa', 'pb', 'pc'], cur: 0 } },
     p_pa: { name: 'Nex Tab', hue: 0, links: [link('Repo', 'https://github.com/you/nex-tab'), link('Issues', 'https://github.com/you/nex-tab/issues'), link('Store', 'https://chromewebstore.google.com'), link('Docs', 'https://developer.chrome.com/docs/extensions'), link('', 'https://figma.com/file/abc')] },
     p_pb: { name: 'Blog', hue: 1, links: [link('Drafts', 'https://notion.so/drafts')] },
     p_pc: { name: 'Client', hue: 2, links: [] },
@@ -108,16 +129,16 @@ test('project-links', async ({ newtab }) => {
   await newtab.reload();
   await newtab.waitForTimeout(500);
   await newtab.screenshot({ path: `${dir}/project-links.png` });
-  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-card.png` });
+  await newtab.locator('.nw-slot').screenshot({ path: `${dir}/project-links-card.png` });
   await newtab.getByRole('button', { name: 'Edit links' }).click();
   await newtab.waitForTimeout(200);
-  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-edit.png` });
+  await newtab.screenshot({ path: `${dir}/project-links-edit.png` });
   await newtab.getByRole('button', { name: 'Done' }).click();
-  await newtab.waitForTimeout(600);
-  await newtab.evaluate(() => chrome.storage.sync.set({ w_l1: { id: 'l1', type: 'links', fx: 1, fy: 0, w: 236, h: 260, d: { order: ['pa', 'pb', 'pc'], cur: 0 } } }));
-  await newtab.reload();
-  await newtab.waitForTimeout(500);
-  await newtab.locator('.widget').screenshot({ path: `${dir}/project-links-narrow.png` });
+  for (const [z, v] of [['m', 'icons'], ['x', 'icons'], ['s', 'list']]) {
+    await newtab.evaluate(([z, v]) => chrome.storage.sync.set({ w_l1: { id: 'l1', type: 'links', z, v, a: 'tr', gx: 0, gy: 0, d: { order: ['pa', 'pb', 'pc'], cur: 0 } } }), [z, v]);
+    await newtab.waitForTimeout(500);
+    await newtab.locator('.nw-slot').screenshot({ path: `${dir}/project-links-${z}-${v}.png` });
+  }
 });
 
 /** A drawn landscape photo, so the wallpaper shots need no real photos. */

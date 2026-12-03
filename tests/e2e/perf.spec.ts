@@ -24,7 +24,7 @@ test('measure', async ({ context, newtab }) => {
     console.log(label, JSON.stringify(await metrics(newtab)));
   }
   await seed(newtab, { settings: { theme: 'glass' }, wl: ['a', 'b', 'c'],
-    w_a: { id: 'a', type: 'note', fx: 0, fy: 0, d: {} }, w_b: { id: 'b', type: 'todo', fx: 1, fy: 0, d: {} }, w_c: { id: 'c', type: 'year', fx: 1, fy: 1, d: {} } });
+    w_a: { id: 'a', type: 'note', z: 's', a: 'tl', d: {} }, w_b: { id: 'b', type: 'todo', z: 'm', a: 'tr', d: {} }, w_c: { id: 'c', type: 'year', z: 's', a: 'br', d: {} } });
   await newtab.reload();
   console.log('glass+3 widgets', JSON.stringify(await metrics(newtab)));
   const ntp = await context.newPage();

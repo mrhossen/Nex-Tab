@@ -198,44 +198,127 @@ test.describe('settings', () => {
 });
 
 test.describe('widgets', () => {
+  const add = async (page: import('@playwright/test').Page, name: string) => {
+    await page.click('#gear');
+    await page.click('#tab-widgets');
+    await page.getByRole('button', { name, exact: true }).click();
+  };
+  const stored = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => chrome.storage.sync.get(null).then((all) => ((all.wl ?? []) as string[]).map((id) => all['w_' + id] as Record<string, unknown>)));
+
   test('a sticky note keeps its text after a reload', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
-    await newtab.getByRole('button', { name: 'Sticky note' }).click();
-    await newtab.locator('.w-note').fill('hello from a note');
+    await add(newtab, 'Sticky note');
+    await expect(newtab.locator('.nw[data-type="note"]')).toHaveAttribute('data-k', 'tint');
+    await newtab.locator('.nw-ta').fill('hello from a note');
     await newtab.waitForTimeout(1500);
     await newtab.reload();
-    await expect(newtab.locator('.w-note')).toHaveValue('hello from a note');
+    await expect(newtab.locator('.nw-ta')).toHaveValue('hello from a note');
   });
 
-  test('no more than 3 on the page, and remove offers Undo', async ({ newtab }) => {
+  test('the page holds 8 small squares, and remove offers Undo', async ({ newtab }) => {
+    for (const name of ['Project links', 'To-do list', 'Year progress', 'Countdown', 'Habit dots']) await add(newtab, name);
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw-slot')).toHaveCount(5);
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
-    for (const name of ['To-do list', 'Year progress', 'Countdown']) {
-      await newtab.getByRole('button', { name, exact: true }).click();
-      await newtab.click('#gear');
-    }
-    await expect(newtab.locator('.widget')).toHaveCount(3);
     await expect(newtab.getByRole('button', { name: 'Sticky note' })).toBeDisabled();
     await newtab.keyboard.press('Escape');
-    await newtab.getByRole('button', { name: 'Remove Year progress' }).click();
-    await expect(newtab.locator('.widget')).toHaveCount(2);
+    await newtab.getByRole('button', { name: 'Year progress options' }).click();
+    await newtab.getByRole('button', { name: 'Remove from the page' }).click();
+    await expect(newtab.locator('.nw-slot')).toHaveCount(4);
     await newtab.getByRole('button', { name: 'Undo' }).click();
-    await expect(newtab.locator('.widget')).toHaveCount(3);
+    await expect(newtab.locator('.nw-slot')).toHaveCount(5);
+    // Cards never sit on top of each other.
+    const boxes = await newtab.locator('.nw-slot').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    for (const a of boxes) for (const b of boxes) if (a !== b) expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
   });
 
-  test('arrow keys move a card', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
-    await newtab.getByRole('button', { name: 'Year progress' }).click();
-    const card = newtab.locator('.widget');
-    const before = await card.boundingBox();
-    await newtab.locator('.w-head').focus();
+  test('arrow keys move a card a grid step, and Shift with an arrow changes its size', async ({ newtab }) => {
+    await add(newtab, 'Year progress');
+    const slot = newtab.locator('.nw-slot');
+    await slot.focus();
+    const before = await slot.boundingBox();
+    await newtab.keyboard.press('ArrowDown');
+    await newtab.keyboard.press('ArrowLeft');
+    const after = await slot.boundingBox();
+    expect(after!.y - before!.y).toBe(86);
+    expect(before!.x - after!.x).toBe(86);
     await newtab.keyboard.press('Shift+ArrowRight');
-    await newtab.keyboard.press('Shift+ArrowDown');
-    const after = await card.boundingBox();
-    expect(after!.x).toBeGreaterThan(before!.x);
-    expect(after!.y).toBeGreaterThan(before!.y);
+    await expect(newtab.locator('.nw')).toHaveAttribute('data-z', 'm');
+    expect((await slot.boundingBox())!.width).toBe(328);
+    await expect.poll(async () => (await stored(newtab))[0]).toMatchObject({ z: 'm', a: 'tr', gx: 1, gy: 1 });
+  });
+
+  test('drag a card and it snaps to the nearest corner on the grid', async ({ newtab }) => {
+    await add(newtab, 'Year progress');
+    await newtab.keyboard.press('Escape');
+    const box = (await newtab.locator('.nw-slot').boundingBox())!;
+    const vp = newtab.viewportSize()!;
+    await newtab.mouse.move(box.x + 20, box.y + 20);
+    await newtab.mouse.down();
+    await newtab.mouse.move(120, vp.height - 200, { steps: 8 });
+    await expect(newtab.locator('.nw-ghost')).toBeVisible();
+    await newtab.mouse.up();
+    await expect.poll(async () => (await stored(newtab))[0]).toMatchObject({ a: 'bl' });
+    const w = (await stored(newtab))[0];
+    expect(Number.isInteger(w.gx) && Number.isInteger(w.gy)).toBe(true);
+    const at = (await newtab.locator('.nw-slot').boundingBox())!;
+    expect(at.x).toBe(16 + (w.gx as number) * 86);
+  });
+
+  test('options change the design, style, color and picture, and sync', async ({ newtab }) => {
+    await add(newtab, 'Year progress');
+    await newtab.getByRole('button', { name: 'Year progress options' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'Ring' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'Solid' }).click();
+    await newtab.getByRole('button', { name: 'Color 3' }).click();
+    const card = newtab.locator('.nw');
+    await expect(card).toHaveAttribute('data-v', 'ring');
+    await expect(card).toHaveAttribute('data-k', 'solid');
+    await expect(card.locator('.nw-ring')).toBeVisible();
+    await newtab.locator('#nwPop label', { hasText: 'Photo' }).click();
+    await newtab.getByRole('button', { name: 'Dunes' }).click();
+    await expect(card).toHaveAttribute('data-lit', '');
+    expect(await card.evaluate((e) => e.style.getPropertyValue('--pic'))).toContain('data:image/svg+xml');
+    await newtab.locator('#nwPop label', { hasText: 'Pattern' }).click();
+    await newtab.getByRole('button', { name: 'Ripples' }).click();
+    await expect(card).toHaveAttribute('data-p', 'ripples');
+    await expect.poll(async () => (await stored(newtab))[0]).toMatchObject({ v: 'ring', k: 'pat', c: 3, b: 'dunes', p: 'ripples' });
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#nwPop')).toBeHidden();
+    await expect(newtab.locator('.nw-slot')).toBeFocused();
+  });
+
+  test('a size that does not fit is refused', async ({ newtab }) => {
+    await seed(newtab, { wl: ['a1', 'b1'], w_a1: { id: 'a1', type: 'links', z: 'l', a: 'tl', gx: 0, gy: 0, d: {} }, w_b1: { id: 'b1', type: 'todo', z: 'l', a: 'tr', gx: 0, gy: 0, d: {} } });
+    await newtab.getByRole('button', { name: 'Project links options' }).click();
+    await newtab.locator('#nwPop label', { hasText: 'XL' }).click();
+    await expect(newtab.locator('#nwPop')).toContainText('That size does not fit');
+    await expect(newtab.locator('.nw[data-type="links"]')).toHaveAttribute('data-z', 'l');
+  });
+
+  test('widgets from before 0.10 come over in the nearest shape, with their text and color', async ({ newtab }) => {
+    await seed(newtab, {
+      wl: ['n1', 'c1'],
+      w_n1: { id: 'n1', type: 'note', fx: 0, fy: 0, w: 240, h: 200, d: { text: 'old note', color: 1 } },
+      w_c1: { id: 'c1', type: 'countdown', fx: 1, fy: 1, w: 220, h: 150, d: { title: 'Trip', date: '2030-01-01' } },
+    });
+    await expect(newtab.locator('.nw-ta')).toHaveValue('old note');
+    await expect(newtab.locator('.nw[data-type="note"]')).toHaveAttribute('data-z', 's');
+    await expect(newtab.locator('.nw[data-type="countdown"]')).toContainText('Trip');
+    await expect.poll(async () => (await stored(newtab)).map((w) => [w.z, w.k, w.c, 'fx' in w])).toEqual([['s', 'tint', 2, false], ['s', 'card', 0, false]]);
+  });
+
+  test('to-do: add tasks on the edit page and tick them on the card', async ({ newtab }) => {
+    await add(newtab, 'To-do list');
+    await newtab.getByRole('button', { name: 'Add tasks' }).click();
+    for (const t of ['Milk', 'Bread']) {
+      await newtab.getByLabel('Add a task').fill(t);
+      await newtab.keyboard.press('Enter');
+    }
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('.nw .nw-task')).toHaveText(['Milk', 'Bread']);
+    await newtab.locator('.nw .nw-task input').first().check();
+    await expect(newtab.locator('.nw .nw-k')).toHaveText('To-do · 1 left');
   });
 });
 
@@ -443,7 +526,7 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
     wl: ['y1'],
     w_y1: { id: 'y1', type: 'year', fx: 1, fy: 1, w: 240, h: 130, d: {} },
   });
-  await expect(newtab.locator('.widget')).toHaveCount(1);
+  await expect(newtab.locator('.nw-slot')).toHaveCount(1);
   await newtab.click('#gear');
   await newtab.click('#tab-more');
   const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
@@ -457,7 +540,7 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
   await expect(newtab.locator('#backupNote')).toHaveText('Imported your settings, bookmarks and widgets.');
   await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
   await expect(newtab.locator('.tile-name')).toHaveText(['A']);
-  await expect(newtab.locator('.widget')).toHaveCount(1);
+  await expect(newtab.locator('.nw-slot')).toHaveCount(1);
 });
 
 test('a backup file carries your photos only with Include photos', async ({ newtab }) => {
@@ -663,8 +746,7 @@ test.describe('project links', () => {
     await newtab.click('#gear');
     await newtab.click('#tab-widgets');
     await newtab.getByRole('button', { name: 'Project links' }).click();
-    await newtab.keyboard.press('Escape');
-    await expect(newtab.locator('.pl-tab[aria-selected="true"]')).toHaveText('My project');
+    await expect(newtab.locator('.nw-pchip[aria-selected="true"]')).toHaveText('My project');
     await newtab.getByRole('button', { name: 'Add links' }).click();
     await newtab.locator('.pl-url').fill('github.com/you/app');
     await newtab.getByLabel('Link name').fill('Repo');
@@ -676,7 +758,8 @@ test.describe('project links', () => {
     await expect(newtab.locator('.pl-link').first()).toHaveAttribute('href', 'https://github.com/you/app');
     await newtab.waitForTimeout(600);
     const all = await newtab.evaluate(() => chrome.storage.sync.get(null));
-    const w = all['w_' + (all.wl as string[])[0]] as { d: { order: string[] } };
+    const w = all['w_' + (all.wl as string[])[0]] as { z: string; d: { order: string[] } };
+    expect(w.z).toBe('l');
     expect(w.d.order).toHaveLength(1);
     expect((all['p_' + w.d.order[0]] as { links: unknown[] }).links).toHaveLength(2);
     await newtab.reload();
@@ -685,14 +768,15 @@ test.describe('project links', () => {
 
   test('the + chip adds a project and the arrow keys switch projects', async ({ newtab }) => {
     await seed(newtab, card(L(2)));
+    await newtab.getByRole('button', { name: 'Edit links' }).click();
     await newtab.getByRole('button', { name: 'Add a project' }).click();
     await newtab.locator('.pl-pname').fill('Blog');
     await newtab.getByRole('button', { name: 'Done' }).click();
-    await expect(newtab.locator('.pl-tab:not(.pl-add)')).toHaveText(['Site', 'Blog']);
-    await newtab.locator('.pl-tab[aria-selected="true"]').focus();
+    await expect(newtab.locator('.nw .nw-pchip')).toHaveText(['Site', 'Blog']);
+    await newtab.locator('.nw .nw-pchip[aria-selected="true"]').focus();
     await newtab.keyboard.press('ArrowLeft');
-    await expect(newtab.locator('.pl-tab[aria-selected="true"]')).toHaveText('Site');
-    await expect(newtab.locator('.pl-tab[aria-selected="true"]')).toBeFocused();
+    await expect(newtab.locator('.nw .nw-pchip[aria-selected="true"]')).toHaveText('Site');
+    await expect(newtab.locator('.nw .nw-pchip[aria-selected="true"]')).toBeFocused();
     await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
   });
 
@@ -708,14 +792,15 @@ test.describe('project links', () => {
     expect(context.pages().length).toBe(before + 2);
   });
 
-  test('Alt and an arrow key reorder links while editing', async ({ newtab }) => {
+  test('Alt and an arrow key reorder links on the edit page', async ({ newtab }) => {
     await seed(newtab, card(L(3)));
     await newtab.getByRole('button', { name: 'Edit links' }).click();
-    await newtab.locator('.pl-link').first().focus();
+    await newtab.locator('.pl-elink').first().focus();
     await newtab.keyboard.press('Alt+ArrowDown');
-    await expect(newtab.locator('.pl-name')).toHaveText(['L1', 'L0', 'L2']);
-    await expect(newtab.locator('.pl-link').nth(1)).toBeFocused();
+    await expect(newtab.locator('.pl-elink .nw-el')).toHaveText(['L1', 'L0', 'L2']);
+    await expect(newtab.locator('.pl-elink').nth(1)).toBeFocused();
     await newtab.getByRole('button', { name: 'Remove L2' }).click();
+    await expect(newtab.locator('.pl-elink .nw-el')).toHaveText(['L1', 'L0']);
     await expect(newtab.locator('.pl-name')).toHaveText(['L1', 'L0']);
   });
 
@@ -723,10 +808,10 @@ test.describe('project links', () => {
     await seed(newtab, card(L(2)));
     await newtab.getByRole('button', { name: 'Edit links' }).click();
     await newtab.getByRole('button', { name: 'Delete project' }).click();
-    await expect(newtab.locator('.pl-tab:not(.pl-add)')).toHaveCount(0);
+    await expect(newtab.locator('.nw .nw-pchip')).toHaveCount(0);
     await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('p_pa').then((r) => r.p_pa ?? null))).toBeNull();
     await newtab.getByRole('button', { name: 'Undo' }).click();
-    await expect(newtab.locator('.pl-tab:not(.pl-add)')).toHaveText(['Site']);
+    await expect(newtab.locator('.nw .nw-pchip')).toHaveText(['Site']);
     await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
   });
 
@@ -740,6 +825,12 @@ test.describe('project links', () => {
     });
     await expect(newtab.locator('.pl-host')).toHaveText(['l0.example.com', 'figma.com']);
     await expect(newtab.locator('#editor')).toBeHidden();
+  });
+
+  test('icons and every size show the links, and Extra large shows the projects side by side', async ({ newtab }) => {
+    await seed(newtab, card(L(5), { w_l1: { id: 'l1', type: 'links', z: 'x', v: 'icons', a: 'tl', gx: 0, gy: 0, d: { order: ['pa', 'pb'], cur: 0 } }, p_pb: { name: 'Blog', hue: 2, links: L(2) } }));
+    await expect(newtab.locator('.nw .nw-tile')).toHaveCount(7);
+    await expect(newtab.locator('.nw .nw-t')).toHaveText(['Site', 'Blog']);
   });
 
   test('the backup carries the projects inside the card', async ({ newtab }) => {

@@ -1,18 +1,34 @@
 // What the settings panel needs to know about widgets, without loading the widget code.
 
-export const WTYPES = {
-  note: { name: 'Sticky note', max: 3, w: 240, h: 200, min: [170, 120] },
-  todo: { name: 'To-do list', max: 1, w: 260, h: 250, min: [200, 150] },
-  focus: { name: "Today's focus", max: 1, w: 280, h: 140, min: [200, 120] },
-  countdown: { name: 'Countdown', max: 3, w: 220, h: 150, min: [170, 120] },
-  timer: { name: 'Focus timer', max: 1, w: 230, h: 190, min: [200, 170] },
-  habits: { name: 'Habit dots', max: 1, w: 270, h: 230, min: [220, 150] },
-  lines: { name: 'Your own lines', max: 1, w: 270, h: 150, min: [190, 110] },
-  year: { name: 'Year progress', max: 1, w: 240, h: 130, min: [190, 120] },
-  links: { name: 'Project links', max: 1, w: 300, h: 300, min: [230, 190] },
+/** Shapes on an 86 px grid (70 px cells, 16 px gaps): name, width, height, and the room it takes in small squares. */
+export const SIZES = {
+  c: ['Circle', 70, 70, 0.25],
+  p: ['Pill', 328, 70, 0.5],
+  s: ['Small', 156, 156, 1],
+  m: ['Medium', 328, 156, 2],
+  l: ['Large', 328, 328, 4],
+  x: ['Extra large', 672, 328, 8],
 } as const;
-export type WType = keyof typeof WTYPES;
-export const MAX_WIDGETS = 3;
+export type Shape = keyof typeof SIZES;
 
-/** How many of each type are on the page. Kept up to date by the widget code once it loads. */
-export const widgetCounts: Partial<Record<WType, number>> & { total: number } = { total: 0 };
+type Meta = { name: string; z: string; v: [string, string][]; max: number };
+export const WTYPES = {
+  note: { name: 'Sticky note', z: 'sml', v: [['plain', 'Plain'], ['tape', 'Taped'], ['fold', 'Folded']], max: 3 },
+  todo: { name: 'To-do list', z: 'csml', v: [['list', 'List'], ['ring', 'Ring'], ['count', 'Count']], max: 1 },
+  focus: { name: "Today's focus", z: 'psm', v: [['line', 'Line'], ['big', 'Big type']], max: 1 },
+  countdown: { name: 'Countdown', z: 'cpsm', v: [['number', 'Number'], ['ring', 'Ring'], ['split', 'Weeks and days']], max: 3 },
+  timer: { name: 'Focus timer', z: 'csm', v: [['digits', 'Digits'], ['ring', 'Ring']], max: 1 },
+  habits: { name: 'Habit dots', z: 'csml', v: [['week', 'Week'], ['rings', 'Rings'], ['month', 'Month']], max: 1 },
+  lines: { name: 'Your own lines', z: 'psm', v: [['plain', 'Plain'], ['quote', 'Quote']], max: 1 },
+  year: { name: 'Year progress', z: 'cpsml', v: [['bar', 'Bar'], ['ring', 'Ring'], ['dots', 'Dots']], max: 1 },
+  links: { name: 'Project links', z: 'smlx', v: [['list', 'List'], ['icons', 'Icons']], max: 1 },
+} satisfies Record<string, Meta>;
+export type WType = keyof typeof WTYPES;
+
+/** The page holds 8 small squares of widgets, and at most 8 cards. */
+export const ROOM = 8, MAX_WIDGETS = 8;
+/** The shape a new widget starts in. */
+export const firstShape = (t: WType): Shape => (t === 'links' ? 'l' : WTYPES[t].z.includes('s') ? 's' : WTYPES[t].z[0]) as Shape;
+
+/** How many of each type are on the page, and the room they take. Kept up to date by the widget code once it loads. */
+export const widgetCounts: Partial<Record<WType, number>> & { total: number; used: number } = { total: 0, used: 0 };
