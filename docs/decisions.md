@@ -299,3 +299,50 @@ Custom layout, so the first frame is the right page with no new work in `boot.js
 **Weight.** First paint 23.5 of 25 KB (+0.7 KB, mostly settings and page data in the main file). The bar is 5.3 KB
 (3.7 KB code, 1.6 KB CSS), over the 4 KB line in the plan, so Rahat raised its line to 5.5 KB (3 December 2026). All code is 44.4 of 45 KB.
 Widgets 76.8 of 78 KB.
+
+## Online photos (0.15.0)
+
+Rahat asked for free photos from online, in categories (4 December 2026), then for short category names. Build
+steps 41 to 45.
+
+**Source.** Wikimedia Commons only. It needs no key and no host permission (`origin=*`, no cookies, no referrer),
+and every photo has a licence and an author. Unsplash and Pexels forbid wallpaper apps and need a secret key,
+Pixabay needs a key, Picsum has no categories and Openverse loads from many hosts.
+
+**Photo of the day fix.** Since 0.7.0 the code accepted pictures only from `upload.wikimedia.org` and asked for
+2560 px. Commons now serves thumbnails from `thumb.wikimedia.org`, at fixed widths only (330, 500, 960, 1280,
+1920, 3840), so the photo no longer loaded. Both hosts are accepted now and the width is 1920 or 3840.
+
+**Categories.** Twelve: Nature, City, Animals, Travel, Food, Sports, Technology, Space (Rahat's eight), and
+Flowers, Architecture, Art, Night. Each has 24 photos picked by hand from Commons featured pictures, stored as
+file names only (`src/photos/pl-<key>.ts`, about 0.7 KB each, loaded one at a time). Picks avoid recognisable
+faces, military subjects, nudity, pork and alcohol. Every pick is at least 2560 x 1440 and public domain, CC0,
+CC BY or CC BY-SA; the licence is checked again from the live reply before a photo is shown or used.
+
+**The browser** (`src/photos/browse.ts`, loaded when it opens, from Look, Background or the Minimal note). A
+notice comes before the first request. Categories on the left, a grid of 330 px thumbnails, a search box, and a
+bar for the chosen photo with its title, author, licence, a link to its Commons page and Use this photo. Using a
+photo downloads it once at 1920 or 3840 px, shrinks it like an uploaded photo and saves it in Your photos with
+its credit, which shows in the credit pill and in the Look tab. Your photos holds 12 now, up from 6.
+
+**More from Wikimedia and search.** More asks for featured pictures in the category in a random order, 24 at a
+time, wallpaper size and shape only (at least 2560 x 1440, 1.3 to 2.2 wide for 1 high), free licences only, no
+restriction notes. Search sends the typed words with the same filters. The extra photos of a category are kept
+for a week (48 at most) so a reopened category makes one request. These live results are not reviewed by hand.
+
+**Daily photo.** The switch became a choice: Off, Picture of the day, or a category. A category shows one of
+its 24 picks a day, by day number. The synced switch `potd` stays, so an old setting carries over, with a new
+`daily` setting for the category. One try an hour at most; offline, the last photo stays.
+
+**Code layout.** `commons.js` is the only wallpaper file that goes online and has its own check: its addresses
+must be the three Wikimedia hosts and nothing else. `photo.js` no longer has any network code; it loads
+`commons.js` only when a daily photo is due.
+
+**Weight.** First paint 23.9 of 25 KB (+0.4 KB: the new setting and the browse buttons). All code reached 45.0 of
+45 KB, so its cap is 46 KB now (Rahat allowed raising caps, 4 December 2026). New lines outside all code:
+Wikimedia code 1.8 of 2 KB, photo browser 5.0 of 6 KB, picked lists 8.9 of 10 KB (one file of about 0.7 KB loads
+per category opened). Wallpaper 7.7 of 8 KB. Opening the browser on one category costs about 7.5 KB of code plus
+the thumbnails.
+
+**Not tried live from the build machine.** Its network blocks Wikimedia. The request shapes were checked by hand
+against the live API in a browser, and the page tests use recorded replies.

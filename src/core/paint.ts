@@ -13,6 +13,8 @@ export const POTD_META = 'nx-potd';
 export const PRE_META = 'nx-pre';
 const TAB_COUNT = 'nx-tabs';
 
+export const COMMONS = 'https://commons.wikimedia.org/';
+export interface Credit { title: string; by: string; license: string; url: string }
 /** What this computer knows about one photo, for the first frame. */
 export interface PhotoMeta {
   /** Its key in IndexedDB. The single photo from before 0.7 keeps the key "current". */
@@ -27,9 +29,11 @@ export interface PhotoMeta {
   tiny?: string;
   /** The middle is busy or mid-grey, so a soft shade goes behind the text. */
   shade?: boolean;
-  /** Photo of the day only: the date and the credit line. */
+  /** Daily photo only: the date, and the category it came from ('' for the picture of the day). */
   day?: string;
-  credit?: { title: string; by: string; license: string; url: string };
+  cat?: string;
+  /** A photo from Wikimedia Commons: its credit line and its page there. */
+  credit?: Credit;
 }
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -43,15 +47,17 @@ export function readPhotoMeta(raw: unknown, fallbackId = 'current'): PhotoMeta |
   if (typeof m.tiny === 'string' && /^data:image\/(webp|jpeg|png);base64,[\w+/=]+$/.test(m.tiny) && m.tiny.length < 4096) out.tiny = m.tiny;
   if (m.shade === true) out.shade = true;
   if (typeof m.day === 'string') out.day = m.day.slice(0, 10);
+  if (typeof m.cat === 'string' && /^[a-z]{1,8}$/.test(m.cat)) out.cat = m.cat;
   const c = m.credit as Record<string, unknown> | undefined;
-  if (c && typeof c === 'object') out.credit = { title: str(c.title, 120), by: str(c.by, 120), license: str(c.license, 40), url: str(c.url, 400) };
+  // The link only ever goes to the photo's page on Wikimedia Commons, also when it comes from a backup file.
+  if (c && typeof c === 'object' && str(c.url, 400).startsWith(COMMONS)) out.credit = { title: str(c.title, 120), by: str(c.by, 120), license: str(c.license, 40), url: str(c.url, 400) };
   return out;
 }
 
 /** The photo list. Before 0.7 there was one photo object; it becomes photo 1, so nothing is lost. */
 export function readLib(raw: unknown): PhotoMeta[] {
   const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  return list.map((m) => readPhotoMeta(m)).filter((m): m is PhotoMeta => !!m).slice(0, 6);
+  return list.map((m) => readPhotoMeta(m)).filter((m): m is PhotoMeta => !!m).slice(0, 12);
 }
 
 export function loadCached<T>(key: string, read: (v: unknown) => T): T {
@@ -91,7 +97,7 @@ export function tabCount(add = false): number {
 const dayNumber = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
 const prefersDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 
-/** The photo for this tab: photo of the day, a ready-made one, the dark mode photo, or one of yours by the Change photo rule. */
+/** The photo for this tab: the daily photo, a ready-made one, the dark mode photo, or one of yours by the Change photo rule. */
 export function photoFor(s: Settings, lib: PhotoMeta[], potd: PhotoMeta | null, tabs: number, pre: Record<string, PhotoMeta> = {}): PhotoMeta | null {
   if (s.theme !== 'glass' || s.bg !== 'photo') return null;
   if (s.potd && potd) return potd;

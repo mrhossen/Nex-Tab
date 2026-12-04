@@ -1,5 +1,7 @@
 // Markup for the parts of the page that load on demand. Kept as strings so they cost nothing at first paint.
 // The settings panel, in six tabs. The Theme tab's own markup comes with its code (ui/theme.ts). Each tab holds sections: a small title over a rounded card of rows.
+import { CATS } from '../core/settings';
+
 const sw = (id: string, label: string, key = id) =>
   `<div class="row"><label class="group-label" for="${id}">${label}</label><span class="switch"><input type="checkbox" id="${id}" data-key="${key}"><span></span></span></div>`;
 const seg = (key: string, label: string) => `<div class="group-label">${label}</div><div class="seg" data-seg="${key}" role="radiogroup" aria-label="${label}"></div>`;
@@ -20,14 +22,16 @@ const pane = (id: Tab, html: string) => `<div class="pane" id="pane-${id}" role=
 
 const LOOK =
   sect('Theme', item(seg('theme', 'Style')) + item(seg('scheme', 'Appearance'))) +
-  note('Glass has backgrounds, scenes and your own photos. <button class="linkish" id="wpMinimal" type="button">Choose a photo</button>', ' data-minimal-only') +
+  note('Glass has backgrounds, scenes and photos. <button class="linkish" id="wpMinimal" type="button">Choose a photo</button> or <button class="linkish" data-browse type="button">browse free photos</button>', ' data-minimal-only') +
   sect('Background',
     item('<div class="bg-styles" id="bgStyles" role="radiogroup" aria-label="Background"></div>') +
     item('<p class="group-label">Scenes</p><div class="bg-styles" id="bgScenes" role="radiogroup" aria-label="Scenes"></div>' +
       note('Scenes are dark, so text turns light on them.')) +
     item('', ' id="wpBox" data-glass-only data-photo-only') +
     item(sw('photoTint', 'Match colors to photo') + note('Buttons, switches and the glass pick up the main color of your photo.'), ' data-glass-only data-photo-only') +
-    item(sw('potd', 'Photo of the day') + note('A new photo each day from Wikimedia Commons, with its credit in the corner. Turning it on downloads it from Wikimedia, which sees your IP address.')),
+    item('<div class="row"><span class="note">Free photos from Wikimedia Commons, in 12 categories. Nothing is downloaded until you open them.</span><button class="reset" data-browse type="button">Browse free photos</button></div>') +
+    item('<div class="row"><label class="group-label" for="daily">Daily photo</label><select class="mini" id="daily"><option value="off">Off<option value="potd">Picture of the day' + CATS.map(([v, n]) => `<option value="${v}">${n}`).join('') + '</select></div>' +
+      note('A new photo each day from Wikimedia Commons, with its credit in the corner: its picture of the day, or one from a category. Choosing one downloads it from Wikimedia, which sees your IP address.')),
     ' data-glass-only') +
   sect('Colors',
     item('<div class="swatches" id="swatches" role="radiogroup" aria-label="Background colors"></div>') +
