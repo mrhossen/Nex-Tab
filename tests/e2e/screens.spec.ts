@@ -331,3 +331,30 @@ test('layouts', async ({ newtab }) => {
   await newtab.waitForTimeout(400);
   await newtab.screenshot({ path: `${dir}/layout-arrange.png` });
 });
+
+/** The dock on top (0.13.0): card, bar, magnify with the name below, the Top layout, and the Position option. */
+const dockItems = items.concat([['Slack', 'https://slack.com'], ['Maps', 'https://maps.google.com']].map(([name, url]) => ({ name, url })));
+const dockShots: [string, Record<string, unknown>, string?][] = [
+  ['dock-top-card', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2', dock: true, dockPos: 'top', name: 'Alex' }],
+  ['dock-top-bar', { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '5', dock: true, dockPos: 'top', dockShelf: 'bar' }],
+  ['dock-top-layout', { theme: 'glass', scheme: 'dark', bg: 'nebula', dock: true, dockPos: 'top', layout: 'top', name: 'Alex' }],
+  ['dock-top-minimal', { theme: 'minimal', scheme: 'light', dock: true, dockPos: 'top', dockShelf: 'clear', name: 'Alex' }],
+  ['dock-top-magnify', { theme: 'glass', scheme: 'dark', bg: 'galaxy', dock: true, dockPos: 'top', dockSize: 'l' }, 'hover'],
+  ['dock-top-settings', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2', dock: true, dockPos: 'top' }, 'bookmarks'],
+];
+for (const [name, settings, extra] of dockShots) {
+  test(name, async ({ newtab }) => {
+    await seed(newtab, { settings, set0: { name: 'Home', items }, dock: { name: 'Dock', items: dockItems } });
+    await newtab.reload();
+    await newtab.waitForTimeout(500);
+    if (extra === 'hover') await newtab.locator('#dockList .tile-wrap').nth(3).hover();
+    else if (extra) {
+      await newtab.click('#gear');
+      await newtab.click(`#tab-${extra}`);
+      await newtab.waitForTimeout(450);
+      await newtab.locator('#dockOpts').scrollIntoViewIfNeeded();
+    }
+    await newtab.waitForTimeout(300);
+    await newtab.screenshot({ path: `${dir}/${name}.png` });
+  });
+}

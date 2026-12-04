@@ -45,7 +45,7 @@
 .stage[data-dock-hide] .dock-zone:hover .dock, .stage[data-dock-hide] .dock-zone:focus-within .dock, .stage[data-dock-hide][data-dock-peek] .dock { transform: none; }
 /* The rest of the page keeps clear of the dock. */
 .stage[data-zen="idle"] .dock-zone { opacity: 0; }
-@media (max-width: 760px) { .stage[data-dock] .widgets { bottom: calc(var(--dock-icon) + 44px); } }
+@media (max-width: 760px) { .stage[data-dock]:not([data-dock-pos]) .widgets { bottom: calc(var(--dock-icon) + 44px); } }
 /* Narrow or touch screens: no magnify, and a long dock scrolls sideways. */
 @media (hover: none), (max-width: 700px), (prefers-reduced-motion: reduce) { .dock .tile-wrap { --m: 1 !important; } }
 @media (max-width: 700px) {
@@ -64,3 +64,18 @@
 .dock-zone[hidden] { display: none; }
 #dockOpts:not([hidden]) { display: contents; }
 #dockOpts > .group { padding: 12px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+
+/* Dock on top: the same shelf hangs from the top edge. Icons grow down, names show below, hide goes up. */
+.stage[data-dock-pos="top"] .dock-zone { top: 0; bottom: auto; padding: 12px 76px 0; }
+.stage[data-dock-pos="top"] .dock, .stage[data-dock-pos="top"] .dock-list.tiles { align-items: flex-start; }
+.stage[data-dock-pos="top"] .dock { padding: 9px 9px 0; }
+.stage[data-dock-pos="top"] .dock-sep { align-self: flex-start; margin: calc(var(--dock-i) * .15) 7px 0 5px; }
+.stage[data-dock-pos="top"] .dock-list .tile-name { bottom: auto; top: calc(100% + 9px); translate: -50% -4px; }
+.stage[data-dock-pos="top"] .dock-list .tile-edit, .stage[data-dock-pos="top"] .dock-list .tile-num { top: auto; bottom: -7px; }
+.stage[data-dock-pos="top"] .dock-list .tile.pressed .tile-icon { animation-name: dock-drop; }
+@keyframes dock-drop { 30% { translate: 0 14px; } 60% { translate: 0 0; } 80% { translate: 0 5px; } }
+.stage[data-dock-pos="top"][data-dock-hide] .dock-zone::before { top: 0; bottom: auto; }
+.stage[data-dock-pos="top"][data-dock-hide] .dock { transform: translateY(calc(-100% - 20px)); }
+.stage[data-dock-pos="top"][data-dock-shelf="bar"] .dock-zone { padding: 0; }
+.stage[data-dock-pos="top"][data-dock-shelf="bar"] .dock { padding: 11px 76px 0; border-radius: 0 0 22px 22px; border-bottom-width: 1px; border-top-width: 0; }
+@media (max-width: 700px) { .stage[data-dock-pos="top"] .dock-list.tiles { padding: 0 0 6px; } }

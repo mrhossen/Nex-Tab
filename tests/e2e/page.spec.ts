@@ -1243,6 +1243,25 @@ test.describe('dock', () => {
     const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
     expect(data.dock.map((b: { name: string }) => b.name)).toEqual(['A', 'B']);
   });
+
+  test('Position Top moves the dock to the top edge, and the Top layout keeps the search bar below it', async ({ newtab }) => {
+    await seed(newtab, { settings: { dock: true, layout: 'top' }, dock: two });
+    const rect = (id: string) => newtab.locator(id).evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+    expect((await rect('#dockBox')).y).toBeGreaterThan(500);
+    await newtab.click('#gear');
+    await newtab.click('#tab-bookmarks');
+    await newtab.click('label[for="set-dockPos-top"]');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-pos', 'top');
+    await newtab.keyboard.press('Escape');
+    await newtab.waitForTimeout(400);
+    const dock = await rect('#dockBox'), bar = await rect('#bar');
+    expect(dock.y).toBeLessThan(20);
+    expect(bar.y).toBeGreaterThan(dock.y + dock.height + 8);
+    const stored = await newtab.evaluate(() => chrome.storage.sync.get('settings'));
+    expect((stored.settings as { dockPos: string }).dockPos).toBe('top');
+    await newtab.reload();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-pos', 'top');
+  });
 });
 
 test.describe('page layout', () => {

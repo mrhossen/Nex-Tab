@@ -214,7 +214,7 @@
 .nw-cdot.auto { background: var(--accent); }
 .nw-cdot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 @media (max-width: 760px) {
-  .stage[data-dock] .widgets { bottom: calc(var(--dock-icon) + 44px); }
+  .stage[data-dock]:not([data-dock-pos]) .widgets { bottom: calc(var(--dock-icon) + 44px); }
   .widgets { inset: auto 0 72px 0; align-items: flex-end; display: flex; gap: 10px; overflow-x: auto; padding: 8px 16px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; pointer-events: auto; scrollbar-width: none; }
   .nw-slot { position: relative; left: auto !important; top: auto !important; flex: none; scroll-snap-align: start; cursor: default; touch-action: auto; }
   .nw-more { top: -5px; right: -5px; }
