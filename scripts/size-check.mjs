@@ -7,7 +7,8 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
-const TOTAL_BUDGET = 45 * 1024;
+// Raised from 45 KB for the Daily photo choice and the photo browser's button (plan, Online photos; Rahat, 4 December 2026).
+const TOTAL_BUDGET = 46 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -24,13 +25,22 @@ const SCENES_BUDGET = 8 * 1024;
 // The Theme tab's builder makes Chrome theme files and loads only when that tab is opened, so it has its own limit.
 const THEME = ['assets/theme.js', 'assets/theme.css'];
 const THEME_BUDGET = 10 * 1024;
-// The wallpaper (your photos and the photo of the day) loads only with Glass on Photo or with the settings panel,
+// The wallpaper (your photos and the daily photo) loads only with Glass on Photo or with the settings panel,
 // so it has its own limit too (Rahat, 2 Dec 2026).
 const WALLPAPER = ['assets/photo.js', 'assets/wallpaper.js', 'assets/wallpaper.css'];
 const WALLPAPER_BUDGET = 8 * 1024;
-// The one place allowed to go online: photo.js, for the opt-in photo of the day, and only to these hosts.
-const NET_FILE = 'assets/photo.js';
-const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org']);
+// Free photos from Wikimedia Commons (plan, Online photos, steps 41 to 45). Three parts, each loaded only when used:
+// the code that goes online, for a daily photo or the photo browser; the photo browser; and the lists of picked photos.
+// The one place allowed to go online for photos is commons.js, and only to these hosts.
+const NET_FILE = 'assets/commons.js';
+const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']);
+const NET_BUDGET = 2 * 1024;
+const BROWSE = ['assets/browse.js', 'assets/browse.css'];
+const BROWSE_BUDGET = 6 * 1024;
+// One file of 24 file names for each category. They are data, not code, and each loads only when its category opens.
+const LISTS = files.filter((f) => /^assets\/pl-[a-z]+\.js$/.test(f));
+const LISTS_BUDGET = 10 * 1024;
+const LIST_LIMIT = 1.2 * 1024;
 // The dock loads only when it is on, so it has its own limit (plan, steps 21 and 22).
 const DOCK = ['assets/dock.js', 'assets/dock.css'];
 const DOCK_BUDGET = 4 * 1024;
@@ -51,7 +61,7 @@ const PAGES = ['assets/pages.js', 'assets/pages.css'];
 const PAGES_BUDGET = 5.5 * 1024; // Raised from 4 KB by Rahat, 3 December 2026.
 const PG_ICONS = ['assets/pgicons.js'];
 const PG_ICONS_BUDGET = 1.5 * 1024;
-const OWN = [SCENES, ...THEME, ...WALLPAPER, ...DOCK, ...WIDGETS, ...LAYOUT];
+const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -99,14 +109,32 @@ if (wpFiles.length) {
   for (const f of wpFiles.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
-    if (f !== NET_FILE) {
-      if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
-      continue;
-    }
-    if (/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b/.test(src)) problems.push(`${f} uses a network API other than fetch`);
-    for (const [, host] of src.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
-      if (!NET_HOSTS.has(host) && !/^www\.w3\.org$/.test(host)) problems.push(`${f} names an unexpected host "${host}"`);
-    }
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+  }
+}
+if (files.includes(NET_FILE)) {
+  const f = NET_FILE, src = readFileSync(join(DIST, f), 'utf8');
+  console.log(`Wikimedia Commons code, loaded only for a daily photo or the photo browser: ${kb(gz(f))} of ${kb(NET_BUDGET)}`);
+  if (gz(f) > NET_BUDGET) problems.push(`${f} is ${kb(gz(f))}, over ${kb(NET_BUDGET)}`);
+  if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  if (/\b(XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b/.test(src)) problems.push(`${f} uses a network API other than fetch`);
+  // Every address in it must be on one of the three Wikimedia hosts, and each of the three must be named.
+  const named = new Set([...src.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)].map((m) => m[1]));
+  for (const host of named) if (!NET_HOSTS.has(host) && !/^www\.w3\.org$/.test(host)) problems.push(`${f} names an unexpected host "${host}"`);
+  for (const host of NET_HOSTS) if (!named.has(host)) problems.push(`${f} is missing the host "${host}"`);
+}
+for (const [label, list, budget] of [['Photo browser, loaded only when it opens', BROWSE, BROWSE_BUDGET], ['Picked photo lists, one loaded for each category opened', LISTS, LISTS_BUDGET]]) {
+  const have = list.filter((f) => files.includes(f));
+  if (!have.length) continue;
+  const t = have.reduce((n, f) => n + gz(f), 0);
+  console.log(`${label}: ${kb(t)} of ${kb(budget)}`);
+  if (t > budget) problems.push(`${label.split(',')[0]} is ${kb(t)}, over ${kb(budget)}`);
+  for (const f of have.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+    // A list holds file names only: no addresses, so a photo can only ever come from Commons.
+    if (list === LISTS && (gz(f) > LIST_LIMIT || /https?:|\/\//.test(src))) problems.push(`${f} is over ${kb(LIST_LIMIT)} or names an address`);
   }
 }
 const themeFiles = THEME.filter((f) => files.includes(f));

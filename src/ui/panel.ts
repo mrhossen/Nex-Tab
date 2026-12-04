@@ -102,8 +102,7 @@ panel.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
   const key = el.dataset?.key;
   if (!key) return;
-  if (key === 'potd' && el.checked) toPhoto({ potd: true });
-  else if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
+  if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
   else if (el.type === 'range') setSettings({ [key]: Number(el.value) } as Partial<Settings>);
   else if ('text' in el.dataset) setSettings({ [key]: el.value } as Partial<Settings>);
   else if (el.checked) {
@@ -199,8 +198,8 @@ $('backupExport').addEventListener('click', async () => {
   // Project links keep each project in its own item; the backup carries them inside the card.
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
-  const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : undefined;
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, photos }, null, 2);
+  const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : {};
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, ...photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -242,7 +241,7 @@ $('backupInput').addEventListener('change', async (e) => {
     // The Theme tab's design. The tab checks every field when it reads it.
     const theme = !!data.chromeTheme && typeof data.chromeTheme === 'object' && JSON.stringify(data.chromeTheme).length < 4096;
     if (theme) put('ctheme', data.chromeTheme);
-    const photos = Array.isArray(data.photos) && data.photos.length ? await (await loadPhoto()).replacePhotos(data.photos) : 0;
+    const photos = Array.isArray(data.photos) && data.photos.length ? await (await loadPhoto()).replacePhotos(data.photos, Array.isArray(data.photoCredits) ? data.photoCredits : []) : 0;
     todTry = 'now';
     app.apply();
     if (photos) note.textContent = `Imported your settings, bookmarks, widgets and ${photos} photo${photos > 1 ? 's' : ''}.`;

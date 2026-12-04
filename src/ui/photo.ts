@@ -1,15 +1,16 @@
-// Wallpaper: up to 6 of your own photos, and the optional photo of the day. Each photo is shrunk once,
-// when it is added, to at most 2560 x 1600 and saved as WebP in IndexedDB on this computer. Only small
-// details go to localStorage for the first frame: average color, hue, the middle band's brightness and a
-// 16 px blurred copy. Loads only with Glass on Photo, or with the settings panel.
-import { app, photoNow, setLib, setPotd, setPre, setSettings, stage } from '../app';
-import type { PhotoMeta } from '../core/paint';
+// Wallpaper: up to 12 photos, your own or free ones from Wikimedia Commons, and the optional daily photo.
+// Each photo is shrunk once, when it is added, to at most 2560 x 1600 and saved as WebP in IndexedDB on
+// this computer. Only small details go to localStorage for the first frame: average color, hue, the middle
+// band's brightness and a 16 px blurred copy. Loads only with Glass on Photo, or with the settings panel.
+// Nothing here goes online: that is commons.ts, loaded only for a daily photo or the photo browser.
+import { app, photoNow, setLib, setPre, setSettings, stage } from '../app';
+import { readPhotoMeta, type Credit, type PhotoMeta } from '../core/paint';
 import type { Preset } from '../core/settings';
 import { readySrc } from './ready';
 
 // The database keeps the project's first name, so photos saved before the rename stay.
 const DB = 'nexchrome', STORE = 'photo';
-export const MAX_PHOTOS = 6;
+export const MAX_PHOTOS = 12;
 
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -28,6 +29,7 @@ async function idb<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBR
   }).finally(() => d.close());
 }
 export const getBlob = (id: string) => idb<Blob | undefined>('readonly', (s) => s.get(id));
+export const putBlob = (id: string, blob: Blob) => idb('readwrite', (s) => s.put(blob, id));
 
 /** Object URLs by photo, so a photo is read from disk once per page. */
 const urls = new Map<string, string>();
@@ -89,7 +91,7 @@ export function measure(src: CanvasImageSource, w: number, h: number): Omit<Phot
 }
 
 /** Shrinks an image to at most 2560 x 1600 and measures it. Throws when it is not an image. */
-async function shrink(file: Blob): Promise<{ blob: Blob; meta: Omit<PhotoMeta, 'id'> }> {
+export async function shrink(file: Blob): Promise<{ blob: Blob; meta: Omit<PhotoMeta, 'id'> }> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 2560 / bmp.width, 1600 / bmp.height);
   const c = canvas(Math.max(1, Math.round(bmp.width * scale)), Math.max(1, Math.round(bmp.height * scale)));
@@ -100,13 +102,13 @@ async function shrink(file: Blob): Promise<{ blob: Blob; meta: Omit<PhotoMeta, '
   return { blob, meta: measure(c, c.width, c.height) };
 }
 
-/** Adds a photo to the end of your list. Throws when the list is full or the file is not an image. */
-export async function addPhoto(file: Blob): Promise<number> {
+/** Adds a photo to the end of your list, with its credit when it came from Wikimedia Commons. Throws when the list is full or the file is not an image. */
+export async function addPhoto(file: Blob, credit?: Credit): Promise<number> {
   if (app.lib.length >= MAX_PHOTOS) throw new Error('full');
   const { blob, meta } = await shrink(file);
   const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await idb('readwrite', (s) => s.put(blob, id));
-  setLib([...app.lib, { id, ...meta }]);
+  await putBlob(id, blob);
+  setLib([...app.lib, { id, ...meta, ...(credit ? { credit } : {}) }]);
   return app.lib.length - 1;
 }
 
@@ -126,93 +128,58 @@ export async function removePhoto(i: number): Promise<void> {
   });
 }
 
-/** Replaces your photos with the ones from a backup file (data URLs). Returns how many were added. */
-export async function replacePhotos(list: unknown[]): Promise<number> {
-  const blobs: Blob[] = [];
-  for (const v of list.slice(0, MAX_PHOTOS)) {
-    if (typeof v === 'string' && /^data:image\/(webp|jpeg|png);base64,/.test(v)) blobs.push(await (await fetchData(v)).blob());
+/** Replaces your photos with the ones from a backup file (data URLs, and their credits). Returns how many were added. */
+export async function replacePhotos(list: unknown[], credits: unknown[] = []): Promise<number> {
+  const blobs: [Blob, Credit | undefined][] = [];
+  for (const [i, v] of list.slice(0, MAX_PHOTOS).entries()) {
+    if (typeof v === 'string' && /^data:image\/(webp|jpeg|png);base64,/.test(v)) blobs.push([await (await fetchData(v)).blob(), readPhotoMeta({ avg: '#000000', credit: credits[i] })?.credit]);
   }
   if (!blobs.length) return 0;
   while (app.lib.length) await removePhoto(app.lib.length - 1);
   let added = 0;
-  for (const b of blobs) added += await addPhoto(b).then(() => 1, () => 0);
+  for (const [b, c] of blobs) added += await addPhoto(b, c).then(() => 1, () => 0);
   return added;
 }
 /** Reads a data URL without going online: data URLs never leave the page. */
 const fetchData = (url: string) => new Response(Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)));
 
-/** Your photos as data URLs, for a backup file with "Include photos". */
-export async function photoData(): Promise<string[]> {
-  const out: string[] = [];
+/** Your photos as data URLs, with the credit of each one from Wikimedia Commons, for a backup file with "Include photos". */
+export async function photoData(): Promise<{ photos: string[]; photoCredits: (Credit | null)[] }> {
+  const photos: string[] = [], photoCredits: (Credit | null)[] = [];
   for (const m of app.lib) {
     const blob = await getBlob(m.id).catch(() => undefined);
-    if (blob) out.push(await new Promise<string>((r) => {
+    if (!blob) continue;
+    photos.push(await new Promise<string>((r) => {
       const fr = new FileReader();
       fr.onload = () => r(String(fr.result));
       fr.readAsDataURL(blob);
     }));
+    photoCredits.push(m.credit ?? null);
   }
-  return out;
+  return { photos, photoCredits };
 }
 
-/* ---------- Photo of the day ----------
-   Wikimedia Commons' picture of the day, at most once a day, only while the switch is on. Commons sees
-   the computer's IP address, as any website would. Nothing else is sent: no settings, no account. */
-const API = 'https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&origin=*&';
+/* ---------- Daily photo ----------
+   Off unless chosen. Then, at most once a day, the code that goes online (commons.ts) is loaded to fetch it. */
 const TRY = 'nx-potd-try';
-let fetching = false;
-
-const text = (html: unknown) => new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent?.trim() ?? '';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the Commons reply is checked field by field below
-async function getJson(query: string): Promise<Record<string, any>> {
-  const r = await fetch(API + query, { credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!r.ok) throw new Error(String(r.status));
-  return r.json();
-}
-
-/** Fetches today's photo when the cached one is from another day. Offline, the cached one stays. */
-export async function refreshPotd(): Promise<void> {
-  const day = new Date().toISOString().slice(0, 10);
-  if (!app.s.potd || app.potd?.day === day || fetching) return;
+export const today = (): string => new Date().toISOString().slice(0, 10);
+/** True when a daily photo is wanted and the one kept here is from another day or another choice. */
+function dailyDue(): boolean {
+  const s = app.s, p = app.potd;
+  if (!s.potd || (p?.day === today() && (p.cat ?? '') === s.daily)) return false;
   try {
-    // At most one try an hour, so a computer that is offline does not ask again on every new tab.
-    if (Date.now() - Number(localStorage.getItem(TRY) || 0) < 36e5) return;
-    localStorage.setItem(TRY, String(Date.now()));
+    // At most one try an hour for each choice, so a computer that is offline does not ask again on every new tab.
+    const key = s.daily + today(), [at, of] = (localStorage.getItem(TRY) || '').split('|');
+    if (of === key && Date.now() - Number(at) < 36e5) return false;
+    localStorage.setItem(TRY, Date.now() + '|' + key);
   } catch {
     /* no storage: try anyway */
   }
-  fetching = true;
-  try {
-    const file = text((await getJson('action=expandtemplates&prop=wikitext&text=' + encodeURIComponent(`{{Potd/${day}}}`))).expandtemplates?.wikitext);
-    if (!file || file.length > 240) throw new Error('no photo today');
-    // A standard Commons thumbnail width that covers the screen.
-    const want = screen.width * devicePixelRatio, width = [1280, 1920, 2560].find((w) => w >= want) ?? 2560;
-    const page = (await getJson(`action=query&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|ObjectName&iiurlwidth=${width}&titles=` +
-      encodeURIComponent('File:' + file))).query?.pages?.[0];
-    const info = page?.imageinfo?.[0], src = String(info?.thumburl || info?.url || '');
-    if (!src.startsWith('https://upload.wikimedia.org/')) throw new Error('unexpected address');
-    const img = await fetch(src, { credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!img.ok) throw new Error(String(img.status));
-    const { blob, meta } = await shrink(await img.blob());
-    await idb('readwrite', (s) => s.put(blob, 'potd'));
-    const x = info.extmetadata ?? {};
-    const url = String(info.descriptionurl || '');
-    setPotd({
-      id: 'potd', day, ...meta,
-      credit: {
-        title: text(x.ObjectName?.value) || file.replace(/\.\w+$/, ''), by: text(x.Artist?.value), license: text(x.LicenseShortName?.value),
-        url: url.startsWith('https://commons.wikimedia.org/') ? url : 'https://commons.wikimedia.org/wiki/' + encodeURIComponent('File:' + file),
-      },
-    });
-    app.apply();
-  } catch (e) {
-    console.info('Nex Tab: photo of the day is not available right now', e);
-  } finally {
-    fetching = false;
-  }
+  return true;
 }
 
-/** The small credit line in the bottom corner, for the photo of the day. */
+export const creditLine = (c: Credit): string => [c.title, c.by && 'by ' + c.by, c.license].filter(Boolean).join(' · ') + ' · Wikimedia Commons';
+/** The small credit line in the bottom corner, for a photo from Wikimedia Commons. */
 function showCredit(m: PhotoMeta | null): void {
   let el = document.getElementById('credit') as HTMLAnchorElement | null;
   if (!m?.credit) return el?.remove();
@@ -222,14 +189,14 @@ function showCredit(m: PhotoMeta | null): void {
   }
   const c = m.credit;
   el.href = c.url;
-  el.textContent = [c.title, c.by && 'by ' + c.by, c.license].filter(Boolean).join(' · ') + ' · Wikimedia Commons';
-  el.title = 'Photo of the day. Open its page on Wikimedia Commons.';
+  el.textContent = creditLine(c);
+  el.title = "Open this photo's page on Wikimedia Commons.";
 }
 
 /* ---------- On screen ---------- */
 /** Puts this tab's photo on the page. The first frame already shows its color and blurred copy. */
 export async function showPhoto(): Promise<void> {
-  if (app.s.potd) void refreshPotd();
+  if (dailyDue()) void import('./commons').then((m) => m.refreshDaily());
   const m = photoNow();
   showCredit(m);
   if (!m) {
