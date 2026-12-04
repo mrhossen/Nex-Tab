@@ -1,17 +1,18 @@
 // The page at first paint: the search bar, the bookmark tiles and the keys that drive them.
 // Everything else (settings panel, editor, photo, widgets) loads only when it is first used.
 import './styles/core.css';
-import { $, app, bookmarks, DOCK_CACHE, isField, listOf, moveItem, node, photoNow, setSettings, stage, type Where } from './app';
+import { $, app, BASE_CACHE, bookmarks, cacheOpen, DOCK_CACHE, effOf, FREE_CACHE, freeOf, isField, listOf, moveItem, node, PAGES_CACHE, photoNow, stage, type Where } from './app';
 import { cleanItems, hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
 import { classify, webAddress, type Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
 import { getIcons, onIconChange } from './core/icons';
 import { go, openUrl } from './core/nav';
-import { cleanLayout, LAY_CACHE } from './core/layout';
-import { loadCached, paintStage, SETS_CACHE, SETTINGS_CACHE } from './core/paint';
+import { cleanLayout } from './core/layout';
+import { readPages } from './core/pages';
+import { paintStage, SETS_CACHE } from './core/paint';
 import { greeting, readSettings } from './core/settings';
 import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
-import { loadDock, loadEditor, loadPanel, loadPhoto, loadWidgets } from './lazy';
+import { loadDock, loadEditor, loadPages, loadPanel, loadPhoto, loadWidgets } from './lazy';
 
 const input = $<HTMLInputElement>('q');
 const result = $('result');
@@ -121,24 +122,6 @@ function addIcon(icon: HTMLElement, url: string): void {
   });
 }
 
-function renderSets(): void {
-  const box = $('sets');
-  const n = Number(app.s.sets);
-  box.hidden = !app.s.bookmarks || n < 2;
-  box.replaceChildren(
-    ...app.sets.slice(0, n).map((set, i) => {
-      const tab = node('button', { type: 'button', className: 'set-tab', textContent: set.name });
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(i === app.s.set));
-      tab.addEventListener('click', () => {
-        setSettings({ set: i });
-        ($('sets').children[i] as HTMLElement | undefined)?.focus();
-      });
-      return tab;
-    }),
-  );
-}
-
 /** Drag a tile to a new spot, in its own list or across to the dock. Alt with the arrow keys moves it too. */
 const wrapOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('.tile-wrap') : null);
 function bindList(ul: HTMLElement, where: Where): void {
@@ -182,9 +165,9 @@ bindList(tiles, 'grid');
 app.bindList = bindList;
 
 /* ---------- Search bar ---------- */
-/** The bookmark that owns a shortcut, in the sets on screen. Shortcuts are unique across all sets. */
+/** The bookmark that owns a shortcut, on any page. Shortcuts are unique across all pages. */
 const keyOwner = (key: string): Bookmark | null => {
-  for (const set of app.sets.slice(0, Number(app.s.sets))) for (const b of set.items) if (b.key === key) return b;
+  for (const p of app.pages) for (const b of app.sets[p.n].items) if (b.key === key) return b;
   if (app.s.dock) for (const b of app.dock) if (b.key === key) return b;
   return null;
 };
@@ -237,10 +220,11 @@ document.addEventListener('visibilitychange', () => !document.hidden && renderGr
 let lastSetsJson = '';
 function apply(): void {
   const s = app.s;
-  paintStage(stage, s, photoNow());
+  paintStage(stage, s, photoNow(), freeOf(s.set));
   renderBookmarks();
-  renderSets();
   if (s.dock || document.getElementById('dockZone')) void loadDock().then((m) => m.render());
+  // The page bar comes with its own file, once there are two pages.
+  if (app.pages.length > 1 || document.getElementById('pageRail')) void loadPages().then((m) => m.render());
   $('empty').hidden = s.search || s.bookmarks;
   // The greeting and the bookmarks can sit on a card, the same surface a widget uses.
   for (const [id, on] of [['partGreet', s.cardGreet], ['partBm', s.cardBm]] as const) {
@@ -305,10 +289,6 @@ document.addEventListener('keydown', (e) => {
     tile?.classList.add('pressed');
     setTimeout(() => tile?.classList.remove('pressed'), 220);
     openUrl(list[Number(e.key) - 1].url, app.s.openIn === 'new');
-  } else if (app.s.bookmarks && Number(app.s.sets) > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !wrapOf(e.target)) {
-    e.preventDefault();
-    const n = Number(app.s.sets);
-    setSettings({ set: (app.s.set + (e.key === 'ArrowRight' ? 1 : n - 1)) % n });
   }
 });
 document.addEventListener('keyup', (e) => {
@@ -342,15 +322,22 @@ if (params.has('f') && app.s.search) input.focus();
 
 /* Sync storage is the source of truth: read it once, then follow changes from other tabs and devices. */
 function takeRemote(data: Record<string, unknown>): void {
-  let changed = false;
+  const was = stable([app.s, app.pages]);
+  // A page list nobody has changed yet follows the old Bookmark sets setting.
+  const plain = stable(app.pages) === stable(readPages(null, Number(app.base.sets)));
   if ('settings' in data) {
-    const next = readSettings(data.settings ?? null);
-    if (stable(next) !== stable(app.s)) {
-      app.s = next;
-      cache(SETTINGS_CACHE, next);
-      changed = true;
-    }
+    app.base = readSettings(data.settings ?? null);
+    cache(BASE_CACHE, app.base);
   }
+  if ('pages' in data || ('settings' in data && plain)) {
+    app.pages = readPages(data.pages, Number(app.base.sets));
+    cache(PAGES_CACHE, app.pages);
+  }
+  if ('layout' in data) {
+    app.free = data.layout ? cleanLayout(data.layout) : null;
+    cache(FREE_CACHE, app.free);
+  }
+  let changed = 'layout' in data;
   if ('dock' in data) {
     const items = cleanItems((data.dock as { items?: unknown } | null)?.items);
     if (stable(items) !== stable(app.dock)) {
@@ -359,28 +346,27 @@ function takeRemote(data: Record<string, unknown>): void {
       changed = true;
     }
   }
-  if ('layout' in data) {
-    const lay = data.layout ? cleanLayout(data.layout) : null;
-    if (stable(lay) !== stable(loadCached(LAY_CACHE, (v) => v))) {
-      cache(LAY_CACHE, lay);
-      changed = true;
-    }
-  }
-  if (['set0', 'set1', 'set2'].some((k) => k in data)) {
-    const merged = readSets([0, 1, 2].map((i) => ('set' + i in data ? data['set' + i] : app.sets[i])));
+  if (app.sets.some((_, i) => 'set' + i in data)) {
+    const merged = readSets(app.sets.map((set, i) => ('set' + i in data ? data['set' + i] : set)));
     if (stable(merged) !== stable(app.sets)) {
       app.sets = merged;
       changed = true;
     }
   }
-  if (changed) apply();
+  // A page deleted elsewhere falls back to the first page.
+  app.s = effOf(app.s.set);
+  cacheOpen();
+  const turned = stable([app.s, app.pages]) !== was;
+  if (changed || turned) apply();
+  if (turned) app.onPage();
   if (Object.keys(data).some((k) => k === 'wl' || k === 'ev' || k.startsWith('w_') || k.startsWith('p_'))) {
     void loadWidgets().then((m) => m.takeRemote(data));
   }
 }
 void loadAll().then((all) => {
   if (!all) return;
-  takeRemote({ settings: all.settings ?? null, set0: all.set0, set1: all.set1, set2: all.set2, dock: all.dock ?? null, layout: all.layout ?? null });
+  const sets = Object.fromEntries(app.sets.map((_, i) => ['set' + i, all['set' + i]]));
+  takeRemote({ settings: all.settings ?? null, pages: all.pages ?? null, ...sets, dock: all.dock ?? null, layout: all.layout ?? null });
   // Saved themes from versions 0.2 to 0.4, which had a theme feature. Unknown settings are already ignored.
   if (all.themes) drop('themes');
   if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));

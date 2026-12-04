@@ -16,7 +16,7 @@ A calm new tab: one search bar, your own bookmarks, and an optional frosted glas
 Nex Tab replaces the new tab page with something quiet: one search bar, the sites you choose, and nothing else unless you ask for it.
 
 • Search or type an address. Searches go to your default search engine, the same one Chrome's address bar uses.
-• Your bookmarks, added by hand with the + button. Each shows the site's own icon, or a colored letter. Keep up to 3 sets, such as Home and Work.
+• Your bookmarks, added by hand with the + button. Each shows the site's own icon, or a colored letter. Keep up to 6 pages, such as Home and Work, each with its own bookmarks, widgets and layout. A thin bar on the left switches them by click, scroll or keyboard, shown as dots, icons, numbers or letters.
 • Two looks. Minimal, in light and dark. Or Glass: frosted panels over 7 soft backgrounds in 12 colors, 20 dark scenes, or up to 6 of your own photos, with Fill or Fit, a focus point, blur, a dark mode photo and a new photo each day or each tab.
 • A welcome line, such as "Good morning, Sam", that follows the time of day. Turn it off any time.
 • Small extras: press 1–9 to open a bookmark, paste a link to add it, type "gh react" to search a site, colors that follow the time of day, zen mode, and a code to share your look.

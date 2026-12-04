@@ -17,6 +17,10 @@ export const CHOICES = {
   pageSize: [['auto', 'Auto'], ['normal', 'Normal'], ['wide', 'Large'], ['xwide', 'Larger']],
   layout: [['col', 'Centered'], ['top', 'Top'], ['left', 'Left'], ['low', 'Low'], ['free', 'Custom']],
   dockPos: [['bottom', 'Bottom'], ['top', 'Top']],
+  pgMarks: [['dots', 'Dots'], ['icon', 'Icons'], ['num', 'Numbers'], ['let', 'Letters']],
+  pgBack: [['clear', 'Clear'], ['card', 'Card']],
+  pgSide: [['left', 'Left'], ['right', 'Right']],
+  pgOpen: [['last', 'Last page'], ['first', 'First page']],
   dockSize: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']],
   dockShelf: [['card', 'Card'], ['clear', 'Clear'], ['bar', 'Bar']],
   dockShape: [['match', 'Match'], ['squircle', 'Rounded'], ['circle', 'Circle'], ['square', 'Square']],
@@ -86,6 +90,14 @@ export interface Settings {
   /** Magnify the icon under the pointer, and hide the dock below the edge until the pointer reaches it. */
   dockMag: boolean;
   dockHide: boolean;
+  /** The page bar: how pages are marked, its backing, its side, and which page a new tab opens on. */
+  pgMarks: ChoiceValue<'pgMarks'>;
+  pgBack: ChoiceValue<'pgBack'>;
+  pgSide: ChoiceValue<'pgSide'>;
+  pgOpen: ChoiceValue<'pgOpen'>;
+  /** Hide the page bar until the pointer is near it, and change page by scrolling. */
+  pgHide: boolean;
+  pgScroll: boolean;
   /** Where the greeting, search bar and bookmarks sit. Custom is the synced item "layout". */
   layout: ChoiceValue<'layout'>;
   /** The greeting and the bookmarks can each sit on a card. */
@@ -127,7 +139,7 @@ export interface Settings {
   greet: boolean;
   /** The name in the welcome line. Empty leaves it out. */
   name: string;
-  /** The bookmark set on screen, 0 to 2. */
+  /** The page on screen: the number of its bookmark list, 0 to 5. Kept on this computer, not synced. */
   set: number;
 }
 
@@ -136,13 +148,14 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   theme: 'minimal', scheme: 'auto', strength: 'regular', openIn: 'same',
   bmShape: 'squircle', bmSize: 'm', bmCols: '6', bmFill: 'plain', bmIcon: 'site', sets: '1', greetFont: 'system', pageSize: 'auto',
   dock: false, dockPos: 'bottom', dockSize: 'm', dockShelf: 'card', dockShape: 'match', dockFill: 'match', dockMag: true, dockHide: false,
+  pgMarks: 'dots', pgBack: 'clear', pgSide: 'left', pgOpen: 'last', pgHide: false, pgScroll: true,
   layout: 'col', cardGreet: false, cardBm: false,
   bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, wall: '1', dim: 15, greetSize: 100,
   search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm', 'pgHide', 'pgScroll'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -180,8 +193,7 @@ export function readSettings(saved: unknown): Settings {
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
   if (typeof src.name === 'string') out.name = src.name.replace(/\s+/g, ' ').trim().slice(0, 24);
-  if (src.set === 1 || src.set === 2) out.set = src.set;
-  if (out.set >= Number(out.sets)) out.set = 0;
+  if (Number.isInteger(src.set) && (src.set as number) > 0 && (src.set as number) < 6) out.set = src.set as number;
   return out;
 }
 

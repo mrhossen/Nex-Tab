@@ -1,6 +1,6 @@
 // Turns settings into attributes on the page root. Used by the first-paint script, so the very first
 // frame has the right theme, and again by the page whenever a setting changes.
-import { cleanLayout, LAYOUTS, LAY_CACHE, placeParts } from './layout';
+import { cleanLayout, LAYOUTS, LAY_CACHE, placeParts, type Layout } from './layout';
 import { isScene, PERIODS, periodOf, readSettings, type Preset, type Settings } from './settings';
 
 export const SETTINGS_CACHE = 'nx-settings';
@@ -118,7 +118,7 @@ export function loadScenes(): void {
   document.head.append(link);
 }
 
-export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | null): void {
+export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | null, free?: Layout | null): void {
   const d = stage.dataset;
   d.theme = s.theme;
   d.strength = s.strength;
@@ -172,5 +172,5 @@ export function paintStage(stage: HTMLElement, s: Settings, photo: PhotoMeta | n
   d.dockShelf = s.dockShelf;
   if (s.dockPos === 'top') d.dockPos = 'top';
   else delete d.dockPos;
-  placeParts(stage, s.layout === 'col' ? null : s.layout === 'free' ? loadCached(LAY_CACHE, cleanLayout) : LAYOUTS[s.layout]);
+  placeParts(stage, s.layout === 'col' ? null : s.layout === 'free' ? (free ?? loadCached(LAY_CACHE, cleanLayout)) : LAYOUTS[s.layout]);
 }

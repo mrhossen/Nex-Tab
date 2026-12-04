@@ -17,6 +17,8 @@ export interface Widget {
   gx: number;
   gy: number;
   d: Record<string, unknown>;
+  /** The page it lives on (its bookmark list number), or none for every page. */
+  pg?: number;
 }
 export interface Ctx {
   save: (w: Widget, typing?: boolean) => void;

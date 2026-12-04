@@ -265,3 +265,37 @@ layouts (Top, Left, Low, Custom) get a larger `--top`, so the Top layout's searc
 windows keep the widget row at the bottom without the dock's gap.
 
 **Weight.** About 0.2 KB of CSS in the dock's own file (2.9 of 4 KB) and 0.1 KB on the first paint (22.8 of 25 KB).
+
+## Pages (0.14.0)
+
+Rahat asked for a tiny bar on the left that shows several pages, switched by keyboard or mouse. A page is a whole new
+tab screen with its own bookmarks, widgets and layout, over the shared background and dock. The three bookmark
+sets became pages, so nothing moves in storage: a page is one of six bookmark lists (`set0` to `set5`), and the
+synced item `pages` lists them in order with each page's icon and, once arranged, its own layout (`lay`: layout,
+greeting, search bar, bookmarks and their cards) and Custom layout (`free`). With no `pages` item, the old Bookmark
+sets setting says how many pages there are, and a list nobody has changed still follows it.
+
+**Switching.** Click a mark; scroll over the page (one page per gesture, after about 60 px, then a 0.4 s wait;
+Settings can turn it off); PageUp, PageDown and the arrow keys (wrapping), Home and End; Alt+1 to 6. Keys are
+ignored while typing, with settings or a dialog open, in Arrange the page, and on widget cards and bookmark tiles,
+which use the arrows themselves. Switching writes only `localStorage`, so other tabs stay on their own page. A new
+tab opens on the page last shown, or on the first page with Open on, First page.
+
+**The bar.** Marks are Dots (default, the page on screen is a taller pill), Icons (16 line drawings, chosen per page
+from the right-click menu, loaded as their own 0.9 KB file only with Icons on), Numbers or Letters. Backing Clear or
+Card, Side Left or Right, Hide until the pointer is near, and zen mode hides it too. Narrow windows always use dots.
+The + appears on hover. Hovering a mark shows the page name. Right-click a mark to rename, change its icon, move it or
+delete it (with a confirm and an Undo toast). Alt with Up or Down on a focused mark moves that page. Drop a bookmark
+tile on a mark to move it there; the bookmark editor also has Move to page.
+
+**Widgets.** Each widget card names its page (`pg`), or has none and shows on every page. Its options have a Page
+choice. Room is per page (8 squares, 8 cards), with 24 cards in total; Project links and Reading list stay one in all.
+Adding the second page gives the cards so far to the first page, so the new page starts empty. Deleting a page
+deletes its bookmarks and cards; the last page left takes its layout into the shared settings, so it looks the same.
+
+**First paint.** `nx-settings` now holds the effective settings of the page a new tab opens on, and `nx-layout` its
+Custom layout, so the first frame is the right page with no new work in `boot.js`. The bar itself loads after.
+
+**Weight.** First paint 23.5 of 25 KB (+0.7 KB, mostly settings and page data in the main file). The bar is 5.3 KB
+(3.7 KB code, 1.6 KB CSS), over the 4 KB line in the plan, so Rahat raised its line to 5.5 KB (3 December 2026). All code is 44.4 of 45 KB.
+Widgets 76.8 of 78 KB.

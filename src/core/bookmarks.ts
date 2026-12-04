@@ -1,4 +1,4 @@
-// Bookmarks the person adds by hand. Up to 3 named sets of 12 each.
+// Bookmarks the person adds by hand. Up to 6 named lists of 12 each, one for each page.
 
 export interface Bookmark {
   name: string;
@@ -18,7 +18,7 @@ export interface BookmarkSet {
 }
 
 export const MAX_BOOKMARKS = 12;
-export const SET_NAMES = ['Home', 'Work', 'Play'] as const;
+export const SET_NAMES = ['Home', 'Work', 'Play', 'Page 4', 'Page 5', 'Page 6'] as const;
 export const KEY_RE = /^[a-z0-9]{1,8}$/;
 
 export const emptySets = (): BookmarkSet[] => SET_NAMES.map((name) => ({ name, items: [] }));
@@ -51,10 +51,10 @@ export function cleanSet(saved: unknown, i: number): BookmarkSet {
   return set;
 }
 
-/** Three sets always exist; the Bookmark sets setting says how many show. */
+/** Six lists always exist; the pages say which ones show. */
 export function readSets(saved: unknown): BookmarkSet[] {
   const list = Array.isArray(saved) ? saved : [];
-  return [0, 1, 2].map((i) => cleanSet(list[i], i));
+  return SET_NAMES.map((_, i) => cleanSet(list[i], i));
 }
 
 export const hostOf = (url: string): string => {

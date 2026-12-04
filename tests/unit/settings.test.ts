@@ -19,9 +19,10 @@ describe('readSettings', () => {
     expect(s.search).toBe(true);
     expect(s.zen).toBe(true);
   });
-  it('keeps the current set inside the number of sets', () => {
-    expect(readSettings({ sets: '2', set: 2 }).set).toBe(0);
-    expect(readSettings({ sets: '3', set: 2 }).set).toBe(2);
+  it('reads the current page as one of the six bookmark lists', () => {
+    expect(readSettings({ set: 5 }).set).toBe(5);
+    expect(readSettings({ set: 6 }).set).toBe(0);
+    expect(readSettings({ set: 1.5 }).set).toBe(0);
   });
 });
 
@@ -86,9 +87,9 @@ describe('bookmarks', () => {
     expect(inkOn('#111827')).toBe('#ffffff');
     expect(cleanItems([{ name: 'x', url: 'javascript:alert(1)' }, { name: 'y', url: 'https://y.com', key: 'BAD KEY' }])).toEqual([{ name: 'y', url: 'https://y.com' }]);
   });
-  it('always gives three named sets', () => {
+  it('always gives six named lists', () => {
     const sets = readSets([{ name: '  Work stuff and more  ', items: [] }]);
-    expect(sets.map((s) => s.name)).toEqual(['Work stuff a', 'Work', 'Play']);
+    expect(sets.map((s) => s.name)).toEqual(['Work stuff a', 'Work', 'Play', 'Page 4', 'Page 5', 'Page 6']);
   });
   it('names a site from its address', () => {
     expect(nameFor('https://github.com')).toBe('Github');

@@ -11,3 +11,4 @@ export const loadTheme = lazy(() => import('./ui/theme'));
 export const loadWidgets = lazy(() => import('./widgets/widgets'));
 export const loadDock = lazy(() => import('./dock/dock'));
 export const loadArrange = lazy(() => import('./layout/arrange'));
+export const loadPages = lazy(() => import('./pages/pages'));
