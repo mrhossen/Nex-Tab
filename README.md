@@ -4,15 +4,17 @@ A calm new tab page for Chrome: one search bar, the bookmarks you add yourself, 
 glass look. It is built to weigh almost nothing.
 
 - **Minimal** theme by default, in light and dark. **Glass** is opt-in, with 7 CSS backgrounds in 12 color
-  palettes, 20 dark scenes (stars, galaxies, planets, code, lights), or up to 6 of your own photos (or a photo of the day).
-- **Search** goes to your default search engine through Chrome's search API. Addresses open directly.
+  palettes, 20 dark scenes (stars, galaxies, planets, code, lights), or up to 12 photos: your own, or free ones from Wikimedia Commons in 12 categories (Nature, City, Animals, Travel, Food, Sports, Technology, Space, Flowers, Architecture, Art, Night), with search and an optional daily photo. Each free photo keeps its credit.
+- **Search** goes to your default search engine through Chrome's search API. Addresses open directly, including every country domain. As you type, the bar lists your own links that match (bookmarks on every page, the dock, project links, reading list); arrow keys pick one. Nothing leaves your computer.
+- **First run**: a card with three quick choices (Minimal or Glass, popular sites or your most visited, your name). It shows once.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
-- **Welcome message**: good morning, afternoon or evening above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
+- **Welcome message**: good morning, afternoon, evening or night above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
 - **Page size**: Auto (default) makes the welcome message, bar and bookmarks bigger on large screens; Normal, Large (125%) and Larger (150%) fix the size.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
-  photo, zen mode, a share code for your look, and a backup file.
-- **Theme tab** (Nex-Theme): builds a real Chrome theme for the window around the page (frame, tabs, toolbar,
+  photo, zen mode, a share code for your look, a backup file (with your uploaded icons), Find a setting at the
+  top of the settings panel, and a storage meter that warns before Chrome's 100 KB of sync space runs out.
+- **Theme builder** (Nex-Theme, under More): builds a real Chrome theme for the window around the page (frame, tabs, toolbar,
   address bar) from 12 presets or one color, in light or dark, with contrast, toolbar and frame options, any of
   the 24 theme colors set by hand, and a Match this page button. Every text color meets a contrast target. It
   downloads a small ZIP that you load once from `chrome://extensions`, because Chrome lets no extension recolor
@@ -27,22 +29,25 @@ glass look. It is built to weigh almost nothing.
 ## How light it is
 
 No background worker, no scripts on other sites, no third-party code, and no network requests unless you
-turn on Photo of the day (Wikimedia Commons, off by default) or add the Weather (Open-Meteo) or Exchange rate
-widget. See [PRIVACY.md](PRIVACY.md) for what each one sends. The page loads about 23 KB (compressed) at
-first paint; the settings panel, editor, wallpaper, dock, arrange mode and widget code load
+open the free photo browser or turn on Daily photo (Wikimedia Commons, both off by default) or add the
+Weather (Open-Meteo) or Exchange rate widget. See [PRIVACY.md](PRIVACY.md) for what each one sends. The page loads about 24 KB (compressed) at
+first paint; the settings panel, editor, wallpaper, photo browser, dock, arrange mode and widget code load
 only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
-| First paint, compressed | 25 KB | ~23 KB |
-| All code, compressed | 45 KB | ~37 KB |
-| Wallpaper (photos, photo of the day), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
+| First paint, compressed | 25 KB | ~24.5 KB |
+| All code, compressed | 51 KB | ~51 KB |
+| Wallpaper (photos), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
+| Wikimedia Commons code, loaded only for a daily photo or the photo browser | 2 KB | ~2 KB |
+| Photo browser, loaded only when it opens | 6 KB | ~5 KB |
+| Picked photo lists (12 categories, 24 file names each), one loaded for each category opened | 10 KB | ~9 KB |
 | Dock, loaded only when it is on | 4 KB | ~3 KB |
 | Arrange the page, loaded only when it opens | 4 KB | ~3 KB |
 | Widgets, loaded only when one is on the page (one file per widget) | 78 KB | ~76 KB |
-| Theme tab builder, loaded only when that tab opens | 10 KB | ~8 KB |
+| Theme builder, loaded only when it opens from More | 10 KB | ~8 KB |
 | Background processes, content scripts | 0 | 0 |
-| Network requests | 0 unless Photo of the day, Weather or Exchange rate is on | the same |
+| Network requests | 0 unless the photo browser is open or Daily photo, Weather or Exchange rate is on | the same |
 | Permissions | storage, search, favicon; optional sessions, tabs, topSites, asked only by the widgets that need them | the same |
 
 ## Try it

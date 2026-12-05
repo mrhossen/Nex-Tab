@@ -682,13 +682,13 @@ test.describe('wallpaper', () => {
     await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
   });
 
-  test('up to 6 photos: choose, change every tab, and remove', async ({ newtab, context, extId }) => {
+  test('up to 12 photos: choose, change every tab, and remove', async ({ newtab, context, extId }) => {
     await seed(newtab, { settings: { theme: 'glass' } });
     await newtab.click('#gear');
     await newtab.click('label[for="bg-photo"]');
     await newtab.setInputFiles('#photoInput', [await photoFile(newtab, '#102040', '#204080', 'a.png'), await photoFile(newtab, '#f0e0c0', '#ffffff', 'b.png')]);
     await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(2);
-    await expect(newtab.locator('#photoNote')).toHaveText(/2 of 6 photos/);
+    await expect(newtab.locator('#photoNote')).toHaveText(/2 of 12 photos/);
     // The last photo added is on screen; picking the first syncs its number.
     await expect(newtab.locator('#wp-1')).toBeChecked();
     await newtab.click('label[for="wp-0"]');
@@ -771,7 +771,7 @@ test.describe('wallpaper', () => {
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
   });
 
-  test('photo of the day is off until turned on, then downloads once with its credit', async ({ newtab, context }) => {
+  test('the daily photo is off until chosen, then downloads once a day with its credit', async ({ newtab, context }) => {
     const asked: string[] = [];
     const img = await photoFile(newtab, '#0a2a1a', '#5a8a6a');
     await context.route(/wikimedia\.org/, (route) => {
@@ -779,9 +779,11 @@ test.describe('wallpaper', () => {
       asked.push(url);
       if (url.includes('action=expandtemplates')) return route.fulfill({ json: { expandtemplates: { wikitext: 'Green Hills.jpg' } } });
       if (url.includes('action=query')) {
-        return route.fulfill({ json: { query: { pages: [{ title: 'File:Green Hills.jpg', imageinfo: [{
-          thumburl: 'https://upload.wikimedia.org/thumb/green.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Green_Hills.jpg',
-          extmetadata: { Artist: { value: '<a href="//x">Jo <b>Doe</b></a><img src=x onerror=alert(1)>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, ObjectName: { value: 'Green hills' } },
+        // Commons serves thumbnails from thumb.wikimedia.org since 2026; 0.14 only took upload.wikimedia.org, so its photo never loaded.
+        const title = new URL(url).searchParams.get('titles')!;
+        return route.fulfill({ json: { query: { pages: [{ title, imageinfo: [{
+          thumburl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Green.jpg/1920px-Green.jpg?utm_source=commons.wikimedia.org', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Green_Hills.jpg',
+          extmetadata: { Artist: { value: '<a href="//x">Jo <b>Doe</b></a><img src=x onerror=alert(1)>' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, ObjectName: { value: title === 'File:Green Hills.jpg' ? 'Green hills' : 'From space' } },
         }] }] } } });
       }
       return route.fulfill({ contentType: 'image/png', body: img.buffer, headers: { 'access-control-allow-origin': '*' } });
@@ -790,7 +792,8 @@ test.describe('wallpaper', () => {
     await newtab.click('#gear');
     await newtab.waitForTimeout(500);
     expect(asked).toEqual([]);
-    await newtab.click('label[for="potd"]');
+    await expect(newtab.locator('#daily')).toHaveValue('off');
+    await newtab.selectOption('#daily', 'potd');
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
     await expect(newtab.locator('#credit')).toHaveText('Green hills · by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
     await expect(newtab.locator('#credit')).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Green_Hills.jpg');
@@ -802,6 +805,132 @@ test.describe('wallpaper', () => {
     await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
     await expect(newtab.locator('#credit')).toBeVisible();
     expect(asked.length).toBe(3);
+    expect(new URL(asked[1]).searchParams.get('iiurlwidth')).toBe('1920');
+    expect(asked[2]).toContain('https://thumb.wikimedia.org/');
+    // A category instead: one photo from its picked list each day, in two requests.
+    await newtab.click('#gear');
+    await expect(newtab.locator('#daily')).toHaveValue('potd');
+    await newtab.selectOption('#daily', 'space');
+    await expect(newtab.locator('#credit')).toHaveText('From space · by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
+    expect(asked.length).toBe(5);
+    expect(new URL(asked[3]).searchParams.get('titles')).toMatch(/^File:.+\.jpg$/);
+    await expect.poll(() => newtab.evaluate(async () => ((await chrome.storage.sync.get('settings')).settings as { potd: boolean; daily: string }))).toMatchObject({ potd: true, daily: 'space' });
+    expect(await newtab.evaluate(() => JSON.parse(localStorage.getItem('nx-potd')!).cat)).toBe('space');
+    // Off again: the credit goes, and nothing more is asked.
+    await newtab.selectOption('#daily', 'off');
+    await expect(newtab.locator('#credit')).toHaveCount(0);
+    await newtab.reload();
+    await newtab.waitForTimeout(400);
+    expect(asked.length).toBe(5);
+  });
+
+  test('free photos: a notice first, then browse by category, use a photo, More from Wikimedia and search', async ({ newtab, context }) => {
+    const asked: URL[] = [];
+    const img = await photoFile(newtab, '#123456', '#abcdef');
+    let offline = false;
+    const pg = (title: string, w = 4000, h = 2500, index = 1) => ({ title: 'File:' + title, index, imageinfo: [{
+      width: w, height: h, thumburl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/' + encodeURIComponent(title), descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(title),
+      extmetadata: { ObjectName: { value: title.replace(/\.\w+$/, '') }, Artist: { value: 'Jo Doe' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, Restrictions: { value: '' } },
+    }] });
+    let first = '';
+    await context.route(/wikimedia\.org/, (route) => {
+      const url = new URL(route.request().url()), q = url.searchParams;
+      asked.push(url);
+      if (offline) return route.abort();
+      if (url.hostname !== 'commons.wikimedia.org') return route.fulfill({ contentType: 'image/png', body: img.buffer, headers: { 'access-control-allow-origin': '*' } });
+      if (q.get('generator') === 'search') {
+        const s = q.get('gsrsearch')!;
+        // More from Wikimedia: one photo already shown, two new ones and a panorama that is too wide. Search: one match, or none.
+        if (q.get('gsrsort') === 'random') return route.fulfill({ json: { query: { pages: [pg(first, 4000, 2500, 1), pg('More one.jpg', 4000, 2500, 2), pg('More two.jpg', 5000, 3000, 3), pg('Panorama.jpg', 9000, 1600, 4)] } } });
+        return route.fulfill({ json: s.includes('beach') ? { query: { pages: [pg('Beach at dawn.jpg')] } } : { batchcomplete: true } });
+      }
+      const titles = q.get('titles')!.split('|').map((t) => t.slice(5));
+      first ||= titles[0];
+      return route.fulfill({ json: { query: { pages: titles.map((t) => pg(t)).reverse() } } });
+    });
+    const tiles = newtab.locator('#pbGrid .pb-th:not(.pb-more)'), say = newtab.locator('#pbSay');
+    await newtab.click('#gear');
+    await newtab.locator('[data-browse]:visible').click();
+    // The first time, nothing is asked of Wikimedia until Continue.
+    await expect(newtab.locator('#pbAsk')).toBeVisible();
+    await expect(newtab.locator('#pbAsk')).toContainText('Wikimedia sees your IP address');
+    await newtab.waitForTimeout(400);
+    expect(asked).toHaveLength(0);
+    await newtab.click('#pbYes');
+    await expect(tiles).toHaveCount(24);
+    await expect(newtab.locator('#pbList [role="tab"]')).toHaveText(['Nature', 'City', 'Animals', 'Travel', 'Food', 'Sports', 'Technology', 'Space', 'Flowers', 'Architecture', 'Art', 'Night']);
+    await expect(newtab.locator('#pbList [aria-selected="true"]')).toHaveText('Nature');
+    // One request lists the category, in the picked order, then only thumbnails load.
+    expect(asked[0].searchParams.get('iiurlwidth')).toBe('330');
+    await expect(tiles.first()).toHaveAttribute('title', first.replace(/\.\w+$/, ''));
+    await expect.poll(() => asked.filter((u) => u.hostname === 'thumb.wikimedia.org').length).toBeGreaterThan(0);
+    expect(asked.filter((u) => u.hostname === 'commons.wikimedia.org')).toHaveLength(1);
+    expect(await tiles.first().locator('img').evaluate((i: HTMLImageElement) => [i.crossOrigin, i.referrerPolicy])).toEqual(['anonymous', 'no-referrer']);
+    // Pick one: its credit shows, and Use this photo saves it and makes it the background.
+    await tiles.nth(1).click();
+    await expect(newtab.locator('#pbBy')).toHaveText('by Jo Doe · CC BY-SA 4.0 · 4000 × 2500');
+    await expect(newtab.locator('#pbLink')).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    await newtab.click('#pbUse');
+    await expect(say).toHaveText('Added to your photos. It is the background now.');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+    await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
+    await expect(tiles.nth(1)).toHaveAttribute('data-in', '');
+    await expect(newtab.locator('#pbRoom')).toHaveText('1 of 12 places in your photos used.');
+    const saved = await newtab.evaluate(() => JSON.parse(localStorage.getItem('nx-photo')!) as { credit: { title: string; by: string; license: string; url: string } }[]);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].credit).toMatchObject({ by: 'Jo Doe', license: 'CC BY-SA 4.0' });
+    expect(saved[0].credit.url).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    // The same photo again is not downloaded twice.
+    await expect(newtab.locator('#pbUse')).toHaveText('Show this photo');
+    const before = asked.length;
+    await newtab.click('#pbUse');
+    await expect(say).toHaveText('This photo is already in your photos. It is the background now.');
+    expect(asked.length).toBe(before);
+    // More from Wikimedia adds only photos that are new, wide enough and not too wide.
+    await newtab.click('.pb-more');
+    await expect(say).toHaveText('2 more photos added below.');
+    await expect(tiles).toHaveCount(26);
+    expect(asked.find((u) => u.searchParams.get('gsrsort') === 'random')!.searchParams.get('gsrsearch')).toContain('incategory:"Featured pictures of landscapes|');
+    // Search looks through featured photos only.
+    await newtab.fill('#pbQ', 'beach');
+    await newtab.press('#pbQ', 'Enter');
+    await expect(tiles).toHaveCount(1);
+    await expect(newtab.locator('.pb-more')).toHaveCount(0);
+    await expect(newtab.locator('#pbList [aria-selected="true"]')).toHaveCount(0);
+    expect(asked.find((u) => u.searchParams.get('gsrsearch')?.includes('beach'))!.searchParams.get('gsrsearch')).toBe('haswbstatement:P6731=Q63348049 beach filetype:bitmap filemime:image/jpeg filew:>2559 fileh:>1439');
+    await newtab.fill('#pbQ', 'qqzz');
+    await newtab.press('#pbQ', 'Enter');
+    await expect(say).toHaveText('No featured photos match that. Try another word.');
+    // Offline: a plain message and Try again.
+    offline = true;
+    await newtab.click('#pbList [role="tab"]:has-text("City")');
+    await expect(say).toHaveText('Wikimedia Commons could not be reached. Check your connection, then try again.');
+    offline = false;
+    await newtab.click('#pbGrid button:has-text("Try again")');
+    await expect(tiles).toHaveCount(24);
+    // Arrow keys move through the grid, and Escape closes the browser.
+    await tiles.first().focus();
+    await newtab.keyboard.press('ArrowRight');
+    expect(await newtab.evaluate(() => [...document.querySelectorAll('#pbGrid .pb-th')].indexOf(document.activeElement!))).toBe(1);
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#pb')).toBeHidden();
+    // The saved photo is in Your photos with its credit, and the corner shows it too.
+    await expect(newtab.locator('#credit')).toHaveText(/ · by Jo Doe · CC BY-SA 4\.0 · Wikimedia Commons$/);
+    await newtab.click('#gear');
+    await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
+    await expect(newtab.locator('#wpCredit a')).toHaveText(/ · by Jo Doe · CC BY-SA 4\.0 · Wikimedia Commons$/);
+    await expect(newtab.locator('#photoNote')).toHaveText(/1 of 12 photos/);
+    // Opened again, there is no notice. Live results are kept for a week, so Nature shows its two without asking for them again.
+    await newtab.reload();
+    asked.length = 0;
+    await newtab.click('#gear');
+    await newtab.locator('[data-browse]:visible').click();
+    await expect(newtab.locator('#pbAsk')).toBeHidden();
+    await expect(tiles).toHaveCount(26);
+    await expect(tiles.nth(1)).toHaveAttribute('data-in', '');
+    expect(asked.filter((u) => u.hostname === 'commons.wikimedia.org')).toHaveLength(1);
+    expect(asked.some((u) => u.searchParams.has('gsrsearch'))).toBe(false);
   });
 });
 
@@ -856,11 +985,11 @@ test('a backup file carries your photos only with Include photos', async ({ newt
 });
 
 test('the welcome message greets by name and can be turned off', async ({ newtab }) => {
-  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening)$/);
+  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening|night)$/);
   await newtab.click('#gear');
   await newtab.click('#tab-page');
   await newtab.fill('#greetName', 'Rahat');
-  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening), Rahat$/);
+  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening|night), Rahat$/);
   await newtab.waitForTimeout(400);
   await newtab.reload();
   await expect(newtab.locator('#greet')).toHaveText(/, Rahat$/);
@@ -929,7 +1058,7 @@ test('page size makes the middle bigger and Auto grows it on a big screen', asyn
 
 test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
   await newtab.click('#gear');
-  await expect(newtab.getByRole('tab')).toHaveCount(6);
+  await expect(newtab.getByRole('tab')).toHaveCount(5);
   await newtab.click('#tab-look');
   await newtab.locator('#tab-look').press('ArrowRight');
   await expect(newtab.locator('#tab-page')).toBeFocused();
@@ -1157,7 +1286,8 @@ test.describe('theme tab', () => {
     const { tmpdir } = await import('node:os');
     const path = await import('node:path');
     await newtab.click('#gear');
-    await newtab.click('#tab-theme');
+    await newtab.click('#tab-more');
+    await newtab.click('#ctOpen');
     await newtab.locator('#ctPresets').getByText('Forest').click();
     await newtab.click('label[for="ct-mode-dark"]');
     await expect(newtab.locator('#ctDownload')).toHaveText(/Download theme \(\d+\.\d KB\)/);
@@ -1181,7 +1311,8 @@ test.describe('theme tab', () => {
 
   test('match this page takes the page color, and hand-set colors show in the preview', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-theme');
+    await newtab.click('#tab-more');
+    await newtab.click('#ctOpen');
     await newtab.click('#ctMatch');
     await expect(newtab.locator('#ctName')).toHaveValue('My Nex Tab');
     const accent = await newtab.evaluate(() => {
@@ -1199,12 +1330,16 @@ test.describe('theme tab', () => {
     await expect(newtab.locator('.ct-bar')).not.toHaveCSS('background-color', 'rgb(255, 0, 0)');
   });
 
-  test('the theme builder loads only when the Theme tab opens', async ({ newtab }) => {
+  test('the theme builder loads only when it opens from More, and Back returns', async ({ newtab }) => {
     await newtab.click('#gear');
     await newtab.click('#tab-look');
     await expect(newtab.locator('#pane-theme')).toBeEmpty();
-    await newtab.click('#tab-theme');
+    await newtab.click('#tab-more');
+    await newtab.click('#ctOpen');
     await expect(newtab.locator('#ctPresets input')).toHaveCount(12);
+    await expect(newtab.locator('#tab-more')).toHaveAttribute('aria-selected', 'true');
+    await newtab.getByRole('button', { name: '‹ Back to More' }).click();
+    await expect(newtab.locator('#pane-more')).toBeVisible();
   });
 });
 
@@ -1319,7 +1454,7 @@ test.describe('page layout', () => {
   test('Centered stores nothing, and Top puts the search bar at the top before the first frame', async ({ newtab }) => {
     const before = await box(newtab, '#bar');
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
+    await newtab.click('#tab-page');
     await newtab.click('label[for="set-layout-top"]');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-layout', '');
     const top = await box(newtab, '#bar');
@@ -1333,7 +1468,7 @@ test.describe('page layout', () => {
 
   test('arrange mode moves a part, snaps to the middle, resizes, and keeps it as Custom', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
+    await newtab.click('#tab-page');
     await newtab.click('#arrOpen');
     await expect(newtab.locator('#arrBar')).toBeVisible();
     await expect(newtab.locator('#panel')).not.toHaveClass(/open/);
@@ -1367,7 +1502,7 @@ test.describe('page layout', () => {
   test('hide a part in arrange mode and bring it back, and cards for the greeting and bookmarks', async ({ newtab }) => {
     await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] } });
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
+    await newtab.click('#tab-page');
     await newtab.click('label[for="cardBm"]');
     await expect(newtab.locator('#partBm')).toHaveAttribute('data-card', '');
     await newtab.click('#arrOpen');
@@ -1395,5 +1530,133 @@ test.describe('page layout', () => {
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
     expect(data.layout.search.w).toBe(500);
+  });
+});
+
+test.describe('0.16.0', () => {
+  test('the bar suggests your own links from every page, the dock and projects, and opens one with the keys', async ({ newtab }) => {
+    await seed(newtab, {
+      pages: [{ n: 0 }, { n: 1 }],
+      set0: { name: 'Home', items: [bm('Gmail', 'https://mail.google.com')] },
+      set1: { name: 'Work', items: [bm('GitHub', 'https://github.com/mrhossen')] },
+      p_ab12: { name: 'Launch', hue: 0, links: [{ n: 'Gist', u: 'https://gist.github.com/x' }] },
+    });
+    await newtab.reload();
+    await newtab.locator('#q').pressSequentially('gi');
+    const opts = newtab.getByRole('option');
+    await expect(opts).toHaveCount(2);
+    await expect(opts.first()).toContainText('GitHub');
+    await expect(opts.first()).toContainText('Work');
+    await expect(opts.nth(1)).toContainText('Launch');
+    await expect(newtab.locator('#q')).toHaveAttribute('aria-expanded', 'true');
+    await newtab.keyboard.press('ArrowDown');
+    await expect(opts.first()).toHaveAttribute('aria-selected', 'true');
+    await newtab.keyboard.press('Enter');
+    await expect(newtab).toHaveURL('https://github.com/mrhossen');
+  });
+
+  test('Esc closes the suggestions, Enter without a pick still searches, and the switch turns them off', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('Gmail', 'https://mail.google.com')] } });
+    await newtab.reload();
+    await newtab.locator('#q').pressSequentially('gm');
+    await expect(newtab.getByRole('option')).toHaveCount(1);
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#sugg')).toBeHidden();
+    await expect(newtab.locator('#q')).toHaveValue('gm');
+    await newtab.click('#gear');
+    await newtab.click('#tab-page');
+    await newtab.click('label[for="suggest"]');
+    await newtab.click('#closePanel');
+    await newtab.locator('#q').fill('');
+    await newtab.locator('#q').pressSequentially('gm');
+    await expect(newtab.locator('#sugg')).toBeHidden();
+    await newtab.keyboard.press('Enter');
+    await expect(newtab).toHaveURL(/[?&]q=gm/);
+  });
+
+  test('find a setting shows matching rows from every tab', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-look');
+    await newtab.fill('#setFind', 'zen');
+    await expect(newtab.getByText('Zen mode', { exact: true })).toBeVisible();
+    await expect(newtab.getByText('Glass strength')).toBeHidden();
+    await newtab.fill('#setFind', 'storage');
+    await expect(newtab.locator('#storeUse')).toContainText('Synced data uses');
+    await newtab.fill('#setFind', 'qqqq');
+    await expect(newtab.locator('#findNone')).toBeVisible();
+    await newtab.locator('#setFind').press('Escape');
+    await expect(newtab.locator('#setFind')).toHaveValue('');
+    await expect(newtab.locator('#panel')).toHaveClass(/open/);
+    await expect(newtab.locator('#findNone')).toBeHidden();
+  });
+
+  test('More shows how much sync storage is used', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-more');
+    await expect(newtab.locator('#storeUse')).toHaveText(/Synced data uses \d+\.\d KB of the 100 KB/);
+  });
+
+  test('a full sync storage shows a notice once', async ({ newtab }) => {
+    await newtab.evaluate(() => dispatchEvent(new CustomEvent('nexchrome:full')));
+    await expect(newtab.getByRole('alert')).toContainText('Sync storage is full');
+    await newtab.getByRole('button', { name: 'See storage' }).click();
+    await expect(newtab.locator('#pane-more')).toBeVisible();
+  });
+
+  test('backups carry uploaded icons', async ({ newtab }) => {
+    const icon = 'data:image/png;base64,iVBORw0KGgo=';
+    await newtab.evaluate((i) => chrome.storage.local.set({ ic_abcd1234: i }), icon);
+    await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('A', 'https://a.example.com'), ic: 'abcd1234' }] } });
+    await newtab.reload();
+    await newtab.click('#gear');
+    await newtab.click('#tab-more');
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+    const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+    expect(data.icons).toEqual({ abcd1234: icon });
+    await newtab.evaluate(() => chrome.storage.local.remove('ic_abcd1234'));
+    await newtab.locator('#backupInput').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await expect(newtab.locator('#backupNote')).toContainText('Imported');
+    expect(await newtab.evaluate(() => chrome.storage.local.get('ic_abcd1234'))).toEqual({ ic_abcd1234: icon });
+  });
+
+  test('the first-run card picks a look, adds sites and a name, and goes away for good', async ({ newtab }) => {
+    await newtab.evaluate(() => (localStorage.setItem('nx-start-test', '1'), localStorage.removeItem('nx-start')));
+    await newtab.reload();
+    await expect(newtab.getByRole('heading', { name: 'Welcome to Nex Tab' })).toBeVisible();
+    await newtab.getByRole('button', { name: 'Glass' }).click();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await newtab.getByRole('button', { name: 'GitHub', exact: true }).click();
+    await newtab.getByRole('button', { name: 'YouTube', exact: true }).click();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(2);
+    await expect(newtab.getByRole('button', { name: 'GitHub', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await newtab.getByRole('button', { name: 'GitHub', exact: true }).click();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await newtab.getByLabel('Your name').fill('Rahat');
+    await expect(newtab.locator('#greet')).toHaveText(/, Rahat$/);
+    await newtab.getByRole('button', { name: 'Done' }).click();
+    await expect(newtab.locator('.start')).toHaveCount(0);
+    await newtab.reload();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await expect(newtab.locator('.start')).toHaveCount(0);
+  });
+
+  test('the first-run card does not show where something is already set up', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] } });
+    await newtab.evaluate(() => (localStorage.setItem('nx-start-test', '1'), localStorage.removeItem('nx-start')));
+    await newtab.reload();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await newtab.waitForTimeout(300);
+    await expect(newtab.locator('.start')).toHaveCount(0);
+  });
+
+  test('Back from the focus reload does not send you forward again', async ({ newtab, extId }) => {
+    await newtab.evaluate(() => chrome.storage.sync.set({ settings: { v: 1, focusBar: true } }));
+    await newtab.goto('https://example.com/');
+    await newtab.goto(`chrome-extension://${extId}/newtab.html`);
+    await expect(newtab).toHaveURL(/newtab\.html\?f=1$/);
+    await newtab.goBack();
+    await expect(newtab).toHaveURL(/newtab\.html$/);
+    await newtab.waitForTimeout(500);
+    await expect(newtab).toHaveURL(/newtab\.html$/);
   });
 });

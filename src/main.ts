@@ -12,7 +12,7 @@ import { readPages } from './core/pages';
 import { paintStage, SETS_CACHE } from './core/paint';
 import { greeting, readSettings } from './core/settings';
 import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
-import { loadDock, loadEditor, loadPages, loadPanel, loadPhoto, loadWidgets } from './lazy';
+import { loadDock, loadEditor, loadPages, loadPanel, loadPhoto, loadStart, loadSuggest, loadWidgets } from './lazy';
 
 const input = $<HTMLInputElement>('q');
 const result = $('result');
@@ -24,7 +24,9 @@ const gear = $<HTMLButtonElement>('gear');
    Chrome gives keyboard focus to its own address bar on a new tab. With the experimental setting on,
    the page reloads itself once through chrome.tabs, which hands focus to the page. */
 const params = new URLSearchParams(location.search);
-if (app.s.focusBar && app.s.search && !params.has('f')) {
+// Not when the person comes Back to this page: that would send them forward again, so Back could never leave.
+const back = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
+if (app.s.focusBar && app.s.search && !params.has('f') && !back) {
   chrome.tabs.getCurrent((tab) => {
     if (tab?.id !== undefined) chrome.tabs.update(tab.id, { url: chrome.runtime.getURL('newtab.html?f=1') });
   });
@@ -192,10 +194,16 @@ function refreshBar(): void {
     result.replaceChildren(...(hit.url ? ['Search ', bold(hit.name), ' for ', bold(`“${hit.text}”`)] : ['Search ', bold(hit.host), ' for ', bold(`“${hit.text}”`)]));
   } else result.replaceChildren();
 }
-input.addEventListener('input', refreshBar);
+/* Your own links that match, in a list under the bar. Its code loads on the first key typed. */
+let sug: Awaited<ReturnType<typeof loadSuggest>> | null = null;
+input.addEventListener('input', () => {
+  refreshBar();
+  if (app.s.suggest || sug) void loadSuggest().then((m) => (sug = m).update(input.value));
+});
 $('bar').addEventListener('submit', (e) => e.preventDefault());
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 input.addEventListener('keydown', (e) => {
+  if (sug?.key(e)) return;
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
     const hit = resolve(input.value);
@@ -306,6 +314,15 @@ document.addEventListener('paste', (e) => {
   void loadEditor().then((m) => m.openEditor(-1, url));
 });
 
+/* Chrome's sync storage is full: say so once, since the change on screen did not save. */
+addEventListener('nexchrome:full', () => {
+  const more = node('button', { type: 'button', className: 'linkish', textContent: 'See storage' });
+  const t = node('p', { className: 'toast surface', role: 'alert' }, ['Sync storage is full, so your last change was not saved. ', more]);
+  more.addEventListener('click', () => void loadPanel().then((m) => (m.showTab('more'), m.togglePanel(true))));
+  t.addEventListener('click', () => t.remove());
+  stage.append(t);
+});
+
 addBtn.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(-1)));
 gear.addEventListener('click', () => void loadPanel().then((m) => m.togglePanel()));
 $('emptyOpen').addEventListener('click', () =>
@@ -370,5 +387,8 @@ void loadAll().then((all) => {
   // Saved themes from versions 0.2 to 0.4, which had a theme feature. Unknown settings are already ignored.
   if (all.themes) drop('themes');
   if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));
+  // A computer with nothing set up yet gets the first-run card, once.
+  const fresh = !all.settings && !(Array.isArray(all.wl) && all.wl.length) && !app.dock.length && app.sets.every((set) => !set.items.length);
+  if (fresh && !localStorage.getItem('nx-start')) void loadStart().then((m) => m.show());
 });
 onRemoteChange(takeRemote);

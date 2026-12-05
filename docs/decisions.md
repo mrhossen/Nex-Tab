@@ -299,3 +299,75 @@ Custom layout, so the first frame is the right page with no new work in `boot.js
 **Weight.** First paint 23.5 of 25 KB (+0.7 KB, mostly settings and page data in the main file). The bar is 5.3 KB
 (3.7 KB code, 1.6 KB CSS), over the 4 KB line in the plan, so Rahat raised its line to 5.5 KB (3 December 2026). All code is 44.4 of 45 KB.
 Widgets 76.8 of 78 KB.
+
+## Online photos (0.15.0)
+
+Rahat asked for free photos from online, in categories (4 December 2026), then for short category names. Build
+steps 41 to 45.
+
+**Source.** Wikimedia Commons only. It needs no key and no host permission (`origin=*`, no cookies, no referrer),
+and every photo has a licence and an author. Unsplash and Pexels forbid wallpaper apps and need a secret key,
+Pixabay needs a key, Picsum has no categories and Openverse loads from many hosts.
+
+**Photo of the day fix.** Since 0.7.0 the code accepted pictures only from `upload.wikimedia.org` and asked for
+2560 px. Commons now serves thumbnails from `thumb.wikimedia.org`, at fixed widths only (330, 500, 960, 1280,
+1920, 3840), so the photo no longer loaded. Both hosts are accepted now and the width is 1920 or 3840.
+
+**Categories.** Twelve: Nature, City, Animals, Travel, Food, Sports, Technology, Space (Rahat's eight), and
+Flowers, Architecture, Art, Night. Each has 24 photos picked by hand from Commons featured pictures, stored as
+file names only (`src/photos/pl-<key>.ts`, about 0.7 KB each, loaded one at a time). Picks avoid recognisable
+faces, military subjects, nudity, pork and alcohol. Every pick is at least 2560 x 1440 and public domain, CC0,
+CC BY or CC BY-SA; the licence is checked again from the live reply before a photo is shown or used.
+
+**The browser** (`src/photos/browse.ts`, loaded when it opens, from Look, Background or the Minimal note). A
+notice comes before the first request. Categories on the left, a grid of 330 px thumbnails, a search box, and a
+bar for the chosen photo with its title, author, licence, a link to its Commons page and Use this photo. Using a
+photo downloads it once at 1920 or 3840 px, shrinks it like an uploaded photo and saves it in Your photos with
+its credit, which shows in the credit pill and in the Look tab. Your photos holds 12 now, up from 6.
+
+**More from Wikimedia and search.** More asks for featured pictures in the category in a random order, 24 at a
+time, wallpaper size and shape only (at least 2560 x 1440, 1.3 to 2.2 wide for 1 high), free licences only, no
+restriction notes. Search sends the typed words with the same filters. The extra photos of a category are kept
+for a week (48 at most) so a reopened category makes one request. These live results are not reviewed by hand.
+
+**Daily photo.** The switch became a choice: Off, Picture of the day, or a category. A category shows one of
+its 24 picks a day, by day number. The synced switch `potd` stays, so an old setting carries over, with a new
+`daily` setting for the category. One try an hour at most; offline, the last photo stays.
+
+**Code layout.** `commons.js` is the only wallpaper file that goes online and has its own check: its addresses
+must be the three Wikimedia hosts and nothing else. `photo.js` no longer has any network code; it loads
+`commons.js` only when a daily photo is due.
+
+**Weight.** First paint 23.9 of 25 KB (+0.4 KB: the new setting and the browse buttons). All code reached 45.0 of
+45 KB, so its cap is 46 KB now (Rahat allowed raising caps, 4 December 2026). New lines outside all code:
+Wikimedia code 1.8 of 2 KB, photo browser 5.0 of 6 KB, picked lists 8.9 of 10 KB (one file of about 0.7 KB loads
+per category opened). Wallpaper 7.7 of 8 KB. Opening the browser on one category costs about 7.5 KB of code plus
+the thumbnails.
+
+**Not tried live from the build machine.** Its network blocks Wikimedia. The request shapes were checked by hand
+against the live API in a browser, and the page tests use recorded replies.
+
+## Review fixes, link suggestions and first run (0.16.0)
+
+From the review of 0.15.0 (5 December 2026). Rahat said build to the suggested set.
+
+- **Sync storage full.** Chrome gives an extension 100 KB of sync storage in all. Saves that fail for space now
+  show a notice once per tab ("Sync storage is full"), with a link to a storage meter in More. Saves refused for
+  writing too often are tried again after a minute instead of being dropped.
+- **Country domains.** The bar knows every two-letter country ending (grouped by first letter in one pattern),
+  so `publico.pt` and `goo.gl/x` open. `.py` and `.md` stay searches, because typed alone they are files.
+- **Good night** from midnight to 5 AM.
+- **Focus setting.** Coming Back to the page no longer reloads it forward again, so Back can leave. It still
+  needs the hand check in real Chrome (audit, check 1).
+- **Backups** always carry uploaded icons (128 x 128, a few KB each).
+- **Settings.** Page layout and the On the page switches moved from Widgets to Page. The Chrome theme builder
+  opens from More (Chrome window, Theme builder), so the panel has five tabs. Find a setting, above the tabs,
+  shows matching rows from every tab at once; Esc clears it.
+- **Link suggestions** (`src/core/suggest.ts`, loads on the first key). Matches names and sites of bookmarks on
+  every page, the dock, Project links and unread Reading list links; best first, up to six. Arrow keys pick,
+  Enter opens, Esc closes. Enter with nothing picked still searches. A switch in Page, Search turns it off.
+- **First run** (`src/ui/start.ts`, loads only when needed). Shows when sync storage holds no settings, no widgets
+  and no bookmarks, and this computer has not finished it (`nx-start` in localStorage). Look, 12 popular sites
+  (tap again to remove), "Add your most visited" (asks for topSites, gives it back after unless a Most visited
+  widget needs it), and a name. Page tests start past it; the first-run tests clear the flag.
+- **Weight.** All code 46 to 51 KB (50.7 used); first paint 24.5 of 25 KB.

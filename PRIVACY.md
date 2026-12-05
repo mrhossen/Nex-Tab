@@ -1,19 +1,20 @@
 # Nex Tab privacy policy
 
-_Last updated: 3 December 2026_
+_Last updated: 5 December 2026_
 
 Nex Tab does not collect, sell or share any data. It makes no network requests of its own, except for
-Photo of the day, which is off unless you turn it on, and the Weather and Exchange rate widgets, which
-ask only once you add them (see below).
+free photos from Wikimedia Commons (the photo browser and Daily photo), which stay off until you open
+or turn them on, and the Weather and Exchange rate widgets, which ask only once you add them (see below).
 
 **What it stores, and where**
 
 - Your settings, bookmarks and widget contents are saved with Chrome's `storage.sync`. If you are signed
   in to Chrome with sync on, Chrome copies them to your other computers. Nex Tab's developer never sees
   them.
-- Up to 6 photos you choose as a background are shrunk and saved on this computer only (IndexedDB).
-  They never sync and never leave the device, unless you tick "Include photos" when you export a backup
-  file, which you then keep yourself. Settings such as Fit, focus point, blur and which photo number is
+- Up to 12 photos you choose as a background, your own or free ones from the photo browser, are shrunk
+  and saved on this computer only (IndexedDB), with the credit of each free photo. They never sync and
+  never leave the device, unless you tick "Include photos" when you export a backup file, which you
+  then keep yourself. Settings such as Fit, focus point, blur and which photo number is
   chosen sync like your other settings; the photos do not.
 - An icon you upload for a bookmark is shrunk to 128 x 128 and saved on this computer only
   (`storage.local`). It never syncs and never leaves the device.
@@ -26,17 +27,33 @@ ask only once you add them (see below).
 - Site icons for your bookmarks come from Chrome's local icon store (the `favicon` permission). This
   reads icons Chrome already has; it does not contact the sites.
 
-**Photo of the day (optional, off by default)**
+**Free photos from Wikimedia Commons (optional, off by default)**
 
-- With Photo of the day turned on, Nex Tab downloads one picture a day from Wikimedia Commons
-  (`commons.wikimedia.org` and `upload.wikimedia.org`): it asks which file is today's picture, then
-  downloads it at screen size. Like any website you visit, Wikimedia sees your computer's IP address
-  and browser type. Nothing else is sent: no settings, bookmarks, account or identifier. Requests are
-  made without cookies or a referrer. See the Wikimedia privacy policy at
+Nex Tab can show free photos from Wikimedia Commons in two ways. Both are off until you use them, and
+both talk to Wikimedia only: `commons.wikimedia.org` for the list of photos and their credits, and
+`upload.wikimedia.org` and `thumb.wikimedia.org` for the pictures themselves.
+
+- **Browse free photos.** The first time you open the photo browser it tells you that photos come from
+  Wikimedia and waits for you to continue. After that, opening a category asks Wikimedia about that
+  category's photos and loads their small pictures. "More from Wikimedia" asks for more photos in the
+  category. Words you type in the browser's search box are sent to Wikimedia to find photos, and are
+  not kept. When you choose "Use this photo", that one photo is downloaded at screen size, shrunk and
+  saved in your photos on this computer with its credit. Nothing is downloaded before you open the
+  browser.
+- **Daily photo.** With Daily photo set to Picture of the day or to a category, Nex Tab downloads one
+  picture a day: it asks Wikimedia about today's file, then downloads it at screen size.
+- Like any website you visit, Wikimedia sees your computer's IP address and browser type. Nothing else
+  is sent: no settings, bookmarks, account or identifier. Requests are made without cookies or a
+  referrer. See the Wikimedia privacy policy at
   https://foundation.wikimedia.org/wiki/Policy:Privacy_policy.
-- The picture and its credit are kept on this computer (IndexedDB and local storage) and reused offline.
-- While the switch is off, and no Weather or Exchange rate widget is on the page, Nex Tab makes no
-  network requests at all.
+- The daily picture, photos you chose, their credits and, for up to a week, the list of extra photos
+  you loaded in a category are kept on this computer (IndexedDB and local storage) and reused offline.
+- Every photo shows its title, author and licence, with a link to its page on Wikimedia Commons. Only
+  photos in the public domain or under a CC0, CC BY or CC BY-SA licence are offered. Photos under
+  "More from Wikimedia" and in search results come straight from Wikimedia and are not reviewed by
+  Nex Tab.
+- While Daily photo is off, the photo browser is closed, and no Weather or Exchange rate widget is on
+  the page, Nex Tab makes no network requests at all.
 
 **Weather widget (optional)**
 
@@ -73,10 +90,11 @@ back when you remove it:
 - `sessions` and `tabs`: Recently closed lists the tabs and windows you closed and reopens one when you
   click it. The list is read when the page draws and is not kept.
 - `topSites`: Most visited shows Chrome's own list of your most visited sites. Sites you hide are kept
-  in your widget settings.
+  in your widget settings. The first-run card's "Add your most visited" button asks for it too, reads the
+  list once to add those sites as bookmarks, and gives the permission back right after.
 
 Nex Tab has no background process, no access to the websites you visit, no analytics and no ads.
-Photo of the day, Weather and Exchange rate need no extra permission, because these services allow
+Free photos, Weather and Exchange rate need no extra permission, because these services allow
 requests from any page.
 Removing the extension removes everything it stored on this computer.
 

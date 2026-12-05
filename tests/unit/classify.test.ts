@@ -26,6 +26,13 @@ const address: [string, string][] = [
   ['about:blank', 'about:blank'],
   ['ftp://files.example.org', 'ftp://files.example.org'],
   ['  github.com  ', 'https://github.com'],
+  // Country endings that were missing before 0.16.0.
+  ['publico.pt', 'https://publico.pt'],
+  ['goo.gl/maps', 'https://goo.gl/maps'],
+  ['daraz.lk', 'https://daraz.lk'],
+  ['noon.ae', 'https://noon.ae'],
+  ['ekantipur.com.np', 'https://ekantipur.com.np'],
+  ['lib.rs', 'https://lib.rs'],
 ];
 
 const search = [
@@ -46,6 +53,10 @@ const search = [
   'c++',
   '-github.com',
   'example.',
+  'main.py',
+  'README.md',
+  'index.ts',
+  'main.go',
 ];
 
 describe('classify', () => {
