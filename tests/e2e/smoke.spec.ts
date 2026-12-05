@@ -8,6 +8,8 @@ test('replaces the new tab page', async ({ context, extId }) => {
   await expect(page).toHaveURL(`chrome-extension://${extId}/newtab.html`);
   await expect(page).toHaveTitle('New Tab');
   await expect(page.locator('#q')).toBeVisible();
-  await expect(page.locator('#bmEmpty')).toBeVisible();
+  // A fresh profile gets the first-run card in place of the empty bookmarks line.
+  await expect(page.getByRole('heading', { name: 'Welcome to Nex Tab' })).toBeVisible();
+  await expect(page.locator('#bmEmpty')).toBeHidden();
   expect(errors).toEqual([]);
 });

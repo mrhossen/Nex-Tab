@@ -24,6 +24,8 @@ export const test = base.extend<{ context: BrowserContext; extId: string; newtab
   },
   newtab: async ({ context, extId }, use) => {
     const page = await context.newPage();
+    // The first-run card shows on a fresh profile; most tests start past it. The first-run tests clear this.
+    await context.addInitScript(() => localStorage.getItem('nx-start-test') || localStorage.setItem('nx-start', '1'));
     await page.goto(`chrome-extension://${extId}/newtab.html`);
     await use(page);
   },

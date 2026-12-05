@@ -985,11 +985,11 @@ test('a backup file carries your photos only with Include photos', async ({ newt
 });
 
 test('the welcome message greets by name and can be turned off', async ({ newtab }) => {
-  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening)$/);
+  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening|night)$/);
   await newtab.click('#gear');
   await newtab.click('#tab-page');
   await newtab.fill('#greetName', 'Rahat');
-  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening), Rahat$/);
+  await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening|night), Rahat$/);
   await newtab.waitForTimeout(400);
   await newtab.reload();
   await expect(newtab.locator('#greet')).toHaveText(/, Rahat$/);
@@ -1058,7 +1058,7 @@ test('page size makes the middle bigger and Auto grows it on a big screen', asyn
 
 test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
   await newtab.click('#gear');
-  await expect(newtab.getByRole('tab')).toHaveCount(6);
+  await expect(newtab.getByRole('tab')).toHaveCount(5);
   await newtab.click('#tab-look');
   await newtab.locator('#tab-look').press('ArrowRight');
   await expect(newtab.locator('#tab-page')).toBeFocused();
@@ -1286,7 +1286,8 @@ test.describe('theme tab', () => {
     const { tmpdir } = await import('node:os');
     const path = await import('node:path');
     await newtab.click('#gear');
-    await newtab.click('#tab-theme');
+    await newtab.click('#tab-more');
+    await newtab.click('#ctOpen');
     await newtab.locator('#ctPresets').getByText('Forest').click();
     await newtab.click('label[for="ct-mode-dark"]');
     await expect(newtab.locator('#ctDownload')).toHaveText(/Download theme \(\d+\.\d KB\)/);
@@ -1310,7 +1311,8 @@ test.describe('theme tab', () => {
 
   test('match this page takes the page color, and hand-set colors show in the preview', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-theme');
+    await newtab.click('#tab-more');
+    await newtab.click('#ctOpen');
     await newtab.click('#ctMatch');
     await expect(newtab.locator('#ctName')).toHaveValue('My Nex Tab');
     const accent = await newtab.evaluate(() => {
@@ -1328,12 +1330,16 @@ test.describe('theme tab', () => {
     await expect(newtab.locator('.ct-bar')).not.toHaveCSS('background-color', 'rgb(255, 0, 0)');
   });
 
-  test('the theme builder loads only when the Theme tab opens', async ({ newtab }) => {
+  test('the theme builder loads only when it opens from More, and Back returns', async ({ newtab }) => {
     await newtab.click('#gear');
     await newtab.click('#tab-look');
     await expect(newtab.locator('#pane-theme')).toBeEmpty();
-    await newtab.click('#tab-theme');
+    await newtab.click('#tab-more');
+    await newtab.click('#ctOpen');
     await expect(newtab.locator('#ctPresets input')).toHaveCount(12);
+    await expect(newtab.locator('#tab-more')).toHaveAttribute('aria-selected', 'true');
+    await newtab.getByRole('button', { name: '‹ Back to More' }).click();
+    await expect(newtab.locator('#pane-more')).toBeVisible();
   });
 });
 
@@ -1448,7 +1454,7 @@ test.describe('page layout', () => {
   test('Centered stores nothing, and Top puts the search bar at the top before the first frame', async ({ newtab }) => {
     const before = await box(newtab, '#bar');
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
+    await newtab.click('#tab-page');
     await newtab.click('label[for="set-layout-top"]');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-layout', '');
     const top = await box(newtab, '#bar');
@@ -1462,7 +1468,7 @@ test.describe('page layout', () => {
 
   test('arrange mode moves a part, snaps to the middle, resizes, and keeps it as Custom', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
+    await newtab.click('#tab-page');
     await newtab.click('#arrOpen');
     await expect(newtab.locator('#arrBar')).toBeVisible();
     await expect(newtab.locator('#panel')).not.toHaveClass(/open/);
@@ -1496,7 +1502,7 @@ test.describe('page layout', () => {
   test('hide a part in arrange mode and bring it back, and cards for the greeting and bookmarks', async ({ newtab }) => {
     await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] } });
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
+    await newtab.click('#tab-page');
     await newtab.click('label[for="cardBm"]');
     await expect(newtab.locator('#partBm')).toHaveAttribute('data-card', '');
     await newtab.click('#arrOpen');
@@ -1524,5 +1530,133 @@ test.describe('page layout', () => {
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
     expect(data.layout.search.w).toBe(500);
+  });
+});
+
+test.describe('0.16.0', () => {
+  test('the bar suggests your own links from every page, the dock and projects, and opens one with the keys', async ({ newtab }) => {
+    await seed(newtab, {
+      pages: [{ n: 0 }, { n: 1 }],
+      set0: { name: 'Home', items: [bm('Gmail', 'https://mail.google.com')] },
+      set1: { name: 'Work', items: [bm('GitHub', 'https://github.com/mrhossen')] },
+      p_ab12: { name: 'Launch', hue: 0, links: [{ n: 'Gist', u: 'https://gist.github.com/x' }] },
+    });
+    await newtab.reload();
+    await newtab.locator('#q').pressSequentially('gi');
+    const opts = newtab.getByRole('option');
+    await expect(opts).toHaveCount(2);
+    await expect(opts.first()).toContainText('GitHub');
+    await expect(opts.first()).toContainText('Work');
+    await expect(opts.nth(1)).toContainText('Launch');
+    await expect(newtab.locator('#q')).toHaveAttribute('aria-expanded', 'true');
+    await newtab.keyboard.press('ArrowDown');
+    await expect(opts.first()).toHaveAttribute('aria-selected', 'true');
+    await newtab.keyboard.press('Enter');
+    await expect(newtab).toHaveURL('https://github.com/mrhossen');
+  });
+
+  test('Esc closes the suggestions, Enter without a pick still searches, and the switch turns them off', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('Gmail', 'https://mail.google.com')] } });
+    await newtab.reload();
+    await newtab.locator('#q').pressSequentially('gm');
+    await expect(newtab.getByRole('option')).toHaveCount(1);
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#sugg')).toBeHidden();
+    await expect(newtab.locator('#q')).toHaveValue('gm');
+    await newtab.click('#gear');
+    await newtab.click('#tab-page');
+    await newtab.click('label[for="suggest"]');
+    await newtab.click('#closePanel');
+    await newtab.locator('#q').fill('');
+    await newtab.locator('#q').pressSequentially('gm');
+    await expect(newtab.locator('#sugg')).toBeHidden();
+    await newtab.keyboard.press('Enter');
+    await expect(newtab).toHaveURL(/[?&]q=gm/);
+  });
+
+  test('find a setting shows matching rows from every tab', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-look');
+    await newtab.fill('#setFind', 'zen');
+    await expect(newtab.getByText('Zen mode', { exact: true })).toBeVisible();
+    await expect(newtab.getByText('Glass strength')).toBeHidden();
+    await newtab.fill('#setFind', 'storage');
+    await expect(newtab.locator('#storeUse')).toContainText('Synced data uses');
+    await newtab.fill('#setFind', 'qqqq');
+    await expect(newtab.locator('#findNone')).toBeVisible();
+    await newtab.locator('#setFind').press('Escape');
+    await expect(newtab.locator('#setFind')).toHaveValue('');
+    await expect(newtab.locator('#panel')).toHaveClass(/open/);
+    await expect(newtab.locator('#findNone')).toBeHidden();
+  });
+
+  test('More shows how much sync storage is used', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.click('#tab-more');
+    await expect(newtab.locator('#storeUse')).toHaveText(/Synced data uses \d+\.\d KB of the 100 KB/);
+  });
+
+  test('a full sync storage shows a notice once', async ({ newtab }) => {
+    await newtab.evaluate(() => dispatchEvent(new CustomEvent('nexchrome:full')));
+    await expect(newtab.getByRole('alert')).toContainText('Sync storage is full');
+    await newtab.getByRole('button', { name: 'See storage' }).click();
+    await expect(newtab.locator('#pane-more')).toBeVisible();
+  });
+
+  test('backups carry uploaded icons', async ({ newtab }) => {
+    const icon = 'data:image/png;base64,iVBORw0KGgo=';
+    await newtab.evaluate((i) => chrome.storage.local.set({ ic_abcd1234: i }), icon);
+    await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('A', 'https://a.example.com'), ic: 'abcd1234' }] } });
+    await newtab.reload();
+    await newtab.click('#gear');
+    await newtab.click('#tab-more');
+    const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
+    const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+    expect(data.icons).toEqual({ abcd1234: icon });
+    await newtab.evaluate(() => chrome.storage.local.remove('ic_abcd1234'));
+    await newtab.locator('#backupInput').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await expect(newtab.locator('#backupNote')).toContainText('Imported');
+    expect(await newtab.evaluate(() => chrome.storage.local.get('ic_abcd1234'))).toEqual({ ic_abcd1234: icon });
+  });
+
+  test('the first-run card picks a look, adds sites and a name, and goes away for good', async ({ newtab }) => {
+    await newtab.evaluate(() => (localStorage.setItem('nx-start-test', '1'), localStorage.removeItem('nx-start')));
+    await newtab.reload();
+    await expect(newtab.getByRole('heading', { name: 'Welcome to Nex Tab' })).toBeVisible();
+    await newtab.getByRole('button', { name: 'Glass' }).click();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    await newtab.getByRole('button', { name: 'GitHub', exact: true }).click();
+    await newtab.getByRole('button', { name: 'YouTube', exact: true }).click();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(2);
+    await expect(newtab.getByRole('button', { name: 'GitHub', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await newtab.getByRole('button', { name: 'GitHub', exact: true }).click();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await newtab.getByLabel('Your name').fill('Rahat');
+    await expect(newtab.locator('#greet')).toHaveText(/, Rahat$/);
+    await newtab.getByRole('button', { name: 'Done' }).click();
+    await expect(newtab.locator('.start')).toHaveCount(0);
+    await newtab.reload();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await expect(newtab.locator('.start')).toHaveCount(0);
+  });
+
+  test('the first-run card does not show where something is already set up', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] } });
+    await newtab.evaluate(() => (localStorage.setItem('nx-start-test', '1'), localStorage.removeItem('nx-start')));
+    await newtab.reload();
+    await expect(newtab.locator('#tiles .tile')).toHaveCount(1);
+    await newtab.waitForTimeout(300);
+    await expect(newtab.locator('.start')).toHaveCount(0);
+  });
+
+  test('Back from the focus reload does not send you forward again', async ({ newtab, extId }) => {
+    await newtab.evaluate(() => chrome.storage.sync.set({ settings: { v: 1, focusBar: true } }));
+    await newtab.goto('https://example.com/');
+    await newtab.goto(`chrome-extension://${extId}/newtab.html`);
+    await expect(newtab).toHaveURL(/newtab\.html\?f=1$/);
+    await newtab.goBack();
+    await expect(newtab).toHaveURL(/newtab\.html$/);
+    await newtab.waitForTimeout(500);
+    await expect(newtab).toHaveURL(/newtab\.html$/);
   });
 });

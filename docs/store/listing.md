@@ -51,7 +51,7 @@ Regenerate the icons and promo tile with `npm run icons`, and screenshots with
 - `search`: sends text typed in the search bar to the person's default search engine with the chrome.search API.
 - `favicon`: shows each bookmark's website icon from Chrome's local icon store. No network request is made.
 - `sessions` and `tabs` (optional, asked only when the person adds the Recently closed widget, removed with it): list recently closed tabs and windows and reopen one on click.
-- `topSites` (optional, asked only when the person adds the Most visited widget, removed with it): show Chrome's list of most visited sites.
+- `topSites` (optional, asked only when the person adds the Most visited widget, removed with it, or presses "Add your most visited" on the first-run card, removed right after): show Chrome's list of most visited sites, or add them as bookmarks once.
 
 **Remote code:** No, I am not using remote code. (The photo browser and Daily photo download images, file names and credit text from Wikimedia Commons; Weather and Exchange rate download JSON data. Never code.)
 

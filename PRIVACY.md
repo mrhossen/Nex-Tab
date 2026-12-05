@@ -90,7 +90,8 @@ back when you remove it:
 - `sessions` and `tabs`: Recently closed lists the tabs and windows you closed and reopens one when you
   click it. The list is read when the page draws and is not kept.
 - `topSites`: Most visited shows Chrome's own list of your most visited sites. Sites you hide are kept
-  in your widget settings.
+  in your widget settings. The first-run card's "Add your most visited" button asks for it too, reads the
+  list once to add those sites as bookmarks, and gives the permission back right after.
 
 Nex Tab has no background process, no access to the websites you visit, no analytics and no ads.
 Free photos, Weather and Exchange rate need no extra permission, because these services allow

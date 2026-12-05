@@ -7,8 +7,9 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
-// Raised from 45 KB for the Daily photo choice and the photo browser's button (plan, Online photos; Rahat, 4 December 2026).
-const TOTAL_BUDGET = 46 * 1024;
+// Raised from 45 KB for the Daily photo choice and the photo browser's button (plan, Online photos; Rahat, 4 December 2026),
+// then to 51 KB for 0.16.0: link suggestions in the bar, the first-run card, Find a setting and the storage meter (review, 5 December 2026).
+const TOTAL_BUDGET = 51 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 

@@ -142,6 +142,8 @@ export interface Settings {
   numKeys: boolean;
   zen: boolean;
   focusBar: boolean;
+  /** Your own links that match what you type, listed under the search bar. */
+  suggest: boolean;
   /** A welcome line above the search bar, such as Good morning, Rahat. */
   greet: boolean;
   /** The name in the welcome line. Empty leaves it out. */
@@ -158,11 +160,11 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   pgMarks: 'dots', pgBack: 'clear', pgSide: 'left', pgOpen: 'last', pgHide: false, pgScroll: true,
   layout: 'col', cardGreet: false, cardBm: false,
   bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, daily: '', wall: '1', dim: 15, greetSize: 100,
-  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
+  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, suggest: true, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm', 'pgHide', 'pgScroll'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'suggest', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm', 'pgHide', 'pgScroll'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -205,8 +207,8 @@ export function readSettings(saved: unknown): Settings {
   return out;
 }
 
-/** The welcome line for an hour of the day: morning 5 to 12, afternoon 12 to 17, evening after that. */
+/** The welcome line for an hour of the day: morning 5 to 12, afternoon 12 to 17, evening to midnight, night to 5. */
 export function greeting(hour: number, name: string): string {
-  const part = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
+  const part = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   return name ? `${part}, ${name}` : part;
 }

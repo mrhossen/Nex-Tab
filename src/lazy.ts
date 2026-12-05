@@ -13,3 +13,5 @@ export const loadDock = lazy(() => import('./dock/dock'));
 export const loadArrange = lazy(() => import('./layout/arrange'));
 export const loadPages = lazy(() => import('./pages/pages'));
 export const loadBrowse = lazy(() => import('./photos/browse'));
+export const loadSuggest = lazy(() => import('./core/suggest'));
+export const loadStart = lazy(() => import('./ui/start'));

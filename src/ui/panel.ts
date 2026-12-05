@@ -3,6 +3,7 @@
 import '../styles/panel.css';
 import { $, app, effOf, FREE_CACHE, node, resetSettings, saveDock, savePages, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
 import { cleanItems, readSets } from '../core/bookmarks';
+import { getIcons, ICON_ID_RE, putIcon } from '../core/icons';
 import { readPages } from '../core/pages';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
@@ -199,7 +200,9 @@ $('backupExport').addEventListener('click', async () => {
   const widgets = ids.map((id) => all['w_' + id] as { type?: string; d?: { order?: string[]; cur?: number } } | undefined).filter(Boolean)
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : {};
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, ...photos }, null, 2);
+  // Uploaded icons are small (128 x 128), so they always come along.
+  const icons = await getIcons([...new Set([...app.sets.flatMap((set) => set.items), ...app.dock].map((b) => b.ic).filter((id): id is string => !!id))]);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, icons, ...photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -241,6 +244,11 @@ $('backupInput').addEventListener('change', async (e) => {
     // The Theme tab's design. The tab checks every field when it reads it.
     const theme = !!data.chromeTheme && typeof data.chromeTheme === 'object' && JSON.stringify(data.chromeTheme).length < 4096;
     if (theme) put('ctheme', data.chromeTheme);
+    if (data.icons && typeof data.icons === 'object') {
+      for (const [id, url] of Object.entries(data.icons as Record<string, unknown>)) {
+        if (ICON_ID_RE.test(id) && typeof url === 'string' && /^data:image\/(webp|png);base64,/.test(url) && url.length < 300e3) await putIcon(id, url);
+      }
+    }
     const photos = Array.isArray(data.photos) && data.photos.length ? await (await loadPhoto()).replacePhotos(data.photos, Array.isArray(data.photoCredits) ? data.photoCredits : []) : 0;
     todTry = 'now';
     app.apply();
@@ -263,34 +271,88 @@ try {
 }
 export function showTab(next: Tab, focus = false): void {
   tab = next;
+  clearFind();
+  // The Chrome theme builder has no tab of its own: it opens from More, which stays lit.
+  const lit = next === 'theme' ? 'more' : next;
   for (const id of tabIds) {
-    const on = id === next;
-    const button = $('tab-' + id);
-    button.setAttribute('aria-selected', String(on));
-    button.tabIndex = on ? 0 : -1;
-    $('pane-' + id).hidden = !on;
+    const button = document.getElementById('tab-' + id);
+    if (button) {
+      button.setAttribute('aria-selected', String(id === lit));
+      button.tabIndex = id === lit ? 0 : -1;
+    }
+    $('pane-' + id).hidden = id !== next;
   }
-  // The Theme tab carries the theme builder, which loads only when the tab is first opened.
-  if (next === 'theme') void loadTheme();
+  // The theme builder loads only when it is first opened.
+  if (next === 'theme') void loadTheme().then(() => $('pane-theme').prepend(back));
   $('pane-' + next).scrollTop = 0;
   panel.querySelector('.panel-body')!.scrollTop = 0;
-  if (focus) $('tab-' + next).focus();
+  if (focus) $('tab-' + lit).focus();
   try {
     localStorage.setItem(TAB_KEY, next);
   } catch {
     /* not saved; nothing else depends on it */
   }
 }
+const back = node('button', { type: 'button', className: 'linkish ct-back', textContent: '‹ Back to More' });
+back.addEventListener('click', () => showTab('more', true));
+$('ctOpen').addEventListener('click', () => showTab('theme'));
+const keys = tabIds.filter((id) => id !== 'theme');
 showTab(tab);
-for (const id of tabIds) $('tab-' + id).addEventListener('click', () => showTab(id));
+for (const id of keys) $('tab-' + id).addEventListener('click', () => showTab(id));
 panel.querySelector('.tabs')!.addEventListener('keydown', (e) => {
   const k = (e as KeyboardEvent).key;
-  const i = tabIds.indexOf(tab), n = tabIds.length;
+  const i = keys.indexOf(tab === 'theme' ? 'more' : tab), n = keys.length;
   const to = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i - 1 + n) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1;
   if (to < 0) return;
   e.preventDefault();
-  showTab(tabIds[to], true);
+  showTab(keys[to], true);
 });
+
+/* ---------- Find a setting: shows every row that matches, from all tabs at once ---------- */
+const find = $<HTMLInputElement>('setFind');
+function clearFind(): void {
+  if (!panel.hasAttribute('data-find')) return;
+  find.value = '';
+  filter();
+}
+function filter(): void {
+  const q = find.value.trim().toLowerCase();
+  panel.toggleAttribute('data-find', !!q);
+  panel.querySelectorAll<HTMLElement>('.pane:not(#pane-theme) .sect').forEach((sect) => {
+    const all = !q || (sect.querySelector('.sect-title')?.textContent ?? '').toLowerCase().includes(q);
+    let any = all;
+    sect.querySelectorAll<HTMLElement>('.card > *').forEach((g) => {
+      const hit = all || (g.textContent ?? '').toLowerCase().includes(q) || [...g.querySelectorAll('input, select')].some((x) => (x.getAttribute('aria-label') ?? x.getAttribute('placeholder') ?? '').toLowerCase().includes(q));
+      g.classList.toggle('miss', !hit);
+      any ||= hit;
+    });
+    sect.classList.toggle('miss', !any);
+  });
+  const none = !!q && !panel.querySelector('.pane:not(#pane-theme) .sect:not(.miss)');
+  $('findNone').hidden = !none;
+  panel.querySelector('.panel-body')!.scrollTop = 0;
+}
+find.insertAdjacentHTML('afterend', '<p class="note find-none" id="findNone" hidden>No setting matches that.</p>');
+find.addEventListener('input', filter);
+find.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && find.value) {
+    e.stopPropagation();
+    clearFind();
+  }
+});
+
+/* ---------- Storage: how much of Chrome's sync space Nex Tab uses ---------- */
+const QUOTA = 102400;
+async function showUse(): Promise<void> {
+  try {
+    const used = await chrome.storage.sync.getBytesInUse(null), pct = Math.round((used / QUOTA) * 100);
+    $('storeUse').textContent = `Synced data uses ${(used / 1024).toFixed(1)} KB of the 100 KB Chrome gives Nex Tab (${pct}%).` +
+      (pct >= 85 ? ' It is nearly full: remove widgets, projects or pages you no longer use, or new changes will not save.' : ' Photos and uploaded icons stay on this computer and do not count.');
+    $('storeUse').classList.toggle('warn', pct >= 85);
+  } catch {
+    $('storeUse').textContent = 'Storage use is not available.';
+  }
+}
 
 /* ---------- Open and close ---------- */
 export function togglePanel(open = !panel.classList.contains('open')): void {
@@ -300,6 +362,7 @@ export function togglePanel(open = !panel.classList.contains('open')): void {
   gear.setAttribute('aria-label', open ? 'Close settings' : 'Open settings');
   if (open) {
     sync();
+    void showUse();
     $('closePanel').focus({ preventScroll: true });
   } else {
     if (todTry !== 'now') {

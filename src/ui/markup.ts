@@ -47,14 +47,20 @@ const PAGE =
     item('<div class="row"><span class="note">Each page has its own bookmarks, widgets and layout. The dock and the background are shared.</span><button class="reset" id="pgAdd" type="button">Add a page</button></div>') +
     '<div id="pgOpts" hidden><div class="group"><ol class="pg-list" id="pgList"></ol></div>' + item(seg('pgMarks', 'Marks')) + item(seg('pgBack', 'Backing')) + item(seg('pgSide', 'Side')) +
     item(sw('pgHide', 'Hide the bar until the pointer is near')) + item(sw('pgScroll', 'Scroll to change page')) + item(seg('pgOpen', 'New tab opens on')) + '</div>') +
+  sect('Page layout',
+    item(seg('layout', 'Layout') + note('Where the greeting, the search bar and the bookmarks sit. Custom is your own arrangement.')) +
+    item('<div class="row"><span class="note">Move, resize or hide each part of the page.</span><button class="reset" id="arrOpen" type="button">Arrange the page</button></div>') +
+    item(sw('cardGreet', 'Greeting on a card')) + item(sw('cardBm', 'Bookmarks on a card'))) +
+  sect('On the page', item(sw('opGreet', 'Greeting', 'greet') + sw('opSearch', 'Search bar', 'search') + sw('opBm', 'Bookmarks', 'bookmarks') + sw('opDock', 'Dock', 'dock'))) +
   sect('Welcome message',
-    item(sw('greetOn', 'Welcome message', 'greet') + note('Says good morning, good afternoon or good evening above the search bar.')) +
+    item(sw('greetOn', 'Welcome message', 'greet') + note('Says good morning, good afternoon, good evening or good night above the search bar.')) +
     item('<label class="group-label" for="greetName">Your name <span class="opt">Optional</span></label><input class="mini" id="greetName" type="text" maxlength="24" placeholder="Your name" autocomplete="off" data-key="name" data-text>', ' id="greetNameBox"') +
     item('<label class="group-label" for="greetSize">Text size <output id="greetSizeOut" for="greetSize">100%</output></label><input type="range" id="greetSize" min="60" max="200" step="5" value="100" data-key="greetSize">', ' id="greetSizeBox"') +
     item('<div class="group-label">Font</div><div class="fonts" data-seg="greetFont" role="radiogroup" aria-label="Font"></div>' + note('Fonts come with Nex Tab, so nothing is downloaded from the web.'), ' id="greetFontBox"')) +
   sect('Size', item(seg('pageSize', 'Page size') + note('Makes the welcome message, search bar and bookmarks bigger. Auto grows them on large screens.'))) +
   sect('Search',
     item(sw('search', 'Search bar') + note('Turn it off for a page of just your bookmarks.')) +
+    item(sw('suggest', 'Suggest your links') + note('As you type, lists your bookmarks, dock, project links and reading list that match. Arrow keys pick one.')) +
     item(seg('openIn', 'Open links in')) +
     item(sw('focusBar', 'Focus the search bar on new tab') + note("Experimental. Chrome puts the cursor in its own address bar on a new tab. This reloads the page once so the cursor lands here instead, and the address bar then shows this page's address."))) +
   sect('Calm', item(sw('zen', 'Zen mode') + note('Hides everything except the background until you move the mouse or press a key.')));
@@ -74,11 +80,6 @@ const BOOKMARKS =
     '<div id="dockOpts"></div>');
 
 const WIDGETS =
-  sect('Page layout',
-    item(seg('layout', 'Layout') + note('Where the greeting, the search bar and the bookmarks sit. Custom is your own arrangement.')) +
-    item('<div class="row"><span class="note">Move, resize or hide each part of the page.</span><button class="reset" id="arrOpen" type="button">Arrange the page</button></div>') +
-    item(sw('cardGreet', 'Greeting on a card')) + item(sw('cardBm', 'Bookmarks on a card'))) +
-  sect('On the page', item(sw('opGreet', 'Greeting', 'greet') + sw('opSearch', 'Search bar', 'search') + sw('opBm', 'Bookmarks', 'bookmarks') + sw('opDock', 'Dock', 'dock'))) +
   sect('Add a widget', item('<div class="row"><span class="note">See every widget in each shape and look before you add it.</span><button class="reset" id="wGal" type="button">Open gallery</button></div>') + item('<div class="w-adds" id="wAdds"></div><p class="note" id="wNote"></p>')) +
   sect('Layout', item('<div class="row"><span class="note">Moves every widget to the first free spot from the top right.</span><button class="reset" id="wTidy" type="button">Tidy up</button></div>'), ' id="wLayout"');
 
@@ -90,15 +91,17 @@ const MORE =
   sect('Backup', item(
     '<div class="row start"><button class="reset" id="backupExport" type="button">Export file</button><button class="reset" id="backupImport" type="button">Import file</button></div><input type="file" id="backupInput" accept="application/json,.json" hidden>' +
     '<div class="row"><label class="group-label" for="backupPhotos">Include photos</label><span class="switch"><input type="checkbox" id="backupPhotos"><span></span></span></div>' +
-    note('One file with your settings, bookmarks, widgets and Chrome theme. Photos make it a few MB, so they are left out unless you include them. Uploaded icons are not included.', ' id="backupNote" aria-live="polite"'))) +
+    note('One file with your settings, bookmarks, widgets and Chrome theme. Uploaded icons are included. Photos make it a few MB, so they are left out unless you include them.', ' id="backupNote" aria-live="polite"'))) +
+  sect('Chrome window', item('<div class="row"><span class="note">Colors Chrome\'s own frame, tabs and toolbar to match this page.</span><button class="reset" id="ctOpen" type="button">Theme builder</button></div>')) +
+  sect('Storage', item(note('', ' id="storeUse"'))) +
   sect('Start over', item('<div class="row"><span class="note">Puts every setting back to how it started. Your bookmarks and widgets stay.</span><button class="reset" id="reset" type="button">Reset</button></div>'));
 
 export const PANEL_HTML =
   '<aside class="panel surface" id="panel" aria-label="Settings"><div class="panel-head"><h2>Settings</h2>' +
   '<button class="icon-btn" id="closePanel" type="button" aria-label="Close settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>' +
   '<div class="tabs" role="tablist" aria-label="Settings sections">' +
-  TABS.map(([id, label, svg]) => `<button class="tab" type="button" role="tab" id="tab-${id}" aria-controls="pane-${id}" aria-selected="false" tabindex="-1">${svg}<span>${label}</span></button>`).join('') +
-  '</div><div class="panel-body">' +
+  TABS.filter(([id]) => id !== 'theme').map(([id, label, svg]) => `<button class="tab" type="button" role="tab" id="tab-${id}" aria-controls="pane-${id}" aria-selected="false" tabindex="-1">${svg}<span>${label}</span></button>`).join('') +
+  '</div><input class="mini find" id="setFind" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off" spellcheck="false"><div class="panel-body">' +
   pane('look', LOOK) + pane('page', PAGE) + pane('bookmarks', BOOKMARKS) + pane('widgets', WIDGETS) + pane('theme', '') + pane('more', MORE) +
   '</div></aside>';
 

@@ -346,3 +346,28 @@ the thumbnails.
 
 **Not tried live from the build machine.** Its network blocks Wikimedia. The request shapes were checked by hand
 against the live API in a browser, and the page tests use recorded replies.
+
+## Review fixes, link suggestions and first run (0.16.0)
+
+From the review of 0.15.0 (5 December 2026). Rahat said build to the suggested set.
+
+- **Sync storage full.** Chrome gives an extension 100 KB of sync storage in all. Saves that fail for space now
+  show a notice once per tab ("Sync storage is full"), with a link to a storage meter in More. Saves refused for
+  writing too often are tried again after a minute instead of being dropped.
+- **Country domains.** The bar knows every two-letter country ending (grouped by first letter in one pattern),
+  so `publico.pt` and `goo.gl/x` open. `.py` and `.md` stay searches, because typed alone they are files.
+- **Good night** from midnight to 5 AM.
+- **Focus setting.** Coming Back to the page no longer reloads it forward again, so Back can leave. It still
+  needs the hand check in real Chrome (audit, check 1).
+- **Backups** always carry uploaded icons (128 x 128, a few KB each).
+- **Settings.** Page layout and the On the page switches moved from Widgets to Page. The Chrome theme builder
+  opens from More (Chrome window, Theme builder), so the panel has five tabs. Find a setting, above the tabs,
+  shows matching rows from every tab at once; Esc clears it.
+- **Link suggestions** (`src/core/suggest.ts`, loads on the first key). Matches names and sites of bookmarks on
+  every page, the dock, Project links and unread Reading list links; best first, up to six. Arrow keys pick,
+  Enter opens, Esc closes. Enter with nothing picked still searches. A switch in Page, Search turns it off.
+- **First run** (`src/ui/start.ts`, loads only when needed). Shows when sync storage holds no settings, no widgets
+  and no bookmarks, and this computer has not finished it (`nx-start` in localStorage). Look, 12 popular sites
+  (tap again to remove), "Add your most visited" (asks for topSites, gives it back after unless a Most visited
+  widget needs it), and a name. Page tests start past it; the first-run tests clear the flag.
+- **Weight.** All code 46 to 51 KB (50.7 used); first paint 24.5 of 25 KB.

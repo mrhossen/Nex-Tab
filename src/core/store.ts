@@ -15,6 +15,21 @@ export const stable = (v: unknown): string =>
   JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 const hasSync = (): boolean => typeof chrome !== 'undefined' && !!chrome.storage?.sync;
 
+/** A save Chrome refused. Too many writes in a row: try again in a minute. Storage full: tell the person, once a tab. */
+let told = false;
+function failed(items: Record<string, unknown>, e: unknown): void {
+  const msg = String((e as Error)?.message ?? e);
+  console.warn('Nex Tab: could not save', msg);
+  if (/PER_(MINUTE|HOUR)/.test(msg)) {
+    for (const [k, v] of Object.entries(items)) if (!pending.has(k) && !removals.has(k)) pending.set(k, v);
+    clearTimeout(timer);
+    timer = setTimeout(flush, 60e3);
+  } else if (/QUOTA_BYTES|MAX_ITEMS/.test(msg) && !told) {
+    told = true;
+    dispatchEvent(new CustomEvent('nexchrome:full'));
+  }
+}
+
 export function flush(): void {
   clearTimeout(timer);
   timer = undefined;
@@ -23,7 +38,7 @@ export function flush(): void {
     const items = Object.fromEntries(pending);
     pending.clear();
     for (const [k, v] of Object.entries(items)) written.set(k, [...(written.get(k) ?? []).slice(-2), stable(v)]);
-    chrome.storage.sync.set(items).catch((e) => console.warn('Nex Tab: could not save', e));
+    chrome.storage.sync.set(items).catch((e) => failed(items, e));
   }
   if (removals.size) {
     const keys = [...removals];
