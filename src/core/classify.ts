@@ -7,8 +7,11 @@ export type Hit =
   | { kind: 'search'; text: string }
   | { kind: 'site'; name: string; host: string; text: string; url: string };
 
+// Endings: every country ending (two letters, grouped by first letter), then common longer ones.
+// .py (Paraguay) and .md (Moldova) are left out: typed alone they are nearly always files, such as main.py.
 const TLD =
-  'com|org|net|io|dev|app|ai|co|edu|gov|mil|int|me|info|biz|xyz|tech|bd|uk|us|de|in|ca|au|jp|fr|nl|br|it|es|se|no|fi|dk|pl|cz|ch|at|be|ie|nz|sg|hk|tw|kr|cn|ru|ua|tr|il|za|mx|ar|cl|pk|id|my|th|vn|ph|eu|tv|gg|so|sh|to|ly|cc|fm|im|is|ws|la|page|site|online|store|shop|blog|cloud|design|studio|news|live|local|test|localhost|wiki|art|fun|space|work|world|club|link|top|one|run|zone|email|tools|digital|media|network|systems|software|codes|chat|social|land';
+  'a[cdefgilmoqrstuwxz]|b[abdefghijmnoqrstwyz]|c[acdfghiklmnoruvwxyz]|d[ejkmoz]|e[cegrstu]|f[ijkmor]|g[adefghilmnpqrstuwy]|h[kmnrtu]|i[delmnoqrst]|j[emop]|k[eghimnprwyz]|l[abcikrstuvy]|m[aceghklmnopqrstuvwxyz]|n[acefgilopruz]|om|p[aefghklmnrstw]|qa|r[eosuw]|s[abcdeghijklmnorstuvxyz]|t[cdfghjklmnortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]|' +
+  'com|org|net|dev|app|edu|gov|mil|int|info|biz|xyz|tech|page|site|online|store|shop|blog|cloud|design|studio|news|live|local|test|localhost|wiki|art|fun|space|work|world|club|link|top|one|run|zone|email|tools|digital|media|network|systems|software|codes|chat|social|land';
 const HOST = new RegExp(
   `^(localhost|(\\d{1,3}\\.){3}\\d{1,3}|([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+(${TLD}))(:\\d{1,5})?([/?#].*)?$`,
   'i',

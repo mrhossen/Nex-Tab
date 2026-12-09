@@ -59,6 +59,8 @@
    Icon shape and color can match the bookmarks or be set for the dock alone. */
 .stage .dock.surface[data-shelf="clear"] { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .stage[data-dock-shelf="bar"] .dock-zone { padding: 0; }
+/* A photo credit sits beside the gear: the dock leaves it room. */
+.stage:has(.credit):not([data-dock-pos="top"], [data-dock-shelf="bar"]) .dock-zone { padding: 0 108px 12px; }
 .stage[data-dock-shelf="bar"] .dock { width: 100%; justify-content: center; height: calc(var(--dock-i) + 22px); padding: 0 76px 11px; border-radius: 22px 22px 0 0; border-bottom-width: 0; }
 .stage[data-dock-shelf="clear"] .dock-sep { opacity: .6; }
 .dock-zone[hidden] { display: none; }

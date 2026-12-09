@@ -1,9 +1,10 @@
-// The wallpaper controls in the Look tab: your photos, Fit, focus point, Blur, Change photo and the dark
-// mode photo. Loaded with the settings panel, as its own small file.
+// The wallpaper controls in the Look tab: your photos, Fit, focus point, Blur, Change photo, the dark mode
+// photo, and the Daily photo choice. Loaded with the settings panel, as its own small file.
 import '../styles/wallpaper.css';
 import { $, app, node, photoNow, setSettings, toPhoto } from '../app';
 import { CHOICES, PRESETS } from '../core/settings';
-import { addPhoto, MAX_PHOTOS, removePhoto, urlOf } from './photo';
+import { loadBrowse } from '../lazy';
+import { addPhoto, creditLine, MAX_PHOTOS, removePhoto, urlOf } from './photo';
 import { readySrc } from './ready';
 
 const seg = (key: 'wpFit' | 'wpRotate', label: string) =>
@@ -18,8 +19,8 @@ export function mount(): void {
   $('wpBox').innerHTML =
     '<div class="group-label">Ready-made photos</div><div class="wp-lib wp-pre" id="wpPresets" role="radiogroup" aria-label="Ready-made photos">' +
     PRESETS.map(([v, name]) => `<input type="radio" name="wpPre" id="wpre-${v}" value="${v}"><label for="wpre-${v}" class="wp-th" title="${name}"><span class="vh">${name}</span></label>`).join('') + '</div>' +
-    '<div class="group-label">Your photos <span class="opt">Up to 6</span></div><div class="wp-lib" id="wpLib" role="radiogroup" aria-label="Your photos"></div>' +
-    '<p class="note" id="photoNote" aria-live="polite"></p><input type="file" id="photoInput" accept="image/*" multiple hidden>' +
+    `<div class="group-label">Your photos <span class="opt">Up to ${MAX_PHOTOS}</span></div>` + '<div class="wp-lib" id="wpLib" role="radiogroup" aria-label="Your photos"></div>' +
+    '<p class="note" id="photoNote" aria-live="polite"></p><p class="note" id="wpCredit" hidden><a target="_blank" rel="noopener noreferrer"></a></p><input type="file" id="photoInput" accept="image/*" multiple hidden>' +
     '<div class="row" id="wpDarkRow"><label class="group-label" for="wpDarkOn">Use this photo in dark mode</label><span class="switch"><input type="checkbox" id="wpDarkOn"><span></span></span></div>' +
     '<div class="wp-sub" data-wp-only>' + seg('wpFit', 'Fit') + '</div>' +
     '<div class="wp-sub" data-wp-only id="wpFocusBox"><div class="group-label">Focus point</div><div class="wp-focus" id="wpFocus" role="slider" tabindex="0" aria-label="Focus point. Use the arrow keys to move it."><span class="wp-dot" id="wpDot"></span></div>' +
@@ -36,7 +37,7 @@ export function mount(): void {
     say('Adding your photo…');
     for (const f of files) {
       if (app.lib.length >= MAX_PHOTOS) {
-        msg = '6 photos is the limit. Remove one to add another.';
+        msg = `${MAX_PHOTOS} photos is the limit. Remove one to add another.`;
         break;
       }
       last = await addPhoto(f).catch(() => ((msg = 'That file could not be read as an image.'), last));
@@ -49,6 +50,13 @@ export function mount(): void {
   $('wpLib').addEventListener('change', (e) => setSettings({ wpPick: Number((e.target as HTMLInputElement).value), wpPre: '' }));
   PRESETS.forEach(([v]) => $(`wpre-${v}`).nextElementSibling!.setAttribute('style', `background-image:url("${readySrc(v)}")`));
   $('wpPresets').addEventListener('change', (e) => setSettings({ wpPre: (e.target as HTMLInputElement).value as typeof app.s.wpPre, potd: false }));
+  // Daily photo: Off, Wikimedia's picture of the day, or a category. Choosing one turns Glass with Photo on.
+  $('daily').addEventListener('change', (e) => {
+    const v = (e.target as HTMLSelectElement).value;
+    if (v === 'off') setSettings({ potd: false });
+    else toPhoto({ potd: true, daily: (v === 'potd' ? '' : v) as typeof app.s.daily });
+  });
+  document.querySelectorAll('[data-browse]').forEach((b) => b.addEventListener('click', () => void loadBrowse().then((m) => m.open())));
   $('wpDarkOn').addEventListener('change', (e) => setSettings({ wpDark: (e.target as HTMLInputElement).checked ? app.s.wpPick : -1 }));
 
   // Focus point: click or drag on the small copy, or use the arrow keys (Shift moves further).
@@ -89,7 +97,7 @@ function sync(): void {
     libKey = key;
     const kids: Node[] = lib.flatMap((m, i) => {
       const r = node('input', { type: 'radio', name: 'wpPick', id: 'wp-' + i, value: String(i) });
-      const th = node('label', { htmlFor: r.id, className: 'wp-th', title: `Photo ${i + 1}` });
+      const th = node('label', { htmlFor: r.id, className: 'wp-th', title: m.credit?.title || `Photo ${i + 1}` });
       th.style.backgroundColor = m.avg;
       void urlOf(m).then((u) => u && th.style.setProperty('background-image', `url("${u}")`));
       const x = node('button', { type: 'button', className: 'wp-x', innerHTML: X });
@@ -113,8 +121,13 @@ function sync(): void {
     $<HTMLInputElement>('wp-' + i).checked = !s.wpPre && !s.potd && i === Math.min(s.wpPick, lib.length - 1);
     $('wp-' + i).nextElementSibling!.toggleAttribute('data-dark', i === s.wpDark);
   });
-  $('photoNote').textContent = note || (s.potd ? 'Photo of the day is on, so it shows instead of your photos. ' : '') +
-    (lib.length ? `${lib.length} of 6 photos. Each is shrunk to fit the screen and stays on this computer.` : 'None of your own yet. Add up to 6 with +; they stay on this computer.');
+  $('photoNote').textContent = note || (s.potd ? 'Daily photo is on, so it shows instead of your photos. ' : '') +
+    (lib.length ? `${lib.length} of ${MAX_PHOTOS} photos. Each is shrunk to fit the screen and stays on this computer.` : `None yet. Add up to ${MAX_PHOTOS} with +, or browse free photos; they stay on this computer.`);
+  // A photo from Wikimedia Commons keeps its credit, with a link to its page there.
+  const credit = (!s.wpPre && !s.potd && lib[Math.min(s.wpPick, lib.length - 1)]?.credit) || null, link = $('wpCredit').firstChild as HTMLAnchorElement;
+  $('wpCredit').hidden = !credit;
+  if (credit) Object.assign(link, { href: credit.url, textContent: creditLine(credit) });
+  $<HTMLSelectElement>('daily').value = s.potd ? s.daily || 'potd' : 'off';
   const ready = !s.potd && (s.wpPre || (lib.length ? '' : 'dusk'));
   PRESETS.forEach(([v]) => ($<HTMLInputElement>(`wpre-${v}`).checked = ready === v));
   $('wpDarkRow').hidden = lib.length < 2 || s.potd || !!ready;

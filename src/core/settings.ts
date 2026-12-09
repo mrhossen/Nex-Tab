@@ -50,6 +50,11 @@ export const isScene = (bg: string): boolean => BGS.findIndex(([v]) => v === bg)
 export const PRESETS = [['dusk', 'Dusk'], ['sunrise', 'Sunrise sea'], ['alpine', 'Alpine'], ['dunes', 'Dunes'], ['lake', 'Forest lake'], ['aurora', 'Northern night']] as const;
 export type Preset = (typeof PRESETS)[number][0];
 
+/** Categories of free photos from Wikimedia Commons, for the photo browser and the Daily photo. */
+export const CATS = [['nature', 'Nature'], ['city', 'City'], ['animal', 'Animals'], ['travel', 'Travel'], ['food', 'Food'], ['sport', 'Sports'],
+  ['tech', 'Technology'], ['space', 'Space'], ['flower', 'Flowers'], ['arch', 'Architecture'], ['art', 'Art'], ['night', 'Night']] as const;
+export type Cat = (typeof CATS)[number][0];
+
 /** The six color palettes, numbered 1 to 6 in the CSS. */
 export const WALLS = ['Aurora', 'Lagoon', 'Peach', 'Orchid', 'Meadow', 'Slate', 'Sand', 'Sage', 'Rose', 'Mist', 'Lilac', 'Graphite'] as const;
 
@@ -115,14 +120,16 @@ export interface Settings {
   wpY: number;
   /** Wallpaper blur in px, 0 to 20 in steps of 2. */
   wpBlur: number;
-  /** The chosen photo number, 0 to 5. Photos stay on each computer; only the number syncs. */
+  /** The chosen photo number, 0 to 11. Photos stay on each computer; only the number syncs. */
   wpPick: number;
   /** The photo number for dark mode, or -1 for none. */
   wpDark: number;
   /** A ready-made photo, or '' for your own photos. */
   wpPre: Preset | '';
-  /** Photo of the day from Wikimedia Commons. The only setting that goes online. */
+  /** Daily photo from Wikimedia Commons: on or off. Off by default, so nothing goes online until it is chosen. */
   potd: boolean;
+  /** Which daily photo: '' is Wikimedia's picture of the day, or a category for one of its photos each day. */
+  daily: Cat | '';
   wall: string;
   dim: number;
   /** Size of the welcome message, in percent of the normal size (60 to 200). */
@@ -135,6 +142,8 @@ export interface Settings {
   numKeys: boolean;
   zen: boolean;
   focusBar: boolean;
+  /** Your own links that match what you type, listed under the search bar. */
+  suggest: boolean;
   /** A welcome line above the search bar, such as Good morning, Rahat. */
   greet: boolean;
   /** The name in the welcome line. Empty leaves it out. */
@@ -150,12 +159,12 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   dock: false, dockPos: 'bottom', dockSize: 'm', dockShelf: 'card', dockShape: 'match', dockFill: 'match', dockMag: true, dockHide: false,
   pgMarks: 'dots', pgBack: 'clear', pgSide: 'left', pgOpen: 'last', pgHide: false, pgScroll: true,
   layout: 'col', cardGreet: false, cardBm: false,
-  bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, wall: '1', dim: 15, greetSize: 100,
-  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, greet: true, name: '',
+  bg: 'glow', bgPrev: 'glow', wpFit: 'fill', wpRotate: 'off', wpX: 50, wpY: 50, wpBlur: 0, wpPick: 0, wpDark: -1, wpPre: '', potd: false, daily: '', wall: '1', dim: 15, greetSize: 100,
+  search: true, bookmarks: true, bmLabels: true, tod: false, photoTint: true, numKeys: true, zen: false, focusBar: false, suggest: true, greet: true, name: '',
   set: 0,
 });
 
-export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm', 'pgHide', 'pgScroll'] as const;
+export const BOOLS = ['search', 'bookmarks', 'bmLabels', 'tod', 'photoTint', 'numKeys', 'zen', 'focusBar', 'suggest', 'greet', 'potd', 'dock', 'dockMag', 'dockHide', 'cardGreet', 'cardBm', 'pgHide', 'pgScroll'] as const;
 export type BoolKey = (typeof BOOLS)[number];
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -179,6 +188,7 @@ export function readSettings(saved: unknown): Settings {
   }
   if (BGS.some(([v]) => v === src.bg)) out.bg = src.bg as Bg;
   if (PRESETS.some(([v]) => v === src.wpPre)) out.wpPre = src.wpPre as Preset;
+  if (CATS.some(([v]) => v === src.daily)) out.daily = src.daily as Cat;
   if (BGS.some(([v]) => v === src.bgPrev && v !== 'photo')) out.bgPrev = src.bgPrev as Bg;
   const num = (k: 'wpX' | 'wpY' | 'wpBlur' | 'wpPick' | 'wpDark', lo: number, hi: number, step = 1) => {
     const v = src[k];
@@ -187,8 +197,8 @@ export function readSettings(saved: unknown): Settings {
   num('wpX', 0, 100);
   num('wpY', 0, 100);
   num('wpBlur', 0, 20, 2);
-  num('wpPick', 0, 5);
-  num('wpDark', -1, 5);
+  num('wpPick', 0, 11);
+  num('wpDark', -1, 11);
   if (typeof src.greetSize === 'number' && Number.isFinite(src.greetSize)) out.greetSize = Math.min(200, Math.max(60, Math.round(src.greetSize / 5) * 5));
   if (typeof src.dim === 'number' && Number.isFinite(src.dim)) out.dim = Math.min(60, Math.max(0, Math.round(src.dim)));
   for (const k of BOOLS) if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
@@ -197,8 +207,8 @@ export function readSettings(saved: unknown): Settings {
   return out;
 }
 
-/** The welcome line for an hour of the day: morning 5 to 12, afternoon 12 to 17, evening after that. */
+/** The welcome line for an hour of the day: morning 5 to 12, afternoon 12 to 17, evening to midnight, night to 5. */
 export function greeting(hour: number, name: string): string {
-  const part = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
+  const part = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   return name ? `${part}, ${name}` : part;
 }

@@ -109,7 +109,7 @@ describe('bookmarks', () => {
 });
 
 describe('welcome message', () => {
-  it.each([[5, 'Good morning'], [11, 'Good morning'], [12, 'Good afternoon'], [16, 'Good afternoon'], [17, 'Good evening'], [23, 'Good evening'], [2, 'Good evening']])(
+  it.each([[5, 'Good morning'], [11, 'Good morning'], [12, 'Good afternoon'], [16, 'Good afternoon'], [17, 'Good evening'], [23, 'Good evening'], [0, 'Good night'], [2, 'Good night'], [4, 'Good night']])(
     'hour %i says %s',
     (h, text) => expect(greeting(h, '')).toBe(text),
   );

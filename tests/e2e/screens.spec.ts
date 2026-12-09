@@ -258,6 +258,65 @@ test('wallpaper-potd', async ({ newtab, context }) => {
   await newtab.locator('#credit').waitFor();
   await newtab.waitForTimeout(600);
   await newtab.screenshot({ path: `${dir}/wallpaper-potd.png` });
+  await newtab.hover('#credit');
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/wallpaper-credit.png` });
+});
+
+// The photo browser, with drawn pictures in place of Wikimedia's.
+test('photo-browser', async ({ newtab, context }) => {
+  const skies: [string, string][] = [['#9fd3c7', '#eef7f1'], ['#f6c38b', '#fbe9d0'], ['#27345a', '#8d6a9f'], ['#7fb2e5', '#e8f3ff'], ['#f08a5d', '#f9ed69'], ['#1b2a41', '#3e5c76']];
+  const hills = [['#5c9e8a', '#3b7563', '#20473c'], ['#c98d5a', '#8f5a3c', '#5a3524'], ['#3d3b6e', '#2a2850', '#161533'], ['#6d9f71', '#4a7c59', '#2f5d3a'], ['#b5524a', '#7d2e3b', '#4a1c2c'], ['#324a5f', '#1f3247', '#0c1821']];
+  const imgs: Awaited<ReturnType<typeof landscape>>[] = [];
+  for (let i = 0; i < 6; i++) imgs.push(await landscape(newtab, skies[i], hills[i], `p${i}.png`));
+  let n = 0;
+  await context.route(/wikimedia\.org/, (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== 'commons.wikimedia.org') return route.fulfill({ contentType: 'image/png', body: imgs[n++ % 6].buffer, headers: { 'access-control-allow-origin': '*' } });
+    const titles = (url.searchParams.get('titles') ?? '').split('|').map((t) => t.slice(5));
+    return route.fulfill({ json: { query: { pages: titles.map((t) => ({ title: 'File:' + t, imageinfo: [{ width: 5120, height: 3200, thumburl: 'https://thumb.wikimedia.org/x/' + encodeURIComponent(t), descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(t),
+      extmetadata: { ObjectName: { value: t.replace(/\.\w+$/, '') }, Artist: { value: 'A. Photographer' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, Restrictions: { value: '' } } }] })) } } });
+  });
+  await seed(newtab, { settings: { theme: 'glass', scheme: 'light', name: 'Alex' }, set0: { name: 'Home', items } });
+  await newtab.reload();
+  await newtab.click('#gear');
+  await newtab.click('#tab-look');
+  await newtab.locator('#daily').scrollIntoViewIfNeeded();
+  await newtab.waitForTimeout(450);
+  await newtab.screenshot({ path: `${dir}/photo-look.png` });
+  await newtab.locator('[data-browse]:visible').click();
+  await newtab.waitForTimeout(300);
+  await newtab.screenshot({ path: `${dir}/photo-notice.png` });
+  await newtab.click('#pbYes');
+  await newtab.locator('#pbGrid .pb-th').nth(2).click();
+  await newtab.waitForTimeout(700);
+  await newtab.screenshot({ path: `${dir}/photo-browser.png` });
+  await newtab.click('#pbUse');
+  await newtab.locator('#pbSay', { hasText: 'Added' }).waitFor();
+  await newtab.waitForTimeout(700);
+  await newtab.screenshot({ path: `${dir}/photo-browser-used.png` });
+  await newtab.locator('#pbGrid').evaluate((g) => (g.scrollTop = g.scrollHeight));
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/photo-browser-more.png` });
+  await newtab.setViewportSize({ width: 400, height: 760 });
+  await newtab.waitForTimeout(500);
+  await newtab.screenshot({ path: `${dir}/photo-browser-narrow.png` });
+  await newtab.setViewportSize({ width: 1280, height: 800 });
+  await newtab.click('#pbDone');
+  await newtab.waitForTimeout(600);
+  await newtab.screenshot({ path: `${dir}/photo-used.png` });
+  await newtab.click('#gear');
+  await newtab.locator('#daily').scrollIntoViewIfNeeded();
+  await newtab.waitForTimeout(450);
+  await newtab.screenshot({ path: `${dir}/photo-look-after.png` });
+  await newtab.click('#closePanel');
+  await seed(newtab, { settings: { scheme: 'dark', name: 'Alex' } });
+  await newtab.reload();
+  await newtab.click('#gear');
+  await newtab.locator('[data-browse]:visible').click();
+  await newtab.locator('#pbGrid .pb-th').nth(5).click();
+  await newtab.waitForTimeout(700);
+  await newtab.screenshot({ path: `${dir}/photo-browser-minimal-dark.png` });
 });
 
 test('minimal-photo-hint', async ({ newtab }) => {

@@ -37,3 +37,7 @@ These need a real desktop Chrome, which CI does not have:
 3. **Task Manager**: Chrome menu → More tools → Task manager, compare the Nex Tab tab with a normal one.
 4. **Sync across two computers**: a bookmark and a widget added on one show up on the other.
 5. **Site icons** for sites you have visited show the real icon; an unvisited site shows its letter.
+6. **Free photos against live Wikimedia** (0.15.0): in Look, Background, choose Browse free photos, open two
+   categories, choose More from Wikimedia, search for a word, and use one photo; it should become the background
+   with its credit. Then set Daily photo to Picture of the day and to a category and open a new tab each time.
+   The build machine cannot reach Wikimedia, so the page tests use recorded replies.

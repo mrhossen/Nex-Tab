@@ -102,3 +102,11 @@ input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
 .fonts label[for$="-vibes"] { font-family: "nx-vibes", var(--font); font-weight: 400; font-size: 21px; }
 .fonts label[for$="-serif"] { font-family: var(--gf-serif); }
 .fonts label[for$="-mono"] { font-family: var(--gf-mono); }
+/* Find a setting: with words in the box, every tab shows at once and only the matching rows stay. */
+.find { margin: 0 16px 10px; }
+.find-none { margin: 4px 20px 0; }
+.panel[data-find] .pane:not(#pane-theme) { display: flex !important; }
+.panel[data-find] #pane-theme, .panel[data-find] .pane > .note, .panel .miss { display: none !important; }
+.panel[data-find] .tab[aria-selected="true"] { background: none; box-shadow: none; font-weight: 400; color: var(--ink-muted); }
+.ct-back { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+#storeUse.warn { color: oklch(.6 .2 25); font-weight: 600; }

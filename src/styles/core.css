@@ -173,8 +173,13 @@ button { cursor: pointer; }
 /* A soft shade behind the middle when the photo is busy or mid-grey there. */
 .stage[data-shade] #wall[data-bg="photo"]::after { background: radial-gradient(55% 42% at 50% 46%, rgb(var(--scrim-rgb) / .5), transparent 75%); }
 /* Photo of the day: who made it and its license. */
-.credit { position: absolute; z-index: 1; right: 72px; bottom: 28px; max-width: min(46vw, 520px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px 9px; border-radius: 99px; background: rgb(var(--scrim-rgb) / .55); font-size: 11px; color: var(--ink); opacity: .7; text-decoration: none; }
-.credit:hover, .credit:focus-visible { opacity: 1; text-decoration: underline; }
+/* The credit of a photo from Wikimedia Commons: a small camera beside the gear. Its card shows on hover or focus. */
+.credit { position: absolute; z-index: 2; right: 62px; bottom: 22px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); opacity: .5; text-decoration: none; transition: opacity .2s; }
+.credit span { position: absolute; right: -46px; bottom: 42px; width: max-content; max-width: min(360px, 80vw); padding: 9px 13px; border-radius: 14px; background: rgb(var(--scrim-rgb) / .8); font-size: 12px; line-height: 1.45; visibility: hidden; opacity: 0; transform: translateY(4px); transition: .2s; }
+.credit b { display: block; }
+.credit i { font-style: normal; opacity: .75; }
+.credit:hover, .credit:focus-visible { opacity: 1; }
+.credit:is(:hover, :focus-visible) span { visibility: visible; opacity: 1; transform: none; }
 .stage:not([data-theme="glass"]) .credit, .stage[data-zen="idle"] .credit { display: none; }
 .stage[data-theme="glass"] .scrim { opacity: var(--dim); background: rgb(var(--scrim-rgb)); }
 
@@ -365,7 +370,6 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-dock-size="s"] { --dock-icon: 40px; }
 .stage[data-dock-size="l"] { --dock-icon: 58px; }
 .stage[data-dock]:not([data-dock-hide]) .center { padding-bottom: calc(var(--dock-icon) + 30px); }
-.stage[data-dock]:not([data-dock-hide]) .credit { bottom: calc(var(--dock-icon) + 40px); }
 
 /* Page parts: the greeting, the search bar and the bookmarks. In the centered column they stack as before.
    --top and --bot keep placed parts clear of the top edge, the corner buttons and the dock. */
@@ -375,7 +379,6 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .stage[data-dock-size="l"][data-dock]:not([data-dock-hide]) .stack { --bot: 104px; }
 /* Dock on top: the room moves to the top edge. */
 .stage[data-dock-pos="top"][data-dock]:not([data-dock-hide]) .center { padding-top: calc(var(--dock-icon) + 30px); padding-bottom: 0; }
-.stage[data-dock-pos="top"][data-dock] .credit { bottom: 28px; }
 .stage[data-dock-pos="top"][data-dock]:not([data-dock-hide]) .stack { --top: calc(var(--dock-icon) + 46px); --bot: 76px; }
 .part { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 #partGreet:has(> [hidden]), .stage[data-search="off"] #partSearch, .stage[data-bookmarks="off"] #partBm { display: none; }
@@ -397,3 +400,5 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
   #partBm { --x: var(--bm-x); --y: var(--bm-y); --w: var(--bm-w); }
   .stage[data-layout] .empty { position: absolute; left: 50%; top: 44%; translate: -50% 0; }
 }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); max-width: min(520px, 90vw); margin: 0; padding: 10px 16px; border-radius: 14px; font-size: 13px; color: var(--ink); }
+.toast .linkish { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
