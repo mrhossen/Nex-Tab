@@ -10,4 +10,5 @@
 .sp-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--seg-track); font-size: 20px; font-weight: 650; }
 .sp-ic > * { width: 54%; height: 54%; }
 .sp-ic i { background: currentColor; }
+.sp-ic .sp-own { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .sp-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

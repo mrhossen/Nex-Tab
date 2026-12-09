@@ -221,8 +221,12 @@ if (SITE_ICONS.length) {
   if (t > SITE_ICONS_BUDGET) problems.push(`the site icons are ${kb(t)}, over ${kb(SITE_ICONS_BUDGET)}`);
   // Each drawing is one plain path and nothing else: no script, no style, no link out.
   const PLAIN = /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"><path d="[-\d\sa-zA-Z.,]+"\/><\/svg>$/;
+  // A site's own logo (Rahat, 9 December 2026) is a PNG or WebP picture under 16 KB, never an SVG.
+  const isPicture = (b) => b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || (b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP');
   for (const f of SITE_ICONS) {
-    if (!/^sites\/[a-z0-9_]+\.svg$/.test(f) || size(f) > SITE_ICON_LIMIT || !PLAIN.test(readFileSync(join(DIST, f), 'utf8'))) problems.push(`${f} is not one plain drawing under ${kb(SITE_ICON_LIMIT)}`);
+    if (/^sites\/[a-z0-9_]+\.(png|webp)$/.test(f)) {
+      if (size(f) > 16 * 1024 || !isPicture(readFileSync(join(DIST, f)))) problems.push(`${f} is not a PNG or WebP picture under 16 KB`);
+    } else if (!/^sites\/[a-z0-9_]+\.svg$/.test(f) || size(f) > SITE_ICON_LIMIT || !PLAIN.test(readFileSync(join(DIST, f), 'utf8'))) problems.push(`${f} is not one plain drawing under ${kb(SITE_ICON_LIMIT)}`);
   }
 }
 const fonts = files.filter((f) => f.endsWith('.woff2'));

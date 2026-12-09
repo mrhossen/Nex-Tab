@@ -24,11 +24,12 @@ describe('ready-made site icons', () => {
   it('has one drawing file for every site in the list, and no file without a site', () => {
     const names = GROUPS.flatMap(([, sites]) => sites).flatMap((s) => (s.si ? [s.si] : []));
     expect(names.length).toBeGreaterThan(180);
-    for (const n of names) expect(existsSync(`public/sites/${n}.svg`), n).toBe(true);
-    expect(readdirSync('public/sites').sort()).toEqual([...new Set(names)].map((n) => n + '.svg').sort());
+    const file = (n: string) => (n.includes('.') ? n : n + '.svg');
+    for (const n of names) expect(existsSync('public/sites/' + file(n)), n).toBe(true);
+    expect(readdirSync('public/sites').sort()).toEqual([...new Set(names)].map(file).sort());
   });
   it('ships each drawing as one plain path, with nothing that could run or load', () => {
-    for (const f of readdirSync('public/sites')) {
+    for (const f of readdirSync('public/sites').filter((f) => f.endsWith('.svg'))) {
       expect(readFileSync('public/sites/' + f, 'utf8'), f).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"><path d="[-\d\sa-zA-Z.,]+"\/><\/svg>$/);
     }
   });
@@ -41,7 +42,8 @@ describe('ready-made site icons', () => {
       expect(s.name.length, s.host).toBeGreaterThan(0);
       expect(s.name.length, s.host).toBeLessThanOrEqual(24);
       expect(s.host, s.host).toMatch(/^[a-z0-9.-]+(\/[a-z0-9/-]+)?$/);
-      expect(!!s.si, s.host).toBe(!!s.bg);
+      // A drawing comes with the site's color; a site's own logo (a picture file) has none.
+      expect(!!s.si && !s.si.includes('.'), s.host).toBe(!!s.bg);
     }
     const find = (host: string) => all.find((s) => s.host === host);
     expect(find('youtube.com')).toEqual({ name: 'YouTube', host: 'youtube.com', si: 'youtube', bg: '#ff0000' });
@@ -49,12 +51,18 @@ describe('ready-made site icons', () => {
     expect(find('verpex.com')).toEqual({ name: 'Verpex', host: 'verpex.com' });
     expect(find('tinypng.com')).toEqual({ name: 'TinyPNG', host: 'tinypng.com' });
     expect(find('torrentbd.net')).toEqual({ name: 'TorrentBD', host: 'torrentbd.net' });
+    expect(find('tagmanager.google.com')).toEqual({ name: 'Google Tag Manager', host: 'tagmanager.google.com', si: 'googletagmanager', bg: '#246fdb' });
+    expect(find('hostinger.com')).toEqual({ name: 'Hostinger', host: 'hostinger.com', si: 'hostinger', bg: '#673de6' });
+    expect(find('toggl.com')).toEqual({ name: 'Toggl', host: 'toggl.com', si: 'toggl', bg: '#ffde91' });
+    expect(find('siteground.com')).toEqual({ name: 'SiteGround', host: 'siteground.com' });
   });
   it('keeps a ready-made icon name on a bookmark and drops one that is not a plain name', () => {
-    expect(cleanItems([{ name: 'a', url: 'https://github.com', si: 'github' }, { name: 'b', url: 'https://b.com', si: '../x' }, { name: 'c', url: 'https://c.com', si: 5 }])).toEqual([
+    expect(cleanItems([{ name: 'a', url: 'https://github.com', si: 'github' }, { name: 'b', url: 'https://b.com', si: '../x' }, { name: 'c', url: 'https://c.com', si: 5 }, { name: 'd', url: 'https://d.com', si: 'logo.png' }, { name: 'e', url: 'https://e.com', si: 'logo.svg' }])).toEqual([
       { name: 'a', url: 'https://github.com', si: 'github' },
       { name: 'b', url: 'https://b.com' },
       { name: 'c', url: 'https://c.com' },
+      { name: 'd', url: 'https://d.com', si: 'logo.png' },
+      { name: 'e', url: 'https://e.com' },
     ]);
   });
 });

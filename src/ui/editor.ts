@@ -78,8 +78,10 @@ function paintPreview(): void {
 function showIcon(src: string | null): void {
   own = !!src;
   const lib = !src && !!si;
-  const el = src ? Object.assign(document.createElement('img'), { src, alt: '' }) : Object.assign(document.createElement('span'), { className: lib ? 'prev-si' : 'prev-letter' });
-  if (lib) el.style.mask = `url(sites/${si}.svg) center/contain no-repeat`;
+  // A site's own logo shows as a picture, like an upload. A one-color drawing is a mask in the text color.
+  const pic = src || (lib && si.includes('.') ? 'sites/' + si : '');
+  const el = pic ? Object.assign(document.createElement('img'), { src: pic, alt: '' }) : Object.assign(document.createElement('span'), { className: lib ? 'prev-si' : 'prev-letter' });
+  if (lib && !pic) el.style.mask = `url(sites/${si}.svg) center/contain no-repeat`;
   prevEl.replaceChildren(el);
   paintPreview();
   offer();
@@ -116,7 +118,7 @@ libBtn.addEventListener('click', () => {
   iconChoice = { kind: 'clear' };
   si = m.si;
   bgWas = bg;
-  setBg((libBg = m.bg));
+  setBg((libBg = m.bg ?? ''));
   showIcon(null);
 });
 // A new address may be a site in the list, and a ready-made icon belongs to the address it was picked for.

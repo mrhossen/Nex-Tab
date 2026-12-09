@@ -1279,11 +1279,15 @@ test('a site in the list offers its ready-made icon, with the site\'s color', as
 });
 
 test('a ready-made icon whose file is gone shows the letter, and an upload wins over it', async ({ newtab }) => {
-  await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('Alpha', 'https://alpha.example.com'), si: 'nosuchicon' }, { ...bm('GitHub', 'https://github.com'), si: 'github', bg: '#181717' }] } });
+  await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('Alpha', 'https://alpha.example.com'), si: 'nosuchicon' }, { ...bm('GitHub', 'https://github.com'), si: 'github', bg: '#181717' }, { ...bm('Logo', 'https://logo.example.com'), si: 'nosuchlogo.png' }] } });
   await newtab.reload();
   const first = newtab.locator('.tile-wrap').first().locator('.tile-icon');
   await expect(first.locator('.tile-si')).toHaveCount(0);
   await expect(first.locator('.tile-letter')).toBeVisible();
+  // The same for a site's own logo, which is a picture file.
+  const third = newtab.locator('.tile-wrap').nth(2).locator('.tile-icon');
+  await expect(third.locator('.tile-own')).toHaveCount(0);
+  await expect(third.locator('.tile-letter')).toBeVisible();
   await newtab.locator('.tile-wrap').nth(1).hover();
   await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
   await newtab.setInputFiles('#bmIconFile', { name: 'red.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e33"/></svg>') });
@@ -1320,7 +1324,7 @@ test('popular sites: search the list and add a site with one press, from the Add
   await expect(newtab.locator('.sp-site[title="verpex.com"]')).toBeVisible();
   // Search looks through every group, by name or address.
   await newtab.fill('#spQ', 'pagespeed');
-  await expect(newtab.locator('#spSay')).toHaveText('1 of 239 sites');
+  await expect(newtab.locator('#spSay')).toHaveText('1 of 243 sites');
   await expect(newtab.locator('#spList [aria-selected="true"]')).toHaveCount(0);
   const ps = newtab.locator('.sp-site');
   await expect(ps).toHaveText('PageSpeed Insights');

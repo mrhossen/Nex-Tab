@@ -118,6 +118,8 @@ microsoft365.com|||Microsoft 365
 grammarly.com||027e6f|
 deepl.com||0f2b46|DeepL
 analytics.google.com|googleanalytics|e37400|Google Analytics
+tagmanager.google.com|googletagmanager|246fdb|Google Tag Manager
+toggl.com||ffde91|
 wordpress.com||21759b|WordPress
 shopify.com||7ab55c|
 mailchimp.com||ffe01b|
@@ -149,6 +151,8 @@ firebase.google.com||dd2c00|
 bitbucket.org||0052cc|
 pagespeed.web.dev|pagespeedinsights|4285f4|PageSpeed Insights
 verpex.com|||
+hostinger.com||673de6|
+siteground.com|||SiteGround
 #Design
 figma.com||f24e1e|
 behance.net||1769ff|

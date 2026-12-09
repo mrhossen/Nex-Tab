@@ -475,3 +475,10 @@ tinypng.com and torrentbd.net (9 December 2026).
   so it is added from the screen but not matched in the form).
 - **Weight.** First paint 24.8 of 25 KB (one more line in the lazy loader). All code 53.5 of 54 KB.
 
+**More sites, and a site's own logo (0.19.1).** Rahat added Google Tag Manager, Toggl and Hostinger, which have a
+drawing in Simple Icons, and SiteGround, which has none (9 December 2026): 243 sites, 190 drawings. The same day he
+chose, on a decision card, to ship TinyPNG's own logo for a sharp icon, knowing no licensed collection has one. The
+code for that is in: an icon name with an extension (`tinypng.png`) is a picture kept in `scripts/sites/own/`,
+copied to `public/sites/` by `npm run sites`, PNG or WebP under 16 KB, never SVG, shown whole like an uploaded
+icon and with no color under it. The picture itself is added when Rahat sends it.
+

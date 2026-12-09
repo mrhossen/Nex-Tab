@@ -67,6 +67,7 @@ function makeTile(b: Bookmark, i: number, where: Where): HTMLLIElement {
   icon.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
   styleTileIcon(icon, b);
   if (b.ic && ownIcons[b.ic]) addOwnIcon(icon, ownIcons[b.ic]);
+  else if (b.si?.includes('.')) addOwnIcon(icon, 'sites/' + b.si);
   else if (b.si) addSiteIcon(icon, b.si);
   else if (s.bmIcon === 'site') addIcon(icon, b.url);
   a.append(icon, node('span', { className: 'tile-name', textContent: b.name }));
@@ -108,7 +109,13 @@ onIconChange((ids) => {
 });
 function addOwnIcon(icon: HTMLElement, src: string): void {
   icon.classList.add('has-fav', 'has-own');
-  icon.append(node('img', { className: 'tile-own', alt: '', draggable: false, src }));
+  const img = node('img', { className: 'tile-own', alt: '', draggable: false, src });
+  // A site's logo that is no longer shipped gives the letter back.
+  img.onerror = () => {
+    img.remove();
+    icon.classList.remove('has-fav', 'has-own');
+  };
+  icon.append(img);
 }
 
 /** A ready-made icon: a one-color drawing from sites/, shown in the tile's text color. */

@@ -7,11 +7,12 @@ export interface Entry {
   name: string;
   /** Host, with a path for the few sites that need one. */
   host: string;
-  /** Name of the icon file in sites/, without .svg, and the site's color as #rrggbb. Both or neither. */
+  /** The ready-made icon, a file in sites/: the name of a one-color drawing (without .svg), which comes with the
+   *  site's color as #rrggbb, or the file name of the site's own logo (such as tinypng.png), which has no color. */
   si?: string;
   bg?: string;
 }
-export type Site = Entry & { si: string; bg: string };
+export type Site = Entry & { si: string };
 
 /** The groups in order, each with its sites. */
 export const GROUPS: [string, Entry[]][] = [];
@@ -24,6 +25,7 @@ for (const line of SITES.split('\n')) {
   const [host, si, hex, name] = line.split('|'), first = host.split('.')[0];
   const e: Entry = { name: name || first[0].toUpperCase() + first.slice(1), host };
   if (hex) byHost.set(host, Object.assign(e, { si: si || first, bg: '#' + hex }));
+  else if (si) byHost.set(host, Object.assign(e, { si }));
   GROUPS[GROUPS.length - 1][1].push(e);
 }
 

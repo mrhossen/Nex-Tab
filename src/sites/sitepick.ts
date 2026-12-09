@@ -28,7 +28,8 @@ const find = (e: Entry) => listOf(where).find((b) => key(b.url) === e.host);
 function tile(e: Entry): HTMLElement {
   const ic = node('span', { className: 'sp-ic' });
   ic.setAttribute('aria-hidden', 'true');
-  if (e.si && e.bg) {
+  if (e.si?.includes('.')) ic.append(node('img', { alt: '', className: 'sp-own', src: 'sites/' + e.si }));
+  else if (e.si && e.bg) {
     const i = node('i');
     i.style.mask = `url(sites/${e.si}.svg) center/contain no-repeat`;
     ic.style.cssText = `background:${e.bg};color:${inkOn(e.bg)}`;
@@ -49,7 +50,8 @@ function tile(e: Entry): HTMLElement {
     else if (list.length >= MAX_BOOKMARKS) return say(`${where === 'dock' ? 'The dock' : 'This page'} has 12 bookmarks already. Remove one to add another.`);
     else {
       const item: Bookmark = { name: e.name, url: 'https://' + e.host };
-      if (e.si) Object.assign(item, { si: e.si, bg: e.bg });
+      if (e.si) item.si = e.si;
+      if (e.bg) item.bg = e.bg;
       list.push(item);
       added.add(item);
     }

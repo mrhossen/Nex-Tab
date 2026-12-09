@@ -2,7 +2,8 @@
 # name | address | Simple Icons 16.39.0 icon name (empty = no ready icon) | color
 # Colors with an icon name come from Simple Icons. A site without an icon name ships no drawing and no color:
 # its bookmark shows the site's own icon from Chrome, or a letter. Verpex, TinyPNG and TorrentBD were added on
-# 9 December 2026 at Rahat's request; Simple Icons has no drawing for them, and none is drawn by hand.
+# 9 December 2026 at Rahat's request; Simple Icons has no drawing for them, and none is drawn by hand. The same
+# day he added Google Tag Manager, Toggl and Hostinger (all three have a drawing) and SiteGround (none).
 
 ## Everyday
 Google | google.com | google | #4285f4
@@ -127,6 +128,8 @@ Microsoft 365 | microsoft365.com |  | #d83b01
 Grammarly | grammarly.com | grammarly | #027e6f
 DeepL | deepl.com | deepl | #0f2b46
 Google Analytics | analytics.google.com | googleanalytics | #e37400
+Google Tag Manager | tagmanager.google.com | googletagmanager | #246fdb
+Toggl | toggl.com | toggl | #ffde91
 WordPress | wordpress.com | wordpress | #21759b
 Shopify | shopify.com | shopify | #7ab55c
 Mailchimp | mailchimp.com | mailchimp | #ffe01b
@@ -159,6 +162,8 @@ Firebase | firebase.google.com | firebase | #dd2c00
 Bitbucket | bitbucket.org | bitbucket | #0052cc
 PageSpeed Insights | pagespeed.web.dev | pagespeedinsights | #4285f4
 Verpex | verpex.com |  | 
+Hostinger | hostinger.com | hostinger | #673de6
+SiteGround | siteground.com |  | 
 
 ## Design
 Figma | figma.com | figma | #f24e1e
