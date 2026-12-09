@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, seed, test } from './fixtures';
+import { expect, go, seed, test } from './fixtures';
 
 // Keep every test offline: any web address the page opens gets a tiny local reply.
 test.beforeEach(async ({ context }) => {
@@ -7,6 +7,20 @@ test.beforeEach(async ({ context }) => {
 });
 
 const bm = (name: string, url: string, key?: string) => ({ name, url, ...(key ? { key } : {}) });
+
+/** Adds a widget from the gallery, in the shape a new one starts in: Large for Project links, else the small square when it has one. */
+async function add(page: import('@playwright/test').Page, name: string): Promise<void> {
+  await page.click('#gear');
+  await go(page, 'widgets');
+  await page.click('#wGal');
+  await page.getByRole('tab', { name: new RegExp(`^${name}( ?New)?$`) }).click();
+  await expect(page.locator('#gal h3')).toHaveText(name);
+  const figs = page.locator('#gal .gal-fig');
+  await expect(figs.first()).toBeVisible();
+  const first = figs.filter({ has: page.locator(`[data-z="${name === 'Project links' ? 'l' : 's'}"]`) });
+  await ((await first.count()) ? first : figs).first().getByRole('button', { name: /^Add the / }).click();
+  await page.keyboard.press('Escape');
+}
 
 test.describe('search bar', () => {
   test('opens an address in the same tab', async ({ newtab }) => {
@@ -136,6 +150,7 @@ test.describe('bookmarks', () => {
     await expect(newtab.locator('.tile-name')).toHaveText(['A']);
     // A new tab opens on the page last shown.
     await marks.nth(1).click();
+    await expect(marks.nth(1)).toHaveAttribute('aria-current', 'page');
     await newtab.reload();
     await expect(newtab.locator('.tile-name')).toHaveText(['W']);
   });
@@ -143,7 +158,7 @@ test.describe('bookmarks', () => {
   test('pages can be added, renamed and deleted with Undo', async ({ newtab }) => {
     await expect(newtab.locator('#pageRail')).toHaveCount(0);
     await newtab.click('#gear');
-    await newtab.click('#tab-page');
+    await go(newtab, 'pages');
     await newtab.click('#pgAdd');
     const marks = newtab.locator('#pgRail .pg-mark[data-n]');
     await expect(marks).toHaveCount(2);
@@ -168,8 +183,7 @@ test.describe('bookmarks', () => {
     await expect(newtab.locator('#pgRail .pg-mark[data-n]')).toHaveCount(2);
     await expect(newtab.locator('#q')).toBeHidden();
     await newtab.click('#gear');
-    await newtab.click('#tab-page');
-    await newtab.locator('label[for="search"]').click();
+    await newtab.locator('#opSearch').click();
     await expect(newtab.locator('#q')).toBeVisible();
     await newtab.keyboard.press('Escape');
     await newtab.locator('#pgRail .pg-mark[data-n]').nth(1).click();
@@ -206,8 +220,9 @@ test.describe('settings', () => {
   test('a look code moves the look to another browser', async ({ newtab }) => {
     await newtab.click('#gear');
     await newtab.click('label[for="set-theme-glass"]');
+    await go(newtab, 'bg');
     await newtab.click('label[for="bg-aurora"]');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     const code = await newtab.inputValue('#lookCode');
     expect(code).toMatch(/^NX1-[0-9A-Z]{14}$/);
     await newtab.click('#reset');
@@ -225,13 +240,19 @@ test.describe('settings', () => {
     await newtab.click('#gear');
     await newtab.click('label[for="set-scheme-light"]');
     await newtab.click('label[for="set-theme-glass"]');
+    await go(newtab, 'bg');
     await expect(newtab.locator('#swatches')).toBeVisible();
+    await newtab.click('label[for="bgKind-s"]');
     await newtab.click('label[for="bg-nebula"]');
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'nebula');
     await expect(newtab.locator('#wall')).toHaveAttribute('data-scene', '');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'dark');
     await expect(newtab.locator('#swatches')).toBeHidden();
+    // Colors lists the color backgrounds; the palette returns once one of them is chosen.
+    await newtab.click('label[for="bgKind-c"]');
+    await expect(newtab.locator('#swatches')).toBeHidden();
     await newtab.click('label[for="bg-glow"]');
+    await expect(newtab.locator('#swatches')).toBeVisible();
     await expect(newtab.locator('#stage')).toHaveAttribute('data-scheme', 'light');
     await expect(newtab.locator('#wall')).not.toHaveAttribute('data-scene', '');
   });
@@ -241,17 +262,12 @@ test.describe('settings', () => {
     await expect(newtab.locator('#empty')).toBeVisible();
     await newtab.click('#emptyOpen');
     await expect(newtab.locator('#panel')).toHaveClass(/open/);
-    await expect(newtab.locator('#tab-page')).toHaveAttribute('aria-selected', 'true');
-    await expect(newtab.locator('label[for="search"]')).toBeVisible();
+    await expect(newtab.locator('#pane-home')).toBeVisible();
+    await expect(newtab.locator('#opSearch')).toBeVisible();
   });
 });
 
 test.describe('widgets', () => {
-  const add = async (page: import('@playwright/test').Page, name: string) => {
-    await page.click('#gear');
-    await page.click('#tab-widgets');
-    await page.getByRole('button', { name, exact: true }).click();
-  };
   const stored = (page: import('@playwright/test').Page) =>
     page.evaluate(() => chrome.storage.sync.get(null).then((all) => ((all.wl ?? []) as string[]).map((id) => all['w_' + id] as Record<string, unknown>)));
 
@@ -269,7 +285,10 @@ test.describe('widgets', () => {
     await newtab.keyboard.press('Escape');
     await expect(newtab.locator('.nw-slot')).toHaveCount(5);
     await newtab.click('#gear');
-    await expect(newtab.getByRole('button', { name: 'Sticky note' })).toBeDisabled();
+    await expect(newtab.locator('#wRoomOut')).toHaveText('8 of 8 squares used');
+    await newtab.click('#wGal');
+    await newtab.getByRole('tab', { name: 'Sticky note' }).click();
+    await expect(newtab.locator('#gal .gal-cap .w-btn2').first()).toBeDisabled();
     await newtab.keyboard.press('Escape');
     await newtab.getByRole('button', { name: 'Year progress options' }).click();
     await newtab.getByRole('button', { name: 'Remove from the page' }).click();
@@ -435,8 +454,8 @@ test.describe('widgets', () => {
 
   test('the gallery shows every shape, and Add puts that shape on the page', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
-    await newtab.getByRole('button', { name: 'Open gallery' }).click();
+    await go(newtab, 'widgets');
+    await newtab.click('#wGal');
     await expect(newtab.locator('#gal')).toBeVisible();
     await newtab.getByRole('tab', { name: /Calendar/ }).click();
     await expect(newtab.locator('#gal .gal-fig')).toHaveCount(5);
@@ -586,7 +605,7 @@ test.describe('widgets', () => {
     await expect(newtab.locator('.nw-slot')).toHaveCount(0);
     expect(await newtab.evaluate(() => (window as unknown as { asks: unknown[] }).asks)).toEqual([{ permissions: ['topSites'] }]);
     await newtab.evaluate(() => (chrome.permissions.request = (() => Promise.resolve(true)) as typeof chrome.permissions.request));
-    await newtab.getByRole('button', { name: 'Recently closed tabs', exact: true }).click();
+    await add(newtab, 'Recently closed tabs');
     await expect(newtab.locator('.nw[data-type="closed"]')).toBeVisible();
   });
 
@@ -594,8 +613,8 @@ test.describe('widgets', () => {
     const errs: string[] = [];
     newtab.on('pageerror', (e) => errs.push(e.message));
     await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
-    await newtab.getByRole('button', { name: 'Open gallery' }).click();
+    await go(newtab, 'widgets');
+    await newtab.click('#wGal');
     const tabs = newtab.locator('#gal [role=tab]');
     await expect(tabs).not.toHaveCount(0);
     for (const tab of await tabs.all()) {
@@ -644,7 +663,8 @@ test.describe('wallpaper', () => {
   test('a photo is shrunk, kept on this device and painted from its color and blurred copy first', async ({ newtab }) => {
     await seed(newtab, { settings: { theme: 'glass' } });
     await newtab.click('#gear');
-    await newtab.click('label[for="bg-photo"]');
+    await go(newtab, 'bg');
+    await newtab.click('label[for="bgKind-p"]');
     await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#0b1d3a', '#f4d9a0'));
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
     await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
@@ -679,13 +699,15 @@ test.describe('wallpaper', () => {
     await expect.poll(async () => (await lib(newtab))[0]?.tiny ?? '').toMatch(/^data:image/);
     expect((await lib(newtab))[0].id).toBe('current');
     await newtab.click('#gear');
+    await go(newtab, 'bg');
     await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
   });
 
   test('up to 12 photos: choose, change every tab, and remove', async ({ newtab, context, extId }) => {
     await seed(newtab, { settings: { theme: 'glass' } });
     await newtab.click('#gear');
-    await newtab.click('label[for="bg-photo"]');
+    await go(newtab, 'bg');
+    await newtab.click('label[for="bgKind-p"]');
     await newtab.setInputFiles('#photoInput', [await photoFile(newtab, '#102040', '#204080', 'a.png'), await photoFile(newtab, '#f0e0c0', '#ffffff', 'b.png')]);
     await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(2);
     await expect(newtab.locator('#photoNote')).toHaveText(/2 of 12 photos/);
@@ -711,6 +733,7 @@ test.describe('wallpaper', () => {
     expect(new Set(ids).size).toBe(2);
     // Remove the chosen photo with its ✕.
     await newtab.bringToFront();
+    await go(newtab, 'bg');
     await newtab.click('label[for="wp-1"]');
     await newtab.click('[aria-label="Remove photo 2"]');
     await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
@@ -720,7 +743,8 @@ test.describe('wallpaper', () => {
   test('fit, focus point and blur set the wallpaper, and sync', async ({ newtab }) => {
     await seed(newtab, { settings: { theme: 'glass' } });
     await newtab.click('#gear');
-    await newtab.click('label[for="bg-photo"]');
+    await go(newtab, 'bg');
+    await newtab.click('label[for="bgKind-p"]');
     await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#335577', '#99aacc'));
     await expect(newtab.locator('#wpFocusBox')).toBeVisible();
     await newtab.locator('#wpFocus').click({ position: { x: 10, y: 10 } });
@@ -746,6 +770,7 @@ test.describe('wallpaper', () => {
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
     await expect.poll(() => photoVar(newtab)).toMatch(/^url\("data:image\/svg\+xml,/);
     await newtab.click('#gear');
+    await go(newtab, 'bg');
     await expect(newtab.locator('#wpre-dusk')).toBeChecked();
     await expect(newtab.locator('#wpLib [aria-label="Add a photo"]')).toBeVisible();
     // Northern night is dark, so text turns light with Auto, and its measured details are kept for the next tab.
@@ -763,6 +788,7 @@ test.describe('wallpaper', () => {
 
   test('Minimal says Glass has photos, and choosing one switches to Glass', async ({ newtab }) => {
     await newtab.click('#gear');
+    await go(newtab, 'bg');
     await expect(newtab.locator('#wpMinimal')).toBeVisible();
     const chooser = newtab.waitForEvent('filechooser');
     await newtab.click('#wpMinimal');
@@ -792,6 +818,8 @@ test.describe('wallpaper', () => {
     await newtab.click('#gear');
     await newtab.waitForTimeout(500);
     expect(asked).toEqual([]);
+    await go(newtab, 'bg');
+    await newtab.click('label[for="bgKind-p"]');
     await expect(newtab.locator('#daily')).toHaveValue('off');
     await newtab.selectOption('#daily', 'potd');
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
@@ -823,6 +851,7 @@ test.describe('wallpaper', () => {
     expect(asked[2]).toContain('https://thumb.wikimedia.org/');
     // A category instead: one photo from its picked list each day, in two requests.
     await newtab.click('#gear');
+    await go(newtab, 'bg');
     await expect(newtab.locator('#daily')).toHaveValue('potd');
     await newtab.selectOption('#daily', 'space');
     await expect(newtab.locator('#credit b')).toHaveText('From space');
@@ -864,6 +893,7 @@ test.describe('wallpaper', () => {
     });
     const tiles = newtab.locator('#pbGrid .pb-th:not(.pb-more)'), say = newtab.locator('#pbSay');
     await newtab.click('#gear');
+    await go(newtab, 'bg');
     await newtab.locator('[data-browse]:visible').click();
     // The first time, nothing is asked of Wikimedia until Continue.
     await expect(newtab.locator('#pbAsk')).toBeVisible();
@@ -939,6 +969,7 @@ test.describe('wallpaper', () => {
     await newtab.reload();
     asked.length = 0;
     await newtab.click('#gear');
+    await go(newtab, 'bg');
     await newtab.locator('[data-browse]:visible').click();
     await expect(newtab.locator('#pbAsk')).toBeHidden();
     await expect(tiles).toHaveCount(26);
@@ -957,7 +988,7 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
   });
   await expect(newtab.locator('.nw-slot')).toHaveCount(1);
   await newtab.click('#gear');
-  await newtab.click('#tab-more');
+  await go(newtab, 'more');
   const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
   const file = await download.path();
   await newtab.click('#reset');
@@ -965,6 +996,7 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
   await newtab.reload();
   await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'minimal');
   await newtab.click('#gear');
+  await go(newtab, 'more');
   await newtab.setInputFiles('#backupInput', file);
   await expect(newtab.locator('#backupNote')).toHaveText('Imported your settings, bookmarks and widgets.');
   await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
@@ -975,11 +1007,12 @@ test('a backup file exports and imports settings, bookmarks and widgets', async 
 test('a backup file carries your photos only with Include photos', async ({ newtab }) => {
   await seed(newtab, { settings: { theme: 'glass' } });
   await newtab.click('#gear');
-  await newtab.click('label[for="bg-photo"]');
+  await go(newtab, 'bg');
+  await newtab.click('label[for="bgKind-p"]');
   await newtab.setInputFiles('#photoInput', await photoFile(newtab, '#443322', '#ccbbaa'));
   await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
-  await newtab.click('#tab-more');
   const save = async () => {
+    await go(newtab, 'more');
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     return (await download.path())!;
   };
@@ -989,10 +1022,10 @@ test('a backup file carries your photos only with Include photos', async ({ newt
   const withPhotos = await save();
   expect(JSON.parse(readFileSync(withPhotos, 'utf8')).photos[0]).toMatch(/^data:image\/webp;base64,/);
   // Remove the photo, then bring it back from the file.
-  await newtab.click('#tab-look');
+  await go(newtab, 'bg');
   await newtab.click('[aria-label="Remove photo 1"]');
   await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(0);
-  await newtab.click('#tab-more');
+  await go(newtab, 'more');
   await newtab.setInputFiles('#backupInput', withPhotos);
   await expect(newtab.locator('#backupNote')).toHaveText('Imported your settings, bookmarks, widgets and 1 photo.');
   await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
@@ -1001,14 +1034,14 @@ test('a backup file carries your photos only with Include photos', async ({ newt
 test('the welcome message greets by name and can be turned off', async ({ newtab }) => {
   await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening|night)$/);
   await newtab.click('#gear');
-  await newtab.click('#tab-page');
+  await go(newtab, 'greet');
   await newtab.fill('#greetName', 'Rahat');
   await expect(newtab.locator('#greet')).toHaveText(/^Good (morning|afternoon|evening|night), Rahat$/);
   await newtab.waitForTimeout(400);
   await newtab.reload();
   await expect(newtab.locator('#greet')).toHaveText(/, Rahat$/);
   await newtab.click('#gear');
-  await newtab.click('label[for="greetOn"]');
+  await newtab.click('#opGreet');
   await expect(newtab.locator('#greet')).toBeHidden();
 });
 
@@ -1016,7 +1049,7 @@ test('the welcome message size slider makes the text larger or smaller', async (
   const size = () => newtab.locator('#greet').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   const normal = await size();
   await newtab.click('#gear');
-  await newtab.click('#tab-page');
+  await go(newtab, 'greet');
   await newtab.locator('#greetSize').fill('150');
   await expect(newtab.locator('#greetSizeOut')).toHaveText('150%');
   expect(await size()).toBeCloseTo(normal * 1.5, 0);
@@ -1032,7 +1065,7 @@ test('the welcome message goes up to 200% and can use another font', async ({ ne
   const font = () => newtab.locator('#greet').evaluate((e) => getComputedStyle(e).fontFamily);
   const normal = await size();
   await newtab.click('#gear');
-  await newtab.click('#tab-page');
+  await go(newtab, 'greet');
   await newtab.locator('#greetSize').fill('200');
   await expect(newtab.locator('#greetSizeOut')).toHaveText('200%');
   expect(await size()).toBeCloseTo(normal * 2, 0);
@@ -1048,6 +1081,7 @@ test('the welcome message goes up to 200% and can use another font', async ({ ne
   await newtab.reload();
   await expect(newtab.locator('#stage')).toHaveAttribute('data-greet-font', 'serif');
   await newtab.click('#gear');
+  await go(newtab, 'greet');
   await newtab.click('label[for="set-greetFont-system"]');
   await expect(newtab.locator('#stage')).not.toHaveAttribute('data-greet-font', /./);
 });
@@ -1060,7 +1094,7 @@ test('page size makes the middle bigger and Auto grows it on a big screen', asyn
   await newtab.setViewportSize({ width: 1920, height: 960 });
   expect(await width()).toBeCloseTo(640 * 1.3, 0);
   await newtab.click('#gear');
-  await newtab.click('#tab-page');
+  await go(newtab, 'layout');
   await newtab.click('label[for="set-pageSize-normal"]');
   expect(await width()).toBeCloseTo(640, 0);
   await newtab.click('label[for="set-pageSize-xwide"]');
@@ -1070,29 +1104,87 @@ test('page size makes the middle bigger and Auto grows it on a big screen', asyn
   expect(await width()).toBeLessThanOrEqual(700 - 32 + 1);
 });
 
-test('settings tabs switch with the keyboard and the last one is remembered', async ({ newtab }) => {
+test('settings open on a home list, each row opens its screen, and Back and Escape step back', async ({ newtab }) => {
   await newtab.click('#gear');
-  await expect(newtab.getByRole('tab')).toHaveCount(5);
-  await newtab.click('#tab-look');
-  await newtab.locator('#tab-look').press('ArrowRight');
-  await expect(newtab.locator('#tab-page')).toBeFocused();
-  await expect(newtab.locator('#pane-page')).toBeVisible();
-  await expect(newtab.locator('#pane-look')).toBeHidden();
-  await newtab.keyboard.press('End');
-  await expect(newtab.locator('#tab-more')).toHaveAttribute('aria-selected', 'true');
-  await newtab.keyboard.press('ArrowRight');
-  await expect(newtab.locator('#tab-look')).toHaveAttribute('aria-selected', 'true');
-  await newtab.click('#tab-bookmarks');
+  await expect(newtab.locator('#pane-home')).toBeVisible();
+  await expect(newtab.locator('#setTitle')).toHaveText('Settings');
+  await expect(newtab.locator('.go-b')).toHaveCount(9);
+  // Each row says what is set there.
+  await expect(newtab.locator('#sum-search')).toHaveText('Opens links in the same tab');
+  await expect(newtab.locator('#sum-bookmarks')).toHaveText('Rounded · Medium · 6 per row');
+  await expect(newtab.locator('#sum-dock')).toHaveText('Off');
+  await newtab.click('#go-bookmarks');
+  await expect(newtab.locator('#setTitle')).toHaveText('Bookmarks');
+  await expect(newtab.locator('#pane-bookmarks')).toBeVisible();
+  await expect(newtab.locator('#pane-home')).toBeHidden();
+  await expect(newtab.locator('#setFind')).toBeHidden();
+  await expect(newtab.locator('#setBack')).toBeFocused();
+  await newtab.click('label[for="set-bmShape-circle"]');
+  // Back returns to the list, with the row it came from in focus and its words up to date.
+  await newtab.click('#setBack');
+  await expect(newtab.locator('#pane-home')).toBeVisible();
+  await expect(newtab.locator('#go-bookmarks')).toBeFocused();
+  await expect(newtab.locator('#sum-bookmarks')).toHaveText('Circle · Medium · 6 per row');
+  // Escape steps back to the list first, then closes the panel.
+  await newtab.click('#go-layout');
+  await newtab.keyboard.press('Escape');
+  await expect(newtab.locator('#pane-home')).toBeVisible();
+  await expect(newtab.locator('#panel')).toHaveClass(/open/);
+  await newtab.keyboard.press('Escape');
+  await expect(newtab.locator('#panel')).not.toHaveClass(/open/);
+  // The panel reopens where it was left in this tab, and on the list in a new one.
+  await newtab.click('#gear');
+  await newtab.click('#go-more');
+  await newtab.click('#closePanel');
+  await newtab.click('#gear');
+  await expect(newtab.locator('#pane-more')).toBeVisible();
   await newtab.reload();
   await newtab.click('#gear');
-  await expect(newtab.locator('#pane-bookmarks')).toBeVisible();
+  await expect(newtab.locator('#pane-home')).toBeVisible();
+});
+
+test('a part is switched on and off from its row or from the top of its screen', async ({ newtab }) => {
+  await newtab.click('#gear');
+  await newtab.click('#opSearch');
+  await expect(newtab.locator('#q')).toBeHidden();
+  await expect(newtab.locator('#sum-search')).toHaveText('Off');
+  await newtab.click('#go-search');
+  await expect(newtab.locator('#pane-search')).toHaveAttribute('data-off', '');
+  await expect(newtab.locator('#setOn')).not.toBeChecked();
+  await newtab.click('#setOn');
+  await expect(newtab.locator('#q')).toBeVisible();
+  await expect(newtab.locator('#pane-search')).not.toHaveAttribute('data-off', '');
+  // A screen with nothing to switch off has no switch.
+  await go(newtab, 'layout');
+  await expect(newtab.locator('#setOn')).toBeHidden();
+});
+
+test('Reset this page puts one screen back and Undo returns it, as does Reset all settings', async ({ newtab }) => {
+  await seed(newtab, { settings: { bmShape: 'circle', bmSize: 'l', pageSize: 'wide' } });
+  await newtab.click('#gear');
+  await go(newtab, 'bookmarks');
+  await newtab.click('#pane-bookmarks [data-reset]');
+  await expect(newtab.locator('#tiles')).toHaveAttribute('data-shape', 'squircle');
+  await expect(newtab.locator('#setUndo')).toContainText('Bookmarks is back to how it started.');
+  // Only that screen's settings went back.
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-page-size', 'wide');
+  await newtab.click('#setUndoBtn');
+  await expect(newtab.locator('#tiles')).toHaveAttribute('data-shape', 'circle');
+  await expect(newtab.locator('#setUndo')).toBeHidden();
+  await go(newtab, 'more');
+  await newtab.click('#reset');
+  await expect(newtab.locator('#tiles')).toHaveAttribute('data-shape', 'squircle');
+  await expect(newtab.locator('#stage')).not.toHaveAttribute('data-page-size', 'wide');
+  await newtab.click('#setUndoBtn');
+  await expect(newtab.locator('#tiles')).toHaveAttribute('data-shape', 'circle');
+  await expect(newtab.locator('#stage')).toHaveAttribute('data-page-size', 'wide');
 });
 
 test('bookmarks can be extra large and set to 4, 5 or 6 columns', async ({ newtab }) => {
   const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => bm(n, `https://${n.toLowerCase()}.example.com`));
   await seed(newtab, { set0: { name: 'Home', items } });
   await newtab.click('#gear');
-  await newtab.click('#tab-bookmarks');
+  await go(newtab, 'bookmarks');
   await newtab.click('label[for="set-bmSize-xl"]');
   await expect(newtab.locator('.tile-icon').first()).toHaveCSS('width', '84px');
   const rowCount = () => newtab.locator('.tile-icon').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
@@ -1136,6 +1228,164 @@ test('a bookmark can have its own uploaded icon, kept on this device', async ({ 
   expect(await newtab.evaluate((ic) => chrome.storage.local.get('ic_' + ic).then((r) => Object.keys(r).length), saved.ic)).toBe(0);
 });
 
+test('a site in the list offers its ready-made icon, with the site\'s color', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com'), bm('GitHub', 'https://github.com')] } });
+  // A site that is not in the list gets no offer.
+  await newtab.locator('.tile-wrap').first().hover();
+  await newtab.getByRole('button', { name: 'Edit Alpha' }).click();
+  await expect(newtab.locator('#bmIconPick')).toBeVisible();
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  // Typing an address from the list brings the offer, and leaving that address takes it away.
+  await newtab.fill('#bmUrl', 'www.youtube.com');
+  await expect(newtab.locator('#bmIconLib')).toBeVisible();
+  await newtab.fill('#bmUrl', 'alpha.example.com');
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  await newtab.click('#bmCancel');
+  await newtab.locator('.tile-wrap').nth(1).hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(newtab.locator('#bmIconLib')).toHaveText('Ready-made icon');
+  // The row of icon buttons stays inside the dialog.
+  const row = (await newtab.locator('.icon-row').boundingBox())!;
+  const lib = (await newtab.locator('#bmIconLib').boundingBox())!;
+  expect(lib.x + lib.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
+  await newtab.click('#bmIconLib');
+  await expect(newtab.locator('#bmIconPrev .prev-si')).toBeVisible();
+  await expect(newtab.locator('#bmIconPrev')).toHaveCSS('background-color', 'rgb(24, 23, 23)');
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  await expect(newtab.locator('#bmIconClear')).toBeVisible();
+  await newtab.click('#bmSave');
+  const icon = newtab.locator('.tile-wrap').nth(1).locator('.tile-icon');
+  await expect(icon.locator('.tile-si')).toBeVisible();
+  await expect(icon).toHaveCSS('background-color', 'rgb(24, 23, 23)');
+  await expect(icon.locator('.tile-si')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  expect(await icon.locator('.tile-si').evaluate((el) => getComputedStyle(el).maskImage)).toContain('sites/github.svg');
+  await expect(icon.locator('.tile-letter')).toBeHidden();
+  await expect(icon.locator('.tile-fav:not(.tile-si)')).toHaveCount(0);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: { si?: string; bg?: string }[] }).items[1]))).toMatchObject({ si: 'github', bg: '#181717' });
+  // The drawing is a file of the extension, so it is there after a reload with nothing fetched from outside.
+  await newtab.reload();
+  await expect(icon.locator('.tile-si')).toBeVisible();
+  expect(await newtab.evaluate(() => fetch('sites/github.svg').then((r) => r.ok))).toBe(true);
+  // Use site icon goes back, and takes the site's color with it.
+  await newtab.locator('.tile-wrap').nth(1).hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(newtab.locator('#bmIconPrev .prev-si')).toBeVisible();
+  await newtab.click('#bmIconClear');
+  await expect(newtab.locator('#bmIconPrev .prev-si')).toHaveCount(0);
+  await expect(newtab.locator('#bmIconLib')).toBeVisible();
+  await newtab.click('#bmSave');
+  await expect(icon.locator('.tile-si')).toHaveCount(0);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: object[] }).items[1]))).toEqual({ name: 'GitHub', url: 'https://github.com' });
+});
+
+test('a ready-made icon whose file is gone shows the letter, and an upload wins over it', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('Alpha', 'https://alpha.example.com'), si: 'nosuchicon' }, { ...bm('GitHub', 'https://github.com'), si: 'github', bg: '#181717' }, { ...bm('Logo', 'https://logo.example.com'), si: 'nosuchlogo.png' }] } });
+  await newtab.reload();
+  const first = newtab.locator('.tile-wrap').first().locator('.tile-icon');
+  await expect(first.locator('.tile-si')).toHaveCount(0);
+  await expect(first.locator('.tile-letter')).toBeVisible();
+  // The same for a site's own logo, which is a picture file.
+  const third = newtab.locator('.tile-wrap').nth(2).locator('.tile-icon');
+  await expect(third.locator('.tile-own')).toHaveCount(0);
+  await expect(third.locator('.tile-letter')).toBeVisible();
+  await newtab.locator('.tile-wrap').nth(1).hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await newtab.setInputFiles('#bmIconFile', { name: 'red.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e33"/></svg>') });
+  await expect(newtab.locator('#bmIconPrev img')).toBeVisible();
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  await newtab.click('#bmSave');
+  const second = newtab.locator('.tile-wrap').nth(1);
+  await expect(second.locator('.tile-own')).toHaveCount(1);
+  await expect(second.locator('.tile-si')).toHaveCount(0);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: { si?: string }[] }).items[1].si))).toBeUndefined();
+});
+
+test('popular sites: search the list and add a site with one press, from the Add bookmark form', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [bm('GitHub', 'https://github.com')] } });
+  // Editing a bookmark does not offer the list; adding one does.
+  await newtab.locator('.tile-wrap').hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(newtab.locator('#bmPop')).toBeHidden();
+  await newtab.click('#bmCancel');
+  await newtab.click('#addBtn');
+  await newtab.click('#bmPop');
+  await expect(newtab.locator('#editor')).not.toHaveAttribute('open', '');
+  const sp = newtab.locator('.sp');
+  await expect(sp).toBeVisible();
+  await expect(newtab.locator('#spQ')).toBeFocused();
+  await expect(newtab.locator('#spList .pb-item')).toHaveCount(14);
+  await expect(newtab.locator('#spList [aria-selected="true"]')).toHaveText('Everyday');
+  await expect(newtab.locator('#spRoom')).toHaveText('1 of 12 on this page.');
+  // A group shows its sites. One that is on the page already is ticked and cannot be pressed.
+  await newtab.locator('#spList .pb-item', { hasText: 'Developer' }).click();
+  const gh = newtab.locator('.sp-site[title="github.com"]');
+  await expect(gh).toHaveAttribute('aria-pressed', 'true');
+  await expect(gh).toBeDisabled();
+  await expect(newtab.locator('.sp-site[title="verpex.com"]')).toBeVisible();
+  // Search looks through every group, by name or address.
+  await newtab.fill('#spQ', 'pagespeed');
+  await expect(newtab.locator('#spSay')).toHaveText('1 of 242 sites');
+  await expect(newtab.locator('#spList [aria-selected="true"]')).toHaveCount(0);
+  const ps = newtab.locator('.sp-site');
+  await expect(ps).toHaveText('PageSpeed Insights');
+  await expect(ps.locator('.sp-ic')).toHaveCSS('background-color', 'rgb(66, 133, 244)');
+  expect(await ps.locator('.sp-ic i').evaluate((el) => getComputedStyle(el).maskImage)).toContain('sites/pagespeedinsights.svg');
+  await ps.click();
+  await expect(newtab.locator('#spSay')).toHaveText('PageSpeed Insights added.');
+  await expect(newtab.locator('.sp-site')).toHaveAttribute('aria-pressed', 'true');
+  await expect(newtab.locator('.sp-site')).toBeFocused();
+  await expect(newtab.locator('#spRoom')).toHaveText('2 of 12 on this page.');
+  // A site added here can be taken back here.
+  await newtab.locator('.sp-site').click();
+  await expect(newtab.locator('#spSay')).toHaveText('PageSpeed Insights removed.');
+  await newtab.locator('.sp-site').click();
+  // A site with no ready icon is in the list too, and is added as a plain bookmark.
+  for (const [q, name] of [['tinypng', 'TinyPNG'], ['siteground.com', 'SiteGround'], ['verpex', 'Verpex']]) {
+    await newtab.fill('#spQ', q);
+    await expect(newtab.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(newtab.locator('.sp-site')).toHaveCount(1);
+    await expect(newtab.locator('.sp-site .sp-ic i')).toHaveCount(0);
+  }
+  await newtab.fill('#spQ', 'tinypng');
+  await newtab.locator('.sp-site').click();
+  await newtab.fill('#spQ', 'zzzz');
+  await expect(newtab.locator('.sp-site')).toHaveCount(0);
+  await expect(newtab.locator('#spSay')).toContainText('No site matches');
+  // Escape clears the search, then closes.
+  await newtab.keyboard.press('Escape');
+  await expect(newtab.locator('#spQ')).toHaveValue('');
+  await expect(sp).toBeVisible();
+  await newtab.keyboard.press('Escape');
+  await expect(sp).toBeHidden();
+  await expect(newtab.locator('#tiles .tile-name')).toHaveText(['GitHub', 'PageSpeed Insights', 'TinyPNG']);
+  const tile = newtab.locator('#tiles .tile-wrap').nth(1).locator('.tile-icon');
+  await expect(tile).toHaveCSS('background-color', 'rgb(66, 133, 244)');
+  await expect(tile.locator('.tile-si')).toBeVisible();
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: object[] }).items.slice(1)))).toEqual([
+    { name: 'PageSpeed Insights', url: 'https://pagespeed.web.dev', si: 'pagespeedinsights', bg: '#4285f4' },
+    { name: 'TinyPNG', url: 'https://tinypng.com' },
+  ]);
+});
+
+test('popular sites: opens from Bookmarks in settings, and stops at 12 on a page', async ({ newtab }) => {
+  const eleven = Array.from({ length: 11 }, (_, i) => bm('S' + i, `https://s${i}.example.com`));
+  await seed(newtab, { set0: { name: 'Home', items: eleven } });
+  await newtab.click('#gear');
+  await go(newtab, 'bookmarks');
+  await newtab.click('#bmSites');
+  await expect(newtab.locator('.sp')).toBeVisible();
+  await newtab.locator('.sp-site[title="google.com"]').click();
+  await expect(newtab.locator('#spRoom')).toHaveText('12 of 12 on this page.');
+  await newtab.locator('.sp-site[title="mail.google.com"]').click();
+  await expect(newtab.locator('#spSay')).toHaveText('This page has 12 bookmarks already. Remove one to add another.');
+  await expect(newtab.locator('.sp-site[title="mail.google.com"]')).toHaveAttribute('aria-pressed', 'false');
+  await newtab.click('#spDone');
+  await expect(newtab.locator('.sp')).toBeHidden();
+  await expect(newtab.locator('#gear')).toBeFocused();
+  await expect(newtab.locator('#tiles .tile')).toHaveCount(12);
+  await expect(newtab.locator('#tiles .tile').last()).toHaveAttribute('href', 'https://google.com');
+});
+
 test('a bookmark can have its own background color and icon size', async ({ newtab }) => {
   await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com')] } });
   await newtab.locator('.tile-wrap').hover();
@@ -1172,9 +1422,7 @@ test.describe('project links', () => {
   const L = (n: number) => Array.from({ length: n }, (_, i) => ({ n: 'L' + i, u: `https://l${i}.example.com/` }));
 
   test('add a project, add links, keep them after a reload, and store each project on its own', async ({ newtab }) => {
-    await newtab.click('#gear');
-    await newtab.click('#tab-widgets');
-    await newtab.getByRole('button', { name: 'Project links' }).click();
+    await add(newtab, 'Project links');
     await expect(newtab.locator('.nw-pchip[aria-selected="true"]')).toHaveText('My project');
     await newtab.getByRole('button', { name: 'Add links' }).click();
     await newtab.locator('.pl-url').fill('github.com/you/app');
@@ -1266,7 +1514,7 @@ test.describe('project links', () => {
     await seed(newtab, card(L(2)));
     await expect(newtab.locator('.pl-link')).toHaveCount(2);
     await newtab.click('#gear');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     const file = await download.path();
     const data = JSON.parse(await (await import('node:fs/promises')).readFile(file!, 'utf8'));
@@ -1274,6 +1522,7 @@ test.describe('project links', () => {
     await newtab.evaluate(() => chrome.storage.sync.clear());
     await newtab.reload();
     await newtab.click('#gear');
+    await go(newtab, 'more');
     await newtab.setInputFiles('#backupInput', file!);
     await expect(newtab.locator('.pl-name')).toHaveText(['L0', 'L1']);
   });
@@ -1300,8 +1549,9 @@ test.describe('theme tab', () => {
     const { tmpdir } = await import('node:os');
     const path = await import('node:path');
     await newtab.click('#gear');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     await newtab.click('#ctOpen');
+    await go(newtab, 'theme');
     await newtab.locator('#ctPresets').getByText('Forest').click();
     await newtab.click('label[for="ct-mode-dark"]');
     await expect(newtab.locator('#ctDownload')).toHaveText(/Download theme \(\d+\.\d KB\)/);
@@ -1319,14 +1569,16 @@ test.describe('theme tab', () => {
     await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('ctheme').then((x) => x.ctheme ?? null))).toMatchObject({ name: 'Forest', mode: 'dark', frame: 'grain' });
     await newtab.reload();
     await newtab.click('#gear');
+    await go(newtab, 'theme');
     await expect(newtab.locator('#ctp-forest')).toBeChecked();
     await expect(newtab.locator('#ct-mode-dark')).toBeChecked();
   });
 
   test('match this page takes the page color, and hand-set colors show in the preview', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     await newtab.click('#ctOpen');
+    await go(newtab, 'theme');
     await newtab.click('#ctMatch');
     await expect(newtab.locator('#ctName')).toHaveValue('My Nex Tab');
     const accent = await newtab.evaluate(() => {
@@ -1346,13 +1598,12 @@ test.describe('theme tab', () => {
 
   test('the theme builder loads only when it opens from More, and Back returns', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-look');
     await expect(newtab.locator('#pane-theme')).toBeEmpty();
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     await newtab.click('#ctOpen');
+    await expect(newtab.locator('#setTitle')).toHaveText('Theme builder');
     await expect(newtab.locator('#ctPresets input')).toHaveCount(12);
-    await expect(newtab.locator('#tab-more')).toHaveAttribute('aria-selected', 'true');
-    await newtab.getByRole('button', { name: '‹ Back to More' }).click();
+    await newtab.click('#setBack');
     await expect(newtab.locator('#pane-more')).toBeVisible();
   });
 });
@@ -1360,20 +1611,24 @@ test.describe('theme tab', () => {
 test.describe('dock', () => {
   const two = { name: 'Home', items: [bm('A', 'https://a.example.com'), bm('B', 'https://b.example.com', 'bb')] };
 
-  test('is off until turned on, then adds its own bookmarks with + and syncs them', async ({ newtab }) => {
+  test('is off until turned on, then takes a bookmark with Move to dock and syncs it', async ({ newtab }) => {
+    await seed(newtab, { set0: { name: 'Home', items: [bm('GitHub', 'https://github.com')] } });
     await expect(newtab.locator('#dockZone')).toHaveCount(0);
     await newtab.click('#gear');
-    await newtab.click('#tab-bookmarks');
-    await expect(newtab.locator('#dockOpts')).toBeHidden();
-    await newtab.click('label[for="dock"]');
+    await go(newtab, 'dock');
+    await expect(newtab.locator('#pane-dock')).toHaveAttribute('data-off', '');
+    await newtab.click('#setOn');
     await expect(newtab.locator('#dockZone')).toBeVisible();
-    await expect(newtab.locator('#dockHint')).toBeVisible();
-    await expect(newtab.locator('#dockOpts')).toBeVisible();
+    await expect(newtab.locator('#dockHint')).toHaveText('Drag a bookmark here');
+    await expect(newtab.locator('#pane-dock')).not.toHaveAttribute('data-off', '');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-dock', '');
     await newtab.keyboard.press('Escape');
-    await newtab.click('#dockAdd');
-    await newtab.fill('#bmUrl', 'github.com');
-    await newtab.click('#bmSave');
+    await newtab.keyboard.press('Escape');
+    // The dock has no + of its own: bookmarks come from the grid.
+    await expect(newtab.locator('#dockBox button')).toHaveCount(0);
+    await newtab.locator('#tiles .tile-wrap').hover();
+    await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+    await newtab.selectOption('#bmPage', 'd');
     await expect(newtab.locator('#dockList .tile')).toHaveAttribute('href', 'https://github.com');
     await expect(newtab.locator('#tiles .tile')).toHaveCount(0);
     await newtab.waitForTimeout(400);
@@ -1383,17 +1638,27 @@ test.describe('dock', () => {
     await expect(newtab.locator('#dockList .tile')).toHaveCount(1);
   });
 
-  test('Move to dock and Move to bookmarks carry a bookmark across', async ({ newtab }) => {
+  test('Move to carries a bookmark to the dock and back, from a bottom bar on one row', async ({ newtab }) => {
     await seed(newtab, { settings: { dock: true }, set0: two });
     await newtab.locator('#tiles .tile-wrap').first().hover();
     await newtab.locator('#tiles .tile-edit').first().click();
-    await newtab.click('#bmMove');
+    // The bottom bar stays on one row inside the dialog, and Remove is an icon.
+    const bar = await newtab.locator('.editor-actions').boundingBox();
+    for (const id of ['bmRemove', 'bmPage', 'bmCancel', 'bmSave']) {
+      const b = (await newtab.locator('#' + id).boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(bar!.x);
+      expect(b.x + b.width).toBeLessThanOrEqual(bar!.x + bar!.width + 0.5);
+      expect(b.height).toBeLessThanOrEqual(38.5);
+    }
+    await expect(newtab.getByRole('button', { name: 'Remove' })).toHaveText('');
+    await expect(newtab.locator('#bmPage option')).toHaveText(['Move to', 'Dock']);
+    await newtab.selectOption('#bmPage', 'd');
     await expect(newtab.locator('#dockList .tile-name')).toHaveText(['A']);
     await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B']);
     await newtab.locator('#dockList .tile-wrap').first().hover();
     await newtab.locator('#dockList .tile-edit').first().click();
-    await expect(newtab.locator('#bmMove')).toHaveText('Move to bookmarks');
-    await newtab.click('#bmMove');
+    await expect(newtab.locator('#bmPage option')).toHaveText(['Move to', 'Bookmarks']);
+    await newtab.selectOption('#bmPage', { label: 'Bookmarks' });
     await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B', 'A']);
     await expect(newtab.locator('#dockList .tile')).toHaveCount(0);
   });
@@ -1427,16 +1692,21 @@ test.describe('dock', () => {
     await seed(newtab, { settings: { dock: true, bmShape: 'pill' }, dock: two });
     await expect(newtab.locator('#dockList')).toHaveAttribute('data-shape', 'circle');
     await newtab.click('#gear');
-    await newtab.click('#tab-bookmarks');
+    await go(newtab, 'dock');
     await newtab.click('label[for="set-dockSize-l"]');
     await newtab.click('label[for="set-dockShelf-bar"]');
+    // The dock looks like the bookmarks until its own look is asked for; it then starts from the look it had.
+    await expect(newtab.locator('#dockSame')).toBeChecked();
+    await expect(newtab.locator('label[for="set-dockShape-square"]')).toBeHidden();
+    await newtab.click('#dockSame');
+    await expect(newtab.locator('#set-dockShape-circle')).toBeChecked();
     await newtab.click('label[for="set-dockShape-square"]');
     await newtab.click('label[for="dockHide"]');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-size', 'l');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-hide', '');
     await expect(newtab.locator('#dockBox')).toHaveAttribute('data-shelf', 'bar');
     await expect(newtab.locator('#dockList')).toHaveAttribute('data-shape', 'square');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
     expect(data.dock.map((b: { name: string }) => b.name)).toEqual(['A', 'B']);
@@ -1447,7 +1717,7 @@ test.describe('dock', () => {
     const rect = (id: string) => newtab.locator(id).evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
     expect((await rect('#dockBox')).y).toBeGreaterThan(500);
     await newtab.click('#gear');
-    await newtab.click('#tab-bookmarks');
+    await go(newtab, 'dock');
     await newtab.click('label[for="set-dockPos-top"]');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-dock-pos', 'top');
     await newtab.keyboard.press('Escape');
@@ -1468,7 +1738,7 @@ test.describe('page layout', () => {
   test('Centered stores nothing, and Top puts the search bar at the top before the first frame', async ({ newtab }) => {
     const before = await box(newtab, '#bar');
     await newtab.click('#gear');
-    await newtab.click('#tab-page');
+    await go(newtab, 'layout');
     await newtab.click('label[for="set-layout-top"]');
     await expect(newtab.locator('#stage')).toHaveAttribute('data-layout', '');
     const top = await box(newtab, '#bar');
@@ -1482,7 +1752,7 @@ test.describe('page layout', () => {
 
   test('arrange mode moves a part, snaps to the middle, resizes, and keeps it as Custom', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-page');
+    await go(newtab, 'layout');
     await newtab.click('#arrOpen');
     await expect(newtab.locator('#arrBar')).toBeVisible();
     await expect(newtab.locator('#panel')).not.toHaveClass(/open/);
@@ -1516,9 +1786,10 @@ test.describe('page layout', () => {
   test('hide a part in arrange mode and bring it back, and cards for the greeting and bookmarks', async ({ newtab }) => {
     await seed(newtab, { set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] } });
     await newtab.click('#gear');
-    await newtab.click('#tab-page');
+    await go(newtab, 'bookmarks');
     await newtab.click('label[for="cardBm"]');
     await expect(newtab.locator('#partBm')).toHaveAttribute('data-card', '');
+    await go(newtab, 'layout');
     await newtab.click('#arrOpen');
     await newtab.locator('#partGreet .part-ov [data-act="hide"]').click();
     await expect(newtab.locator('#greet')).toBeHidden();
@@ -1540,7 +1811,7 @@ test.describe('page layout', () => {
     await expect.poll(async () => { const b = await box(newtab, '#bar'); return Math.round(b.x + b.width / 2); }).toBe(350);
     await newtab.setViewportSize({ width: 1280, height: 800 });
     await newtab.click('#gear');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
     expect(data.layout.search.w).toBe(500);
@@ -1578,7 +1849,7 @@ test.describe('0.16.0', () => {
     await expect(newtab.locator('#sugg')).toBeHidden();
     await expect(newtab.locator('#q')).toHaveValue('gm');
     await newtab.click('#gear');
-    await newtab.click('#tab-page');
+    await go(newtab, 'search');
     await newtab.click('label[for="suggest"]');
     await newtab.click('#closePanel');
     await newtab.locator('#q').fill('');
@@ -1588,9 +1859,8 @@ test.describe('0.16.0', () => {
     await expect(newtab).toHaveURL(/[?&]q=gm/);
   });
 
-  test('find a setting shows matching rows from every tab', async ({ newtab }) => {
+  test('find a setting shows matching rows from every screen', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-look');
     await newtab.fill('#setFind', 'zen');
     await expect(newtab.getByText('Zen mode', { exact: true })).toBeVisible();
     await expect(newtab.getByText('Glass strength')).toBeHidden();
@@ -1606,7 +1876,7 @@ test.describe('0.16.0', () => {
 
   test('More shows how much sync storage is used', async ({ newtab }) => {
     await newtab.click('#gear');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     await expect(newtab.locator('#storeUse')).toHaveText(/Synced data uses \d+\.\d KB of the 100 KB/);
   });
 
@@ -1623,7 +1893,7 @@ test.describe('0.16.0', () => {
     await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('A', 'https://a.example.com'), ic: 'abcd1234' }] } });
     await newtab.reload();
     await newtab.click('#gear');
-    await newtab.click('#tab-more');
+    await go(newtab, 'more');
     const [download] = await Promise.all([newtab.waitForEvent('download'), newtab.click('#backupExport')]);
     const data = JSON.parse(readFileSync((await download.path())!, 'utf8'));
     expect(data.icons).toEqual({ abcd1234: icon });
@@ -1672,5 +1942,114 @@ test.describe('0.16.0', () => {
     await expect(newtab).toHaveURL(/newtab\.html$/);
     await newtab.waitForTimeout(500);
     await expect(newtab).toHaveURL(/newtab\.html$/);
+  });
+});
+
+test.describe('0.17.0', () => {
+  test('Background: Minimal offers Glass, and a photo picked from the Photos list becomes the background', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await expect(newtab.locator('#sum-bg')).toHaveText('Plain');
+    await go(newtab, 'bg');
+    await expect(newtab.locator('#bgStyles')).toBeHidden();
+    await newtab.click('#toGlass');
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+    // Colors, Scenes and Photos each list their own backgrounds.
+    await expect(newtab.locator('#bgKind-c')).toBeChecked();
+    await expect(newtab.locator('#bgStyles')).toBeVisible();
+    await expect(newtab.locator('#bgScenes')).toBeHidden();
+    await newtab.click('label[for="bgKind-p"]');
+    await expect(newtab.locator('#bgStyles')).toBeHidden();
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
+    await newtab.click('label[for="wpre-alpine"]');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
+    await expect(newtab.locator('#wpre-alpine')).toBeChecked();
+    await newtab.click('#setBack');
+    await expect(newtab.locator('#sum-bg')).toHaveText('Photo');
+    // Reset this page puts the background back, and the screen follows it to Colors.
+    await go(newtab, 'bg');
+    await expect(newtab.locator('#bgKind-p')).toBeChecked();
+    await newtab.click('#pane-bg [data-reset]');
+    await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'glow');
+    await expect(newtab.locator('#bgKind-c')).toBeChecked();
+    await expect(newtab.locator('#stage')).toHaveAttribute('data-theme', 'glass');
+  });
+
+  test('with pages shown as icons, each page in the list has an icon button that opens the icons to choose from', async ({ newtab }) => {
+    await seed(newtab, { settings: { sets: '2' } });
+    await expect(newtab.locator('#pgRail .pg-mark[data-n]')).toHaveCount(2);
+    await newtab.click('#gear');
+    await go(newtab, 'pages');
+    await expect(newtab.locator('#pgList li')).toHaveCount(2);
+    await expect(newtab.locator('#pgList [aria-expanded]')).toHaveCount(0);
+    await newtab.click('label[for="set-pgMarks-icon"]');
+    const ic = newtab.locator('#pgList [aria-expanded]');
+    await expect(ic).toHaveCount(2);
+    await ic.nth(1).click();
+    await expect(ic.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(newtab.locator('#pgList .pg-icons button')).toHaveCount(16);
+    await expect(newtab.locator('#pgList .pg-icons [aria-pressed="true"]')).toBeFocused();
+    // Escape closes the icons first, and leaves the panel on the Pages screen.
+    await newtab.keyboard.press('Escape');
+    await expect(newtab.locator('#pgList .pg-icons')).toHaveCount(0);
+    await expect(newtab.locator('#pane-pages')).toBeVisible();
+    await ic.nth(1).click();
+    await newtab.locator('#pgList .pg-icons [aria-label="star"]').click();
+    await expect(newtab.locator('#pgList .pg-icons')).toHaveCount(0);
+    await newtab.waitForTimeout(400);
+    const pages = (await newtab.evaluate(() => chrome.storage.sync.get('pages'))).pages as { ic?: string }[];
+    expect(pages[1].ic).toBe('star');
+    await ic.nth(1).click();
+    await expect(newtab.locator('#pgList .pg-icons [aria-pressed="true"]')).toHaveAttribute('aria-label', 'star');
+  });
+
+  test('changing page slides the old page out and the new one in, and not at all with reduced motion', async ({ newtab }) => {
+    await seed(newtab, {
+      settings: { sets: '2' },
+      set0: { name: 'Home', items: [bm('A', 'https://a.example.com')] },
+      set1: { name: 'Work', items: [bm('W', 'https://w.example.com')] },
+    });
+    const marks = newtab.locator('#pgRail .pg-mark[data-n]'), stage = newtab.locator('#stage');
+    await expect(marks).toHaveCount(2);
+    await marks.nth(1).click();
+    // The page on screen leaves first, toward the top when the next page is below it.
+    await expect(stage).toHaveAttribute('data-turn', 'do');
+    await expect(newtab.locator('.tile-name')).toHaveText(['A']);
+    await expect(stage).toHaveAttribute('data-turn', 'd');
+    await expect(newtab.locator('.tile-name')).toHaveText(['W']);
+    await expect(stage).not.toHaveAttribute('data-turn', /./);
+    // Two quick presses both count: the first move ends at once when the second starts.
+    await newtab.locator('body').click({ position: { x: 600, y: 5 } });
+    await newtab.keyboard.press('PageUp');
+    await newtab.keyboard.press('PageDown');
+    await expect(stage).not.toHaveAttribute('data-turn', /./);
+    await expect(newtab.locator('.tile-name')).toHaveText(['W']);
+    await newtab.emulateMedia({ reducedMotion: 'reduce' });
+    await newtab.keyboard.press('PageUp');
+    expect(await stage.getAttribute('data-turn')).toBeNull();
+    await expect(newtab.locator('.tile-name')).toHaveText(['A']);
+  });
+
+  test('find a setting names the screen each match is on, and settings screens slide only with motion on', async ({ newtab }) => {
+    await newtab.click('#gear');
+    await newtab.fill('#setFind', 'per row');
+    await expect(newtab.locator('#pane-home')).toBeHidden();
+    await expect(newtab.locator('#pane-bookmarks')).toBeVisible();
+    expect(await newtab.locator('#pane-bookmarks').evaluate((e) => getComputedStyle(e, '::before').content)).toBe('"Bookmarks"');
+    await expect(newtab.locator('#pane-search')).toBeHidden();
+    await expect(newtab.locator('label[for="set-bmCols-4"]')).toBeVisible();
+    // A match inside Advanced shows without opening it by hand.
+    await newtab.fill('#setFind', 'cursor');
+    await expect(newtab.locator('label[for="focusBar"]')).toBeVisible();
+    await newtab.fill('#setFind', '');
+    await expect(newtab.locator('#pane-home')).toBeVisible();
+    await newtab.click('#go-search');
+    await expect(newtab.locator('#pane-search')).toHaveClass(/fwd/);
+    await expect(newtab.locator('label[for="focusBar"]')).toBeHidden();
+    await newtab.locator('#pane-search summary').click();
+    await expect(newtab.locator('label[for="focusBar"]')).toBeVisible();
+    await newtab.emulateMedia({ reducedMotion: 'reduce' });
+    await newtab.click('#setBack');
+    await expect(newtab.locator('#pane-home')).not.toHaveClass(/rev/);
+    await expect(newtab.locator('#pane-search')).toBeHidden();
   });
 });

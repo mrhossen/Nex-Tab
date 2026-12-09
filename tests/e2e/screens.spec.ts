@@ -1,5 +1,5 @@
 // Screenshots for review and for the store listing. Runs only with SHOTS=<folder>.
-import { seed, test } from './fixtures';
+import { go, seed, test } from './fixtures';
 
 const dir = process.env.SHOTS;
 test.skip(!dir, 'set SHOTS to a folder to take screenshots');
@@ -14,15 +14,19 @@ const shots: [string, Record<string, unknown>, string?][] = [
   ['minimal-dark', { scheme: 'dark' }],
   ['glass-glow', { theme: 'glass', scheme: 'light' }],
   ['glass-aurora-dark', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2' }],
-  ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, 'look'],
-  ['glass-panel-page', { theme: 'glass', scheme: 'light', bg: 'halo', wall: '10', name: 'Rahat' }, 'page'],
+  ['glass-panel', { theme: 'glass', scheme: 'light', bg: 'bokeh', wall: '4' }, 'home'],
+  ['glass-panel-page', { theme: 'glass', scheme: 'light', bg: 'halo', wall: '10', name: 'Rahat' }, 'layout'],
   ['glass-panel-widgets', { theme: 'glass', scheme: 'dark', bg: 'swirl', wall: '2' }, 'widgets'],
   ['minimal-panel-more', { scheme: 'light' }, 'more'],
   ['glass-pill-solid', { theme: 'glass', scheme: 'dark', bg: 'gradient', wall: '3', bmShape: 'pill', bmFill: 'solid' }],
   ['minimal-panel-dark', { scheme: 'dark' }, 'bookmarks'],
-  ['glass-panel-size', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex' }, 'page'],
-  ['glass-panel-scenes', { theme: 'glass', scheme: 'dark', bg: 'galaxy' }, 'look'],
-  ['glass-panel-fonts', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex', greetSize: 160, greetFont: 'vibes' }, 'page'],
+  ['glass-panel-size', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex' }, 'layout'],
+  ['glass-panel-scenes', { theme: 'glass', scheme: 'dark', bg: 'galaxy' }, 'bg'],
+  ['glass-panel-background', { theme: 'glass', scheme: 'light', bg: 'swirl', wall: '2' }, 'bg'],
+  ['minimal-panel-home', { scheme: 'light', name: 'Alex', dock: true }, 'home'],
+  ['minimal-panel-search', { scheme: 'light' }, 'search'],
+  ['glass-panel-greet', { theme: 'glass', scheme: 'light', bg: 'halo', wall: '10', name: 'Rahat' }, 'greet'],
+  ['glass-panel-fonts', { theme: 'glass', scheme: 'dark', bg: 'nebula', name: 'Alex', greetSize: 160, greetFont: 'vibes' }, 'greet'],
   ...['system', 'poppins', 'sora', 'grotesk', 'montserrat', 'comfortaa', 'quicksand', 'bebas', 'righteous', 'fraunces', 'dancing', 'vibes', 'serif', 'mono']
     .map((f): [string, Record<string, unknown>] => [`font-${f}`, { theme: 'glass', scheme: 'dark', bg: 'stars', name: 'Alex', greetSize: 200, greetFont: f }]),
   ...['polar', 'ocean', 'charcoal', 'borealis', 'corners', 'goldbokeh', 'grid', 'network', 'code', 'binary', 'milkyway', 'galaxy', 'nebula', 'stars', 'nebworld', 'saturn', 'horizon', 'redplanet', 'alien', 'dream']
@@ -35,11 +39,10 @@ for (const [name, settings, panel] of shots) {
     await newtab.reload();
     if (panel) {
       await newtab.click('#gear');
-      await newtab.click(`#tab-${panel}`);
+      await go(newtab, panel);
       await newtab.waitForTimeout(450);
-      if (name === 'glass-panel-scenes') await newtab.locator('#bgScenes').scrollIntoViewIfNeeded();
       if (name === 'glass-panel-size') await newtab.locator('[data-seg="pageSize"]').scrollIntoViewIfNeeded();
-      if (name === 'glass-panel-fonts') await newtab.locator('#greetFontBox').scrollIntoViewIfNeeded();
+      if (name === 'glass-panel-fonts') await newtab.locator('[data-seg="greetFont"]').scrollIntoViewIfNeeded();
     }
     await newtab.waitForTimeout(250);
     await newtab.screenshot({ path: `${dir}/${name}.png` });
@@ -163,8 +166,8 @@ test('widgets-011', async ({ newtab }) => {
   await newtab.waitForTimeout(600);
   await newtab.screenshot({ path: `${dir}/widgets-011.png` });
   await newtab.click('#gear');
-  await newtab.click('#tab-widgets');
-  await newtab.getByRole('button', { name: 'Open gallery' }).click();
+  await go(newtab, 'widgets');
+  await newtab.click('#wGal');
   await newtab.getByRole('tab', { name: /Clock/ }).first().click();
   await newtab.waitForTimeout(300);
   await newtab.screenshot({ path: `${dir}/gallery-clock.png` });
@@ -179,8 +182,8 @@ test('gallery-012', async ({ newtab }) => {
   await seed(newtab, { settings: { theme: 'glass', scheme: 'dark', bg: 'aurora', name: 'Alex' } });
   await newtab.reload();
   await newtab.click('#gear');
-  await newtab.click('#tab-widgets');
-  await newtab.getByRole('button', { name: 'Open gallery' }).click();
+  await go(newtab, 'widgets');
+  await newtab.click('#wGal');
   for (const t of ['Pomodoro timer', 'Weather', 'Moon and sun', 'Prayer times', 'Exchange rate', 'Calculator', 'Water and breaks', 'Quote or word', 'Reading list', 'Recently closed tabs', 'Most visited']) {
     await newtab.getByRole('tab', { name: t }).click();
     await newtab.waitForTimeout(350);
@@ -219,8 +222,8 @@ test('wallpaper', async ({ newtab }) => {
   await seed(newtab, { settings: { theme: 'glass', name: 'Alex' }, set0: { name: 'Home', items } });
   await newtab.reload();
   await newtab.click('#gear');
-  await newtab.click('#tab-look');
-  await newtab.click('label[for="bg-photo"]');
+  await go(newtab, 'bg');
+  await newtab.click('label[for="bgKind-p"]');
   await newtab.setInputFiles('#photoInput', [
     await landscape(newtab, ['#f6b98a', '#fde6c8'], ['#b0706a', '#7d4c5c', '#3f2b44'], 'dusk.png'),
     await landscape(newtab, ['#0b1430', '#2a3c6e'], ['#1d2a52', '#141d3a', '#0a0f22'], 'night.png'),
@@ -280,7 +283,8 @@ test('photo-browser', async ({ newtab, context }) => {
   await seed(newtab, { settings: { theme: 'glass', scheme: 'light', name: 'Alex' }, set0: { name: 'Home', items } });
   await newtab.reload();
   await newtab.click('#gear');
-  await newtab.click('#tab-look');
+  await go(newtab, 'bg');
+  await newtab.click('label[for="bgKind-p"]');
   await newtab.locator('#daily').scrollIntoViewIfNeeded();
   await newtab.waitForTimeout(450);
   await newtab.screenshot({ path: `${dir}/photo-look.png` });
@@ -313,6 +317,7 @@ test('photo-browser', async ({ newtab, context }) => {
   await seed(newtab, { settings: { scheme: 'dark', name: 'Alex' } });
   await newtab.reload();
   await newtab.click('#gear');
+  await go(newtab, 'bg');
   await newtab.locator('[data-browse]:visible').click();
   await newtab.locator('#pbGrid .pb-th').nth(5).click();
   await newtab.waitForTimeout(700);
@@ -323,7 +328,7 @@ test('minimal-photo-hint', async ({ newtab }) => {
   await seed(newtab, { settings: { scheme: 'light' }, set0: { name: 'Home', items } });
   await newtab.reload();
   await newtab.click('#gear');
-  await newtab.click('#tab-look');
+  await go(newtab, 'bg');
   await newtab.waitForTimeout(450);
   await newtab.screenshot({ path: `${dir}/minimal-photo-hint.png` });
 });
@@ -334,7 +339,7 @@ test('wallpaper-ready', async ({ newtab }) => {
   await newtab.waitForTimeout(800);
   await newtab.screenshot({ path: `${dir}/wallpaper-ready-alpine.png` });
   await newtab.click('#gear');
-  await newtab.click('#tab-look');
+  await go(newtab, 'bg');
   await newtab.locator('#wpPresets').scrollIntoViewIfNeeded();
   await newtab.waitForTimeout(500);
   await newtab.screenshot({ path: `${dir}/wallpaper-ready-panel.png` });
@@ -364,8 +369,7 @@ test('dock', async ({ newtab }) => {
   await newtab.waitForTimeout(400);
   await newtab.screenshot({ path: `${dir}/dock-clear-minimal.png` });
   await newtab.click('#gear');
-  await newtab.click('#tab-bookmarks');
-  await newtab.locator('#dockOpts').scrollIntoViewIfNeeded();
+  await go(newtab, 'dock');
   await newtab.waitForTimeout(400);
   await newtab.screenshot({ path: `${dir}/dock-settings.png` });
 });
@@ -383,8 +387,8 @@ test('layouts', async ({ newtab }) => {
   await newtab.screenshot({ path: `${dir}/layout-low-dock.png` });
   await seed(newtab, { settings: { ...base, scheme: 'light', bg: 'aurora', wall: '4', layout: 'col', dock: false } });
   await newtab.click('#gear');
-  await newtab.click('#tab-widgets');
-  await newtab.waitForTimeout(300);
+  await go(newtab, 'layout');
+  await newtab.waitForTimeout(450);
   await newtab.screenshot({ path: `${dir}/layout-settings.png` });
   await newtab.click('#arrOpen');
   await newtab.waitForTimeout(400);
@@ -399,7 +403,7 @@ const dockShots: [string, Record<string, unknown>, string?][] = [
   ['dock-top-layout', { theme: 'glass', scheme: 'dark', bg: 'nebula', dock: true, dockPos: 'top', layout: 'top', name: 'Alex' }],
   ['dock-top-minimal', { theme: 'minimal', scheme: 'light', dock: true, dockPos: 'top', dockShelf: 'clear', name: 'Alex' }],
   ['dock-top-magnify', { theme: 'glass', scheme: 'dark', bg: 'galaxy', dock: true, dockPos: 'top', dockSize: 'l' }, 'hover'],
-  ['dock-top-settings', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2', dock: true, dockPos: 'top' }, 'bookmarks'],
+  ['dock-top-settings', { theme: 'glass', scheme: 'dark', bg: 'aurora', wall: '2', dock: true, dockPos: 'top' }, 'dock'],
 ];
 for (const [name, settings, extra] of dockShots) {
   test(name, async ({ newtab }) => {
@@ -409,9 +413,8 @@ for (const [name, settings, extra] of dockShots) {
     if (extra === 'hover') await newtab.locator('#dockList .tile-wrap').nth(3).hover();
     else if (extra) {
       await newtab.click('#gear');
-      await newtab.click(`#tab-${extra}`);
+      await go(newtab, extra);
       await newtab.waitForTimeout(450);
-      await newtab.locator('#dockOpts').scrollIntoViewIfNeeded();
     }
     await newtab.waitForTimeout(300);
     await newtab.screenshot({ path: `${dir}/${name}.png` });
@@ -444,7 +447,7 @@ test('pages-menu-and-settings', async ({ newtab }) => {
   await newtab.screenshot({ path: `${dir}/pages-icons.png` });
   await newtab.keyboard.press('Escape');
   await newtab.click('#gear');
-  await newtab.click('#tab-page');
+  await go(newtab, 'pages');
   await newtab.waitForTimeout(450);
   await newtab.screenshot({ path: `${dir}/pages-settings.png` });
 });

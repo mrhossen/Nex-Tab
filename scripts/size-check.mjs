@@ -9,7 +9,9 @@ const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
 // Raised from 45 KB for the Daily photo choice and the photo browser's button (plan, Online photos; Rahat, 4 December 2026),
 // then to 51 KB for 0.16.0: link suggestions in the bar, the first-run card, Find a setting and the storage meter (review, 5 December 2026).
-const TOTAL_BUDGET = 51 * 1024;
+// then to 53 KB for 0.17.0: the settings redesign, a home list and nine screens in place of tabs (plan, Settings redesign; Rahat, 9 December 2026).
+// then to 54 KB for 0.18.0: ready-made site icons on a bookmark and in its form (Rahat, 9 December 2026).
+const TOTAL_BUDGET = 54 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -36,7 +38,8 @@ const WALLPAPER_BUDGET = 8 * 1024;
 const NET_FILE = 'assets/commons.js';
 const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']);
 const NET_BUDGET = 2 * 1024;
-const BROWSE = ['assets/browse.js', 'assets/browse.css'];
+// The frame (a list at the side, a bar and a grid) is shared with the popular sites screen and counted here.
+const BROWSE = ['assets/browse.js', 'assets/browse.css', 'assets/frame.css'];
 const BROWSE_BUDGET = 6 * 1024;
 // One file of 24 file names for each category. They are data, not code, and each loads only when its category opens.
 const LISTS = files.filter((f) => /^assets\/pl-[a-z]+\.js$/.test(f));
@@ -59,10 +62,21 @@ const LAYOUT_BUDGET = 4 * 1024;
 // The page bar loads only when there are two or more pages, and its icons only with Icons on. Both count in all code,
 // and each has its own line too (plan, Pages, steps 38 to 40).
 const PAGES = ['assets/pages.js', 'assets/pages.css'];
-const PAGES_BUDGET = 5.5 * 1024; // Raised from 4 KB by Rahat, 3 December 2026.
+// Raised from 4 KB by Rahat on 3 December 2026, then from 5.5 KB for page icons in the settings list and the page slide (9 December 2026).
+const PAGES_BUDGET = 6 * 1024;
 const PG_ICONS = ['assets/pgicons.js'];
 const PG_ICONS_BUDGET = 1.5 * 1024;
-const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT];
+// Popular sites (plan, Popular sites library; Rahat, 9 December 2026). The list of sites is data and loads with the
+// bookmark form or the popular sites screen; the screen loads only when it opens; and each ready-made icon is its
+// own file in sites/, fetched only by a bookmark or a screen that shows it.
+const SITE_LIST = 'assets/sitelist.js';
+const SITE_LIST_BUDGET = 5 * 1024;
+const SITE_PICK = ['assets/sitepick.js', 'assets/sitepick.css'];
+const SITE_PICK_BUDGET = 4 * 1024;
+const SITE_ICONS = files.filter((f) => f.startsWith('sites/'));
+const SITE_ICONS_BUDGET = 200 * 1024;
+const SITE_ICON_LIMIT = 4.5 * 1024;
+const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -97,7 +111,7 @@ for (const f of firstPaint) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
 console.log(`  ${'total'.padEnd(34)} ${kb(fp)} of ${kb(FIRST_PAINT_BUDGET)}`);
 console.log('Loaded on demand (gzip):');
 for (const f of code.filter((f) => !firstPaint.includes(f))) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
-console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
+console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`, process.env.BYTES ? all : "");
 if (files.includes(SCENES)) {
   console.log(`Scene drawings, loaded only when a scene is used: ${kb(gz(SCENES))} of ${kb(SCENES_BUDGET)}`);
   if (gz(SCENES) > SCENES_BUDGET) problems.push(`${SCENES} is ${kb(gz(SCENES))}, over ${kb(SCENES_BUDGET)}`);
@@ -170,7 +184,7 @@ if (wFiles.length) {
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-for (const [label, list, budget] of [['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET], ['Page bar, loaded only with two or more pages (inside all code)', PAGES, PAGES_BUDGET], ['Page icons, loaded only with Icons on (inside all code)', PG_ICONS, PG_ICONS_BUDGET]]) {
+for (const [label, list, budget] of [['Popular sites screen, loaded only when it opens', SITE_PICK, SITE_PICK_BUDGET], ['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET], ['Page bar, loaded only with two or more pages (inside all code)', PAGES, PAGES_BUDGET], ['Page icons, loaded only with Icons on (inside all code)', PG_ICONS, PG_ICONS_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);
@@ -193,8 +207,29 @@ if (dockFiles.length) {
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-const fonts = files.filter((f) => f.endsWith('.woff2'));
 const size = (f) => statSync(join(DIST, f)).size;
+if (files.includes(SITE_LIST)) {
+  const src = readFileSync(join(DIST, SITE_LIST), 'utf8');
+  console.log(`Popular sites list, loaded with the bookmark form or the popular sites screen: ${kb(gz(SITE_LIST))} of ${kb(SITE_LIST_BUDGET)}`);
+  if (gz(SITE_LIST) > SITE_LIST_BUDGET) problems.push(`${SITE_LIST} is ${kb(gz(SITE_LIST))}, over ${kb(SITE_LIST_BUDGET)}`);
+  if (NETWORK.test(src) || /https?:|\/\//.test(src)) problems.push(`${SITE_LIST} contains a network call or an address`);
+  if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${SITE_LIST} evaluates code at runtime`);
+}
+if (SITE_ICONS.length) {
+  const t = SITE_ICONS.reduce((n, f) => n + size(f), 0);
+  console.log(`Ready-made site icons, one small file for each: ${SITE_ICONS.length} files, ${kb(t)} of ${kb(SITE_ICONS_BUDGET)} on disk`);
+  if (t > SITE_ICONS_BUDGET) problems.push(`the site icons are ${kb(t)}, over ${kb(SITE_ICONS_BUDGET)}`);
+  // Each drawing is one plain path and nothing else: no script, no style, no link out.
+  const PLAIN = /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"><path d="[-\d\sa-zA-Z.,]+"\/><\/svg>$/;
+  // A site's own logo (Rahat, 9 December 2026) is a PNG or WebP picture under 16 KB, never an SVG.
+  const isPicture = (b) => b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || (b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP');
+  for (const f of SITE_ICONS) {
+    if (/^sites\/[a-z0-9_]+\.(png|webp)$/.test(f)) {
+      if (size(f) > 16 * 1024 || !isPicture(readFileSync(join(DIST, f)))) problems.push(`${f} is not a PNG or WebP picture under 16 KB`);
+    } else if (!/^sites\/[a-z0-9_]+\.svg$/.test(f) || size(f) > SITE_ICON_LIMIT || !PLAIN.test(readFileSync(join(DIST, f), 'utf8'))) problems.push(`${f} is not one plain drawing under ${kb(SITE_ICON_LIMIT)}`);
+  }
+}
+const fonts = files.filter((f) => f.endsWith('.woff2'));
 if (fonts.length) {
   const big = fonts.reduce((a, f) => (size(f) > size(a) ? f : a));
   console.log(`Fonts, loaded only when picked: ${fonts.length} files, largest ${big} at ${kb(size(big))} of ${kb(FONT_BUDGET)}`);

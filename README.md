@@ -10,6 +10,8 @@ glass look. It is built to weigh almost nothing.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon, evening or night above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
+- **Popular sites**: 242 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
+- **Ready-made icons** for 190 of those sites: a one-color icon on the site's color. A bookmark's form offers it when its address is one of them. The drawings ship with Nex Tab, so nothing is fetched. See the note on logos below.
 - **Page size**: Auto (default) makes the welcome message, bar and bookmarks bigger on large screens; Normal, Large (125%) and Larger (150%) fix the size.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your
   photo, zen mode, a share code for your look, a backup file (with your uploaded icons), Find a setting at the
@@ -37,7 +39,8 @@ only when used. `npm run size` enforces the budget in CI.
 | Measure | Budget | Now |
 | --- | --- | --- |
 | First paint, compressed | 25 KB | ~24.5 KB |
-| All code, compressed | 51 KB | ~51 KB |
+| All code, compressed | 54 KB | ~53.5 KB |
+| Popular sites screen and list, loaded only when used | 4 KB and 5 KB | ~2.2 KB and ~3.4 KB |
 | Wallpaper (photos), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
 | Wikimedia Commons code, loaded only for a daily photo or the photo browser | 2 KB | ~2 KB |
 | Photo browser, loaded only when it opens | 6 KB | ~5 KB |
@@ -99,3 +102,11 @@ a `localStorage` copy so the first frame is right. A custom photo stays on the d
 ## Privacy
 
 Nex Tab collects nothing and sends nothing anywhere. See [PRIVACY.md](PRIVACY.md).
+
+## Site icons and trademarks
+
+The ready-made icons in `public/sites/` are the one-color drawings of [Simple Icons](https://simpleicons.org) 16.39.0,
+a CC0 collection, copied unchanged by `npm run sites` from the list in `scripts/sites/site-list.txt`. Each one is a
+trademark of its owner. Nex Tab uses it only as a shortcut to that owner's own site, and is not affiliated with,
+sponsored by or endorsed by any of these sites. A brand owner who wants an icon removed can open an issue: clearing
+the icon name on that site's line and running `npm run sites` removes the file.

@@ -5,6 +5,8 @@ import { KEY_RE, MAX_BOOKMARKS, nameFor, styleTileIcon, type Bookmark } from '..
 import { webAddress } from '../core/classify';
 import { faviconUrl, isRealIcon } from '../core/favicon';
 import { dropIcon, getIcons, newIconId, putIcon, shrinkIcon } from '../core/icons';
+import { loadSites } from '../lazy';
+import type { Site } from '../sites/sitelist';
 import { EDITOR_HTML } from './markup';
 
 stage.insertAdjacentHTML('beforeend', EDITOR_HTML);
@@ -17,12 +19,23 @@ let editing = -1;
 let where: Where = 'grid';
 let returnTo: HTMLElement | null = null;
 
-/* ---------- Icon: keep the current one, use a new upload, or go back to the site icon ---------- */
+/* ---------- Icon: keep the current one, use a new upload, a ready-made icon, or go back to the site icon ---------- */
 type IconChoice = { kind: 'keep' } | { kind: 'new'; data: string } | { kind: 'clear' };
 let iconChoice: IconChoice = { kind: 'keep' };
 const prevEl = $('bmIconPrev');
 const iconNote = $('bmIconNote');
 const ICON_NOTE = 'Optional. A square image looks best. It stays on this computer.';
+/* Ready-made icons: offered when the address is a site in the list (sites/sitelist.ts), which loads with this form. */
+let siteOf: (url: string) => Site | undefined = () => undefined;
+/** The ready-made icon in use, the color it brought and the color before it, and whether an upload is showing. */
+let si = '', libBg = '', bgWas = '', own = false;
+const libBtn = $('bmIconLib');
+const match = () => siteOf(webAddress(urlEl.value.trim()) ?? '');
+const offer = () => (libBtn.hidden = own || !!si || !match());
+void import('../sites/sitelist').then((m) => {
+  siteOf = m.siteOf;
+  offer();
+});
 /* Background color and icon size: a few colors, a color picker, and a slider. The preview shows both. */
 const PRESETS = ['#ffffff', '#111827', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
 const bgRow = $('bmBgRow');
@@ -63,10 +76,17 @@ function paintPreview(): void {
 }
 
 function showIcon(src: string | null): void {
-  prevEl.replaceChildren(src ? Object.assign(document.createElement('img'), { src, alt: '' }) : Object.assign(document.createElement('span'), { className: 'prev-letter' }));
+  own = !!src;
+  const lib = !src && !!si;
+  // A site's own logo shows as a picture, like an upload. A one-color drawing is a mask in the text color.
+  const pic = src || (lib && si.includes('.') ? 'sites/' + si : '');
+  const el = pic ? Object.assign(document.createElement('img'), { src: pic, alt: '' }) : Object.assign(document.createElement('span'), { className: lib ? 'prev-si' : 'prev-letter' });
+  if (lib && !pic) el.style.mask = `url(sites/${si}.svg) center/contain no-repeat`;
+  prevEl.replaceChildren(el);
   paintPreview();
-  // Without an upload, show the site's own icon when Chrome has one.
-  const url = !src && app.s.bmIcon === 'site' ? webAddress(urlEl.value.trim()) : null;
+  offer();
+  // Without an upload or a ready-made icon, show the site's own icon when Chrome has one.
+  const url = !src && !si && app.s.bmIcon === 'site' ? webAddress(urlEl.value.trim()) : null;
   if (url) {
     const fav = Object.assign(document.createElement('img'), { src: faviconUrl(url), alt: '', className: 'prev-fav' });
     fav.hidden = true;
@@ -77,13 +97,36 @@ function showIcon(src: string | null): void {
       prevEl.querySelector('.prev-letter')?.remove();
     });
   }
-  $('bmIconClear').hidden = !src;
+  $('bmIconClear').hidden = !src && !si;
   $('bmIconPick').textContent = src ? 'Change icon' : 'Upload icon';
 }
 $('bmIconPick').addEventListener('click', () => $('bmIconFile').click());
+/** Back to the site's own icon. A ready-made icon's color goes with it, unless it was changed since. */
+function noLib(): void {
+  const back = si && bg === libBg;
+  si = '';
+  if (back) setBg(bgWas);
+}
 $('bmIconClear').addEventListener('click', () => {
   iconChoice = { kind: 'clear' };
+  noLib();
   showIcon(null);
+});
+libBtn.addEventListener('click', () => {
+  const m = match();
+  if (!m) return;
+  iconChoice = { kind: 'clear' };
+  si = m.si;
+  bgWas = bg;
+  setBg((libBg = m.bg ?? ''));
+  showIcon(null);
+});
+// A new address may be a site in the list, and a ready-made icon belongs to the address it was picked for.
+urlEl.addEventListener('input', () => {
+  if (si && match()?.si !== si) {
+    noLib();
+    showIcon(null);
+  } else offer();
 });
 $('bmIconFile').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
@@ -94,6 +137,7 @@ $('bmIconFile').addEventListener('change', async (e) => {
     if (file.size > 10 * 1024 * 1024) throw new Error('too big');
     const data = await shrinkIcon(file);
     iconChoice = { kind: 'new', data };
+    si = '';
     showIcon(data);
     iconNote.textContent = ICON_NOTE;
   } catch {
@@ -108,22 +152,24 @@ export function openEditor(index: number, presetUrl?: string, at: Where = 'grid'
   returnTo = document.activeElement as HTMLElement | null;
   const b = listOf(at)[index];
   $('editorTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
+  $('bmPop').hidden = !!b;
   nameEl.value = b ? b.name : '';
   urlEl.value = (b ? b.url : presetUrl || '').replace(/^https:\/\//, '');
   keyEl.value = b?.key ?? '';
   errEl.textContent = '';
   $('bmRemove').hidden = !b;
-  const move = $('bmMove');
-  move.hidden = !b || !app.s.dock;
-  move.textContent = at === 'dock' ? 'Move to bookmarks' : 'Move to dock';
-  // With two or more pages, a bookmark can move to another page's list.
+  // One menu moves a bookmark: to the dock, back to the bookmarks, or to another page's list.
   const others = app.pages.filter((p) => at === 'dock' || p.n !== app.s.set);
-  pageSel.hidden = !b || app.pages.length < 2;
-  pageSel.replaceChildren(new Option('Move to page', ''), ...others.map((p) => new Option(app.sets[p.n].name, String(p.n))));
+  pageSel.replaceChildren(new Option('Move to', ''), ...(at !== 'dock' && app.s.dock ? [new Option('Dock', 'd')] : []),
+    ...others.map((p) => new Option(app.pages.length < 2 ? 'Bookmarks' : app.sets[p.n].name, String(p.n))));
+  pageSel.hidden = !b || pageSel.length < 2;
   iconChoice = { kind: 'keep' };
   iconNote.textContent = ICON_NOTE;
   scaleEl.value = String(b?.sc ?? 100);
   $('bmScaleOut').textContent = scaleEl.value + '%';
+  si = b?.si ?? '';
+  libBg = (si && b?.bg) || '';
+  bgWas = '';
   setBg(b?.bg ?? '');
   showIcon(null);
   if (b?.ic) {
@@ -150,6 +196,11 @@ editor.addEventListener('click', (e) => {
   if (e.target === editor) close();
 });
 $('bmCancel').addEventListener('click', close);
+// Adding: the popular sites screen is one press away, for the same list.
+$('bmPop').addEventListener('click', () => {
+  close();
+  void loadSites().then((m) => m.open(where));
+});
 $('bmRemove').addEventListener('click', () => {
   const [gone] = listOf(where).splice(editing, 1);
   if (gone?.ic) void dropIcon(gone.ic);
@@ -160,29 +211,17 @@ $('bmRemove').addEventListener('click', () => {
 });
 const pageSel = $<HTMLSelectElement>('bmPage');
 pageSel.addEventListener('change', () => {
-  const to = app.sets[Number(pageSel.value)];
-  if (!pageSel.value || !to) return;
-  if (to.items.length >= MAX_BOOKMARKS) {
-    errEl.textContent = 'That page has 12 bookmarks already.';
+  const v = pageSel.value, dock = v === 'd', to = dock ? listOf('dock') : app.sets[Number(v)]?.items;
+  if (!v || !to) return;
+  if (to.length >= MAX_BOOKMARKS) {
+    errEl.textContent = dock ? 'The dock is full.' : 'That page has 12 bookmarks already.';
     pageSel.value = '';
     return;
   }
-  to.items.push(...listOf(where).splice(editing, 1));
+  to.push(...listOf(where).splice(editing, 1));
   saveList(where);
-  saveSet(Number(pageSel.value));
-  app.apply();
-  returnTo = $('addBtn');
-  close();
-});
-$('bmMove').addEventListener('click', () => {
-  const to: Where = where === 'dock' ? 'grid' : 'dock';
-  if (listOf(to).length >= MAX_BOOKMARKS) {
-    errEl.textContent = to === 'dock' ? 'The dock is full.' : 'This bookmark set is full.';
-    return;
-  }
-  listOf(to).push(...listOf(where).splice(editing, 1));
-  saveList(where);
-  saveList(to);
+  if (dock) saveList('dock');
+  else saveSet(Number(v));
   app.apply();
   returnTo = $('addBtn');
   close();
@@ -203,6 +242,7 @@ $('editorForm').addEventListener('submit', async (e) => {
   const entry: Bookmark = { name: (nameEl.value.trim() || nameFor(url)).slice(0, 24), url };
   if (key) entry.key = key;
   if (bg) entry.bg = bg;
+  if (si) entry.si = si;
   if (scaleEl.value !== '100') entry.sc = Number(scaleEl.value);
   const oldIcon = list[editing]?.ic;
   if (iconChoice.kind === 'new') {

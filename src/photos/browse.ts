@@ -3,6 +3,7 @@
 // featured photos. Use this photo downloads one, shrinks it and saves it in Your photos with its credit.
 // Loaded only when it opens. Nothing is asked of Wikimedia until Continue is pressed on its first-use notice.
 // This file does not go online itself: every request is in ui/commons.ts.
+import './frame.css';
 import './browse.css';
 import { $, app, node, stage, toPhoto } from '../app';
 import { COMMONS } from '../core/paint';

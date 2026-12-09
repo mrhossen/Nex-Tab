@@ -378,7 +378,7 @@ Rahat asked to remove the credit line and show the credit from an icon on hover 
 text in the corner is gone. A photo from Wikimedia Commons now shows a small camera beside the gear, at the same
 faded strength as the gear. Pointing at it, or reaching it with Tab, shows a card with the title in bold and the
 author, licence and "Wikimedia Commons" under it, wrapped so nothing is cut off. A click still opens the photo's
-page on Commons, and the Look tab still shows the credit under Your photos.
+page on Commons, and settings still show the credit under Your photos.
 
 **Licence.** CC BY and CC BY-SA ask for a credit that is reasonable for the medium. The credit stays one hover or
 one click away on the page, is always in the page text for screen readers (`aria-label`), and links to the source,
@@ -388,3 +388,101 @@ which is how many wallpaper and new tab pages credit photos.
 runs under the camera.
 
 **Weight.** First paint 24.6 of 25 KB (+0.1 KB), all code 50.8 of 51 KB, wallpaper 7.9 of 8 KB.
+
+## Settings as a home list (0.17.0)
+
+Rahat asked for settings that are friendlier and easier (9 December 2026), then for an icon choice per page in
+settings, a smooth move between pages, and for the dock's + button to go.
+
+**Home and screens.** The five tabs are gone. Settings open on a home list of nine rows (Background, Greeting,
+Search bar, Bookmarks, Dock, Widgets, Pages, Layout, More), each with an icon and a line that says what is set
+now. Greeting, Search bar, Bookmarks and Dock carry their on/off switch on the row and again in the header of
+their screen; a screen that is off greys out. A row opens its screen with a short slide, Back or Escape returns,
+and the panel reopens where you left it within the tab. Theme and Light or dark stay at the top of the
+home list. Find a setting shows every match under its screen's name.
+
+**Choices as pictures.** Theme, layout, bookmark shape and tile color, and the dock's background are drawn
+choices (`.picks`, glyphs in CSS). Background splits into Colors, Scenes and Photos. The Photo tile is gone: a
+photo is picked from the Photos list.
+
+**Reset.** Every screen ends with "Reset this page" and More holds "Reset all settings". Both show an Undo strip
+for 9 seconds.
+
+**Page icons.** With Show pages as Icons, each row of the pages list has an icon button that opens the same 16
+icons as the rail's menu.
+
+**Page slide.** Switching pages moves the old page out (0.14 s) and the new one in (0.28 s), up or down by
+direction. It is two steps, not one overlapping slide: keeping a copy of the old page on screen needs
+`view-transition-name` or an opacity layer, and both drop the glass blur of everything inside. Only `transform`
+moves. A second press during a move counts from the page being moved to. None with reduced motion.
+
+**Dock.** The + at the end of the dock is gone; bookmarks are dragged in or sent with Move to dock. The dock's
+screen says "Same look as my bookmarks" in place of two Match choices.
+
+**Tests.** `go(page, pane)` in `tests/e2e/fixtures.ts` opens a settings screen.
+
+**Weight.** All code 51 to 53 KB (52.9 used, 63 bytes spare), page bar 5.5 to 6 KB (5.6 used), first paint
+unchanged at 24.6 of 25 KB.
+
+**Editor's bottom bar (0.17.1).** Rahat's screenshot showed the bar of the Edit bookmark dialog overflowing with the
+dock on and two pages: Remove, Move to bookmarks, Move to page, Cancel and Save do not fit in 340 px. Remove is now
+a trash icon, and the two move controls are one "Move to" menu (`#bmPage`) that lists Dock, or Bookmarks from the
+dock, and the other pages. All code 53.0 of 53 KB (7 bytes spare).
+
+## Ready-made site icons (0.18.0)
+
+Rahat asked for the bookmark form to offer an icon from our list of popular sites when the site is in it (9 December
+2026). This builds the icon half of the Popular sites plan (the way Rahat chose on 5 December: one-color icons that
+ship with the extension). The sites browser, the bulk "use library icons" button and the welcome card are not built.
+
+- **Files.** `npm run sites` (`scripts/sites.mjs`) reads `scripts/sites/site-list.txt` and copies each site's drawing
+  from Simple Icons 16.39.0 (CC0, pinned as a dev dependency) to `public/sites/<name>.svg`, 185 files, 170 KB on
+  disk. Each is one plain path; the size check and a unit test refuse anything else. It also writes
+  `src/sites/data.ts`: host, icon name and color for each site. Jira waits (its address has a path), and sites
+  with no drawing in Simple Icons have none here: no logo is drawn by hand. Both outputs are committed, so a build
+  does not need the script.
+- **Bookmark.** A new field `si` holds the icon's name, and the site's color goes in the existing `bg`. Order on a
+  tile: uploaded icon, ready-made icon, Chrome's site icon, letter. The tile shows the drawing as a CSS mask filled
+  with the tile's text color, so it is white or dark to suit the color under it, and follows the theme when the
+  bookmark has no color. If the file is gone (a brand removed in a later version) the letter shows.
+- **Form.** `src/sites/sitelist.ts` (2.2 KB, its own 3 KB line) loads with the form. When the address is a site in
+  the list, also with another first word such as m.youtube.com, the Icon row shows "Ready-made icon". Picking it
+  sets the site's color; "Use site icon" goes back and restores the color the bookmark had. It is a choice, never
+  applied on its own.
+- **Trademarks.** Shape unchanged, shortcut use only, one file per brand so one can be removed the same day, and a
+  "not affiliated" line in the README and the store listing.
+- **Weight.** First paint 24.6 to 24.7 of 25 KB. All code 53 to 54 KB (53.4 used). The zip grows by about 100 KB.
+
+## Popular sites screen (0.19.0)
+
+Rahat asked for a way to search the popular sites, and for ready icons for verpex.com, pagespeed.web.dev,
+tinypng.com and torrentbd.net (9 December 2026).
+
+- **Screen** (`src/sites/sitepick.ts`, loads when it opens, 2.2 KB of its own 4 KB line). A list of 14 groups at
+  the side, a search box that looks through every group by name or address, and a grid of sites. One press adds a
+  site to the page, with its ready-made icon and color when it has them. A site added here can be taken back
+  here; one that was on the page before is ticked and cannot be pressed. It stops at 12. Bangladesh comes first
+  when the computer's time zone is Asia/Dhaka. It opens from "Popular sites" in the Add bookmark form and in
+  Bookmarks in settings. Escape clears the search, then closes.
+- **Frame.** The full-page frame (side list, bar, grid) is the photo browser's. Its rules moved to
+  `src/photos/frame.css`, which both screens load, so the photo browser's own file names stay as they were.
+- **List.** `src/sites/data.ts` now holds every site with its group and name: 239 sites, 187 with a drawing, 3.4 KB
+  of a 5 KB line. A site with no drawing ships no color either (the earlier guessed colors are dropped): in the
+  screen it shows the site's own icon from Chrome if Chrome has it, or a letter, and its bookmark is a plain one.
+- **The four sites.** PageSpeed Insights has a drawing in Simple Icons and got it. Verpex, TinyPNG and TorrentBD
+  have none there, and no logo is drawn by hand or copied from a site, so they are in the list without one. On a
+  computer that has opened them, Chrome's own icon for the site shows. Jira is in now too (its address has a path,
+  so it is added from the screen but not matched in the form).
+- **Weight.** First paint 24.8 of 25 KB (one more line in the lazy loader). All code 53.5 of 54 KB.
+
+**More sites, and a site's own logo (0.19.1).** Rahat added Google Tag Manager, Toggl and Hostinger, which have a
+drawing in Simple Icons, and SiteGround, which has none (9 December 2026): 243 sites, 190 drawings. The same day he
+chose, on a decision card, to ship TinyPNG's own logo for a sharp icon, knowing no licensed collection has one. The
+code for that is in: an icon name with an extension (`tinypng.png`) is a picture kept in `scripts/sites/own/`,
+copied to `public/sites/` by `npm run sites`, PNG or WebP under 16 KB, never SVG, shown whole like an uploaded
+icon and with no color under it. The picture itself is added when Rahat sends it.
+
+**TorrentBD removed (0.19.2).** It was added on 9 December 2026 at Rahat's request and taken out the same day at
+his word, after the note that a torrent site in the list could cause trouble in the Chrome Web Store review.
+Download sites stay out of the list. 242 sites.
+

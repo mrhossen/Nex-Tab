@@ -36,3 +36,15 @@ export const expect = test.expect;
 export async function seed(page: Page, items: Record<string, unknown>): Promise<void> {
   await page.evaluate((i) => chrome.storage.sync.set(i), items);
 }
+
+/** Shows a settings screen ('home' for the list) from wherever the open panel is. */
+export async function go(page: Page, pane: string): Promise<void> {
+  await page.waitForSelector('#panel.open');
+  const at = () => page.evaluate(() => document.querySelector('#setBody > .pane:not([hidden], .out)')!.id.slice(5));
+  while ((await at()) !== pane && (await at()) !== 'home') await page.click('#setBack');
+  if ((await at()) === pane) return;
+  if (pane === 'theme') {
+    await page.click('#go-more');
+    await page.click('#ctOpen');
+  } else if (pane !== 'home') await page.click(`#go-${pane}`);
+}

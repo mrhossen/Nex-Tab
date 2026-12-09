@@ -6,16 +6,16 @@ import { cleanItems, readSets } from '../core/bookmarks';
 import { getIcons, ICON_ID_RE, putIcon } from '../core/icons';
 import { readPages } from '../core/pages';
 import { decodeLook, encodeLook } from '../core/look';
-import { BGS, CHOICES, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
+import { BGS, CHOICES, DEFAULTS, greeting, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
 import { cache, loadAll, put } from '../core/store';
 import { cleanLayout } from '../core/layout';
-import { loadArrange, loadDock, loadPages, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
-import { firstShape, MAX_WIDGETS, PERMS, ROOM, SIZES, widgetCounts, WTYPES, type WType } from '../widgets/types';
-import { PANEL_HTML, TABS, type Tab } from './markup';
+import { loadArrange, loadDock, loadPages, loadPhoto, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { ROOM, widgetCounts } from '../widgets/types';
+import { PANEL_HTML, type Pane } from './markup';
 
 stage.insertAdjacentHTML('beforeend', PANEL_HTML);
-const panel = $('panel');
+const panel = $('panel'), body = $('setBody');
 const gear = $('gear');
 panel.inert = true;
 
@@ -28,8 +28,10 @@ const radio = (name: string, id: string, value: string, key?: string) => {
 panel.querySelectorAll<HTMLElement>('[data-seg]').forEach((el) => {
   const key = el.dataset.seg as keyof typeof CHOICES;
   for (const [value, label] of CHOICES[key]) {
-    const id = `set-${key}-${value}`;
-    el.append(radio(`set-${key}`, id, value, key), node('label', { htmlFor: id, textContent: label }));
+    const id = `set-${key}-${value}`, lab = node('label', { htmlFor: id, textContent: label });
+    // Picture choices: a small drawing of the option, made in CSS, sits over its name.
+    if (el.className === 'picks') lab.prepend(node('i', { className: 'g g-' + key + ' g-' + value }));
+    el.append(radio(`set-${key}`, id, value, key), lab);
   }
 });
 WALLS.forEach((name, i) => {
@@ -38,14 +40,14 @@ WALLS.forEach((name, i) => {
   lab.dataset.wall = String(i + 1);
   $('swatches').append(radio('set-wall', id, String(i + 1), 'wall'), lab);
 });
-const PLUS = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg>';
 // The scene thumbnails need the scenes style sheet.
 loadScenes();
 BGS.forEach(([value, name]) => {
+  // A photo is picked from the Photos list itself, so Photo has no tile.
+  if (value === 'photo') return;
   const id = `bg-${value}`;
   const prev = node('span', { className: 'bgprev bgart' });
   prev.dataset.bg = value;
-  if (value === 'photo') prev.innerHTML = PLUS;
   const scene = isScene(value);
   if (scene) prev.dataset.scene = '';
   $(scene ? 'bgScenes' : 'bgStyles').append(radio('set-bg', id, value, 'bg'), node('label', { htmlFor: id, className: 'bg-opt' }, [prev, name]));
@@ -64,8 +66,12 @@ let todTry: 'now' | Period = 'now';
 });
 
 /* ---------- Keep the controls in step with the settings ---------- */
+/** The kind of background the Background screen lists: colors, scenes or photos. */
+const kindOf = () => (app.s.bg === 'photo' ? 'p' : isScene(app.s.bg) ? 's' : 'c');
+let kind = kindOf();
+const lab = (key: keyof typeof CHOICES) => (CHOICES[key] as readonly (readonly [string, string])[]).find(([v]) => v === String(app.s[key as keyof Settings]))?.[1] ?? '';
 function sync(): void {
-  const s = app.s;
+  const s = app.s, glass = s.theme === 'glass', find = panel.hasAttribute('data-find');
   panel.querySelectorAll<HTMLInputElement>('input[data-key]').forEach((el) => {
     const v = s[el.dataset.key as keyof Settings];
     if (el.type === 'radio') el.checked = el.value === String(v);
@@ -73,15 +79,17 @@ function sync(): void {
     else if (document.activeElement !== el) el.value = String(v);
   });
   $('dimOut').textContent = s.dim + '%';
-  $('greetNameBox').hidden = $('greetSizeBox').hidden = $('greetFontBox').hidden = !s.greet;
   $('greetSizeOut').textContent = s.greetSize + '%';
   panel.querySelectorAll<HTMLElement>('[data-glass-only]').forEach((el) => {
-    el.hidden = s.theme !== 'glass' || (el.hasAttribute('data-palette-only') && (s.bg === 'photo' || isScene(s.bg))) || (el.hasAttribute('data-photo-only') && s.bg !== 'photo');
+    const k = el.dataset.kind;
+    el.hidden = !glass || (el.hasAttribute('data-palette-only') && (s.bg === 'photo' || isScene(s.bg))) || (el.hasAttribute('data-photo-only') && s.bg !== 'photo') || (!!k && !find && k !== kind);
   });
+  panel.querySelectorAll<HTMLInputElement>('input[name="bgKind"]').forEach((el) => (el.checked = el.value === kind));
+  panel.dataset.bg = s.bg;
   $('bmColsBox').hidden = s.bmShape === 'pill';
-  $('dockOpts').hidden = !s.dock;
-  panel.querySelectorAll<HTMLElement>('[data-minimal-only]').forEach((el) => (el.hidden = s.theme === 'glass'));
-  panel.querySelectorAll<HTMLElement>('[data-bm-only]').forEach((el) => (el.hidden = !s.bookmarks));
+  panel.querySelectorAll<HTMLElement>('[data-minimal-only]').forEach((el) => (el.hidden = glass));
+  // A part that is off: its screen dims and says so.
+  panel.querySelectorAll<HTMLElement>('[data-m]').forEach((el) => el.toggleAttribute('data-off', !s[el.dataset.m as BoolKey]));
   $('swatches').inert = s.tod;
   $('todTry').hidden = !s.tod;
   if (!s.tod) todTry = 'now';
@@ -91,35 +99,86 @@ function sync(): void {
   $('todNote').textContent = s.tod
     ? `Showing ${PERIODS[period][0].toLowerCase()}: ${WALLS[Number(PERIODS[period][1]) - 1]} colors. The buttons above only preview each part of the day.`
     : 'Colors change on their own through morning, day, evening and night.';
-  stage.toggleAttribute('data-has-photo', app.lib.length > 0 || (s.potd && !!app.potd));
+  const many = app.pages.length > 1;
   $('pgAdd').toggleAttribute('disabled', app.pages.length >= 6);
-  $('pgOpts').hidden = app.pages.length < 2;
+  panel.querySelectorAll<HTMLElement>('[data-pg2]').forEach((el) => (el.hidden = !many));
   $<HTMLInputElement>('lookCode').value = encodeLook(s);
-  renderWidgetAdds();
+  $('wRoomOut').textContent = `${+widgetCounts.used.toFixed(2)} of ${ROOM} squares used`;
+  $('wRoom').style.width = Math.min(100, (widgetCounts.used / ROOM) * 100) + '%';
+  $('wLayout').hidden = !widgetCounts.total;
+  // The home list says what is set on each screen, and the Background row shows the background itself.
+  const sum = (id: string, text: string) => ($('sum-' + id).textContent = text);
+  sum('bg', !glass ? 'Plain' : s.bg === 'photo' ? 'Photo' : BGS.find(([v]) => v === s.bg)![1] + (isScene(s.bg) ? ' scene' : s.tod ? '' : ' · ' + WALLS[+s.wall - 1]));
+  sum('greet', s.greet ? greeting(new Date().getHours(), s.name) : 'Off');
+  sum('search', s.search ? `Opens links in ${s.openIn === 'new' ? 'a new' : 'the same'} tab` : 'Off');
+  sum('bookmarks', s.bookmarks ? `${lab('bmShape')} · ${lab('bmSize')}` + (s.bmShape === 'pill' ? '' : ` · ${s.bmCols} per row`) : 'Off');
+  sum('dock', s.dock ? `${lab('dockPos')} · ${lab('dockSize')}` : 'Off');
+  sum('widgets', widgetCounts.total ? `${widgetCounts.total} on this page` : 'None yet');
+  sum('pages', many ? `${app.pages.length} pages` : 'One page');
+  sum('layout', `${lab('layout')} · ${lab('pageSize')} size`);
+  const ic = $('ic-bg');
+  ic.className = glass ? 'go-i bgprev bgart' : 'go-i';
+  ic.dataset.bg = s.bg;
+  ic.toggleAttribute('data-scene', isScene(s.bg));
 }
 app.listeners.add(sync);
+$('sum-more').textContent = 'Share, backup, reset';
 
 panel.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.name === 'bgKind') {
+    kind = el.value;
+    sync();
+  }
   const key = el.dataset?.key;
   if (!key) return;
   if (el.type === 'checkbox') setSettings({ [key as BoolKey]: el.checked });
   else if (el.type === 'range') setSettings({ [key]: Number(el.value) } as Partial<Settings>);
   else if ('text' in el.dataset) setSettings({ [key]: el.value } as Partial<Settings>);
-  else if (el.checked) {
-    if (key === 'bg' && el.value === 'photo') {
-      toPhoto();
-      return;
-    }
-    setSettings({ [key]: el.value } as Partial<Settings>);
+  else if (el.checked) setSettings({ [key]: el.value } as Partial<Settings>);
+});
+$('toGlass').addEventListener('click', () => setSettings({ theme: 'glass' }));
+
+/* ---------- Reset one screen, or everything, with a few seconds to take it back ---------- */
+let snap: Settings | null = null, undoT: ReturnType<typeof setTimeout> | undefined;
+function undoable(text: string, change: () => void): void {
+  snap = { ...app.s };
+  todTry = 'now';
+  change();
+  kind = kindOf();
+  sync();
+  $('setUndoTx').textContent = text;
+  $('setUndo').hidden = false;
+  clearTimeout(undoT);
+  undoT = setTimeout(endUndo, 9000);
+}
+function endUndo(): void {
+  $('setUndo').hidden = true;
+  snap = null;
+}
+$('setUndoBtn').addEventListener('click', () => {
+  if (snap) setSettings(snap);
+  kind = kindOf();
+  endUndo();
+  sync();
+});
+$('reset').addEventListener('click', () => undoable('Every setting is back to how it started.', resetSettings));
+/** What Reset this page also puts back on Background, where the photo choices have no field of their own. */
+const BG_KEYS = ['wpPre', 'potd', 'daily', 'wpX', 'wpY', 'wpDark'];
+panel.addEventListener('click', (e) => {
+  const t = e.target as Element, b = t.closest<HTMLElement>('.go-b, [data-reset], #wpBox .wp-th');
+  if (!b) return;
+  if (b.id) go(b.id.slice(3) as Pane);
+  // A photo picked while another background shows: the background becomes that photo.
+  else if (b.matches('.wp-th')) {
+    if (app.s.bg !== 'photo' && !t.closest('.wp-x')) toPhoto();
+  } else {
+    const p = b.parentElement!, keys = [...new Set([...p.querySelectorAll<HTMLElement>('input[data-key]')].map((el) => el.dataset.key!)), ...(cur === 'bg' ? BG_KEYS : [])];
+    undoable(`${p.dataset.title} is back to how it started.`, () => setSettings(Object.fromEntries(keys.map((k) => [k, DEFAULTS[k as keyof Settings]]))));
   }
 });
-$('reset').addEventListener('click', () => {
-  todTry = 'now';
-  resetSettings();
-});
 
-// Add a page is here from the start; the rest of the Pages group comes with the page bar's own file.
+// Add a page is here from the start; the list of pages comes with the page bar's own file.
 $('pgAdd').addEventListener('click', () => void loadPages().then((m) => m.add()));
 
 /* ---------- Wallpaper: its controls load as their own file ---------- */
@@ -130,36 +189,13 @@ if (app.pages.length > 1) void loadPages().then((m) => m.list());
 $('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.arrange(true)));
 
 /* ---------- Widgets ---------- */
-const PLUS_SMALL = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9"/></svg>';
-function renderWidgetAdds(): void {
-  const full = widgetCounts.total >= MAX_WIDGETS, room = ROOM - widgetCounts.used;
-  $('wAdds').replaceChildren(
-    ...(Object.entries(WTYPES) as [WType, (typeof WTYPES)[WType]][]).map(([type, T]) => {
-      const have = widgetCounts[type] ?? 0, fits = SIZES[firstShape(type)][3] <= room;
-      const b = node('button', { type: 'button', className: 'w-add', innerHTML: PLUS_SMALL });
-      b.append(node('span', { textContent: T.name }));
-      b.disabled = full || have >= T.max || !fits;
-      b.title = have >= T.max ? `${T.max === 1 ? 'Only one' : `Up to ${T.max}`} on the page.` : b.disabled ? 'The page has no room for it. Make a widget smaller or remove one.' : `Add ${T.name}`;
-      b.addEventListener('click', async () => {
-        // Asked here, in the click itself: Chrome only shows a permission prompt for a click it has just seen.
-        const need = PERMS[type];
-        if (need && !(await chrome.permissions.request({ permissions: need }).catch(() => false))) return;
-        togglePanel(false);
-        void loadWidgets().then((m) => m.addWidget(type));
-      });
-      return b;
-    }),
-  );
-  $('wNote').textContent = `The page holds ${ROOM} small squares of widgets; ${+widgetCounts.used.toFixed(2)} are used. A Circle takes a quarter, a Pill half, Medium 2, Large 4 and Extra large 8. ` +
-    'Drag a widget to move it; its round button changes its size, design, style and color.';
-  $('wLayout').hidden = widgetCounts.total === 0;
-}
+$('bmSites').addEventListener('click', () => void loadSites().then((m) => m.open()));
 $('wGal').addEventListener('click', () => {
   togglePanel(false);
   void loadWidgets().then((m) => m.gallery());
 });
 $('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));
-addEventListener('nexchrome:widgets', renderWidgetAdds);
+addEventListener('nexchrome:widgets', sync);
 
 /* ---------- Share this look ---------- */
 $('lookCopy').addEventListener('click', async () => {
@@ -259,87 +295,90 @@ $('backupInput').addEventListener('change', async (e) => {
   }
 });
 
-/* ---------- Tabs. The last one used is remembered on this device. ---------- */
-const TAB_KEY = 'nx-tab';
-const tabIds = TABS.map(([id]) => id);
-let tab: Tab = 'look';
-try {
-  const saved = localStorage.getItem(TAB_KEY) as Tab | null;
-  if (saved && tabIds.includes(saved)) tab = saved;
-} catch {
-  /* storage can be blocked; the first tab is fine */
-}
-export function showTab(next: Tab, focus = false): void {
-  tab = next;
-  clearFind();
-  // The Chrome theme builder has no tab of its own: it opens from More, which stays lit.
-  const lit = next === 'theme' ? 'more' : next;
-  for (const id of tabIds) {
-    const button = document.getElementById('tab-' + id);
-    if (button) {
-      button.setAttribute('aria-selected', String(id === lit));
-      button.tabIndex = id === lit ? 0 : -1;
-    }
-    $('pane-' + id).hidden = id !== next;
-  }
-  // The theme builder loads only when it is first opened.
-  if (next === 'theme') void loadTheme().then(() => $('pane-theme').prepend(back));
-  $('pane-' + next).scrollTop = 0;
-  panel.querySelector('.panel-body')!.scrollTop = 0;
-  if (focus) $('tab-' + lit).focus();
-  try {
-    localStorage.setItem(TAB_KEY, next);
-  } catch {
-    /* not saved; nothing else depends on it */
-  }
-}
-const back = node('button', { type: 'button', className: 'linkish ct-back', textContent: '‹ Back to More' });
-back.addEventListener('click', () => showTab('more', true));
-$('ctOpen').addEventListener('click', () => showTab('theme'));
-const keys = tabIds.filter((id) => id !== 'theme');
-showTab(tab);
-for (const id of keys) $('tab-' + id).addEventListener('click', () => showTab(id));
-panel.querySelector('.tabs')!.addEventListener('keydown', (e) => {
-  const k = (e as KeyboardEvent).key;
-  const i = keys.indexOf(tab === 'theme' ? 'more' : tab), n = keys.length;
-  const to = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i - 1 + n) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1;
-  if (to < 0) return;
-  e.preventDefault();
-  showTab(keys[to], true);
-});
-
-/* ---------- Find a setting: shows every row that matches, from all tabs at once ---------- */
+/* ---------- Moving between the home list and a screen: the one you leave slides out as the next slides in ---------- */
+let cur: Pane = 'home';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const find = $<HTMLInputElement>('setFind');
+export function go(id: Pane, back = false): void {
+  const prev = $('pane-' + cur), next = $('pane-' + id), home = id === 'home', on = $<HTMLInputElement>('setOn'), m = next.dataset.m;
+  const slide = prev !== next && panel.classList.contains('open') && !find.value && !calm.matches;
+  clearFind();
+  // A slide still running ends at once.
+  body.querySelector('.out')?.dispatchEvent(new Event('animationend'));
+  if (slide) {
+    const top = prev.offsetTop - body.scrollTop;
+    prev.style.cssText = `position:absolute;top:${top}px;left:${prev.offsetLeft}px;width:${prev.offsetWidth}px;max-height:${Math.max(0, body.clientHeight - top)}px;overflow:hidden`;
+    prev.inert = true;
+    prev.classList.add('out', back ? 'outr' : 'outf');
+    prev.addEventListener('animationend', () => {
+      prev.style.cssText = '';
+      prev.classList.remove('out', 'outr', 'outf');
+      prev.inert = false;
+      prev.hidden = prev.id !== 'pane-' + cur;
+    }, { once: true });
+  } else prev.hidden = true;
+  next.hidden = false;
+  next.classList.remove('fwd', 'rev');
+  if (slide) {
+    void next.offsetWidth;
+    next.classList.add(back ? 'rev' : 'fwd');
+  }
+  $('setTitle').textContent = home ? 'Settings' : next.dataset.title!;
+  $('setBack').hidden = home;
+  panel.toggleAttribute('data-sub', !home);
+  // A part that can be switched off carries its switch at the top of its screen.
+  $('setOnBox').hidden = !m;
+  if (m) {
+    on.dataset.key = m;
+    on.setAttribute('aria-label', 'Show the ' + next.dataset.title!.toLowerCase());
+  } else delete on.dataset.key;
+  if (id === 'bg') kind = kindOf();
+  // The theme builder loads only when it is first opened.
+  if (id === 'theme') void loadTheme();
+  const from = cur;
+  cur = id;
+  body.scrollTop = 0;
+  sync();
+  if (panel.classList.contains('open')) (home ? document.getElementById('go-' + from) ?? $('closePanel') : $('setBack')).focus({ preventScroll: true });
+}
+/** Back: the theme builder returns to More, every other screen to the home list. */
+const back = () => go(cur === 'theme' ? 'more' : 'home', true);
+$('setBack').addEventListener('click', back);
+$('ctOpen').addEventListener('click', () => go('theme'));
+
+/* ---------- Find a setting: shows every row that matches, from all screens at once ---------- */
 function clearFind(): void {
-  if (!panel.hasAttribute('data-find')) return;
+  if (!find.value) return;
   find.value = '';
   filter();
 }
 function filter(): void {
   const q = find.value.trim().toLowerCase();
   panel.toggleAttribute('data-find', !!q);
-  panel.querySelectorAll<HTMLElement>('.pane:not(#pane-theme) .sect').forEach((sect) => {
-    const all = !q || (sect.querySelector('.sect-title')?.textContent ?? '').toLowerCase().includes(q);
-    let any = all;
-    sect.querySelectorAll<HTMLElement>('.card > *').forEach((g) => {
-      const hit = all || (g.textContent ?? '').toLowerCase().includes(q) || [...g.querySelectorAll('input, select')].some((x) => (x.getAttribute('aria-label') ?? x.getAttribute('placeholder') ?? '').toLowerCase().includes(q));
-      g.classList.toggle('miss', !hit);
-      any ||= hit;
+  sync();
+  let none = !!q;
+  panel.querySelectorAll<HTMLDetailsElement>('details').forEach((d) => (d.open = !!q));
+  panel.querySelectorAll<HTMLElement>('.pane:not(#pane-home, #pane-theme)').forEach((p) => {
+    const whole = !q || p.dataset.title!.toLowerCase().includes(q);
+    let some = false;
+    p.querySelectorAll<HTMLElement>('.sect').forEach((sect) => {
+      const all = whole || (sect.querySelector('.sect-title')?.textContent ?? '').toLowerCase().includes(q);
+      let any = false;
+      sect.querySelectorAll<HTMLElement>('.card > *').forEach((g) => {
+        const hit = all || (g.textContent ?? '').toLowerCase().includes(q) || [...g.querySelectorAll('input, select')].some((x) => (x.getAttribute('aria-label') ?? x.getAttribute('placeholder') ?? '').toLowerCase().includes(q));
+        g.classList.toggle('miss', !hit);
+        any ||= hit && !g.hidden;
+      });
+      sect.classList.toggle('miss', !any);
+      some ||= any && !sect.hidden;
     });
-    sect.classList.toggle('miss', !any);
+    p.classList.toggle('miss', !some);
+    if (some) none = false;
   });
-  const none = !!q && !panel.querySelector('.pane:not(#pane-theme) .sect:not(.miss)');
   $('findNone').hidden = !none;
-  panel.querySelector('.panel-body')!.scrollTop = 0;
+  body.scrollTop = 0;
 }
-find.insertAdjacentHTML('afterend', '<p class="note find-none" id="findNone" hidden>No setting matches that.</p>');
 find.addEventListener('input', filter);
-find.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && find.value) {
-    e.stopPropagation();
-    clearFind();
-  }
-});
 
 /* ---------- Storage: how much of Chrome's sync space Nex Tab uses ---------- */
 const QUOTA = 102400;
@@ -355,7 +394,9 @@ async function showUse(): Promise<void> {
 }
 
 /* ---------- Open and close ---------- */
-export function togglePanel(open = !panel.classList.contains('open')): void {
+/** Opens or closes the panel. It opens where it was left in this tab, or on the screen asked for. */
+export function togglePanel(open = !panel.classList.contains('open'), to?: Pane): void {
+  if (to) go(to);
   panel.classList.toggle('open', open);
   panel.inert = !open;
   gear.setAttribute('aria-expanded', String(open));
@@ -363,8 +404,9 @@ export function togglePanel(open = !panel.classList.contains('open')): void {
   if (open) {
     sync();
     void showUse();
-    $('closePanel').focus({ preventScroll: true });
+    $(cur === 'home' ? 'closePanel' : 'setBack').focus({ preventScroll: true });
   } else {
+    endUndo();
     if (todTry !== 'now') {
       todTry = 'now';
       app.apply();
@@ -378,6 +420,10 @@ stage.addEventListener('pointerdown', (e) => {
   if (document.querySelector('dialog[open]') || !panel.classList.contains('open')) return;
   if (!panel.contains(t) && !gear.contains(t) && !t.closest('#emptyOpen')) togglePanel(false);
 });
+// Escape steps back: out of a search, then to the home list, then it closes the panel.
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && panel.classList.contains('open') && !document.querySelector('dialog[open]')) togglePanel(false);
+  if (e.key !== 'Escape' || !panel.classList.contains('open') || document.querySelector('dialog[open]')) return;
+  if (find.value) clearFind();
+  else if (cur !== 'home') back();
+  else togglePanel(false);
 });

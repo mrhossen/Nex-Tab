@@ -25,12 +25,6 @@
 .dock-list .tile-wrap:hover .tile-name, .dock-list .tile:focus-visible .tile-name { opacity: 1; translate: -50% 0; }
 .dock-list .tile-edit { top: -7px; right: -3px; width: 20px; height: 20px; }
 .dock-list .tile-num { top: -7px; left: -3px; }
-.dock-sep { flex: none; align-self: flex-end; width: 1px; height: calc(var(--dock-i) * .7); margin: 0 7px calc(var(--dock-i) * .15) 5px; background: var(--surface-edge); }
-.stage[data-theme="minimal"] .dock-sep { background: color-mix(in srgb, var(--ink) 16%, transparent); }
-.dock-add { flex: none; display: grid; place-items: center; width: var(--dock-i); height: var(--dock-i); margin: 0 3px; padding: 0; border: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent); border-radius: calc(var(--dock-i) * .3); background: none; color: var(--ink-muted); transition: color .15s, border-color .15s; }
-.dock[data-shape="circle"] .dock-add { border-radius: 50%; }
-.dock[data-shape="square"] .dock-add { border-radius: calc(var(--dock-i) * .14); }
-.dock-add:hover, .dock-add:focus-visible { color: var(--ink); border-color: var(--ink-muted); }
 .dock-hint { height: var(--dock-i); display: flex; align-items: center; padding: 0 10px 0 6px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
 /* Opening a site: the icon hops once. */
 @keyframes dock-hop { 30% { translate: 0 -14px; } 60% { translate: 0 0; } 80% { translate: 0 -5px; } }
@@ -62,16 +56,13 @@
 /* A photo credit sits beside the gear: the dock leaves it room. */
 .stage:has(.credit):not([data-dock-pos="top"], [data-dock-shelf="bar"]) .dock-zone { padding: 0 108px 12px; }
 .stage[data-dock-shelf="bar"] .dock { width: 100%; justify-content: center; height: calc(var(--dock-i) + 22px); padding: 0 76px 11px; border-radius: 22px 22px 0 0; border-bottom-width: 0; }
-.stage[data-dock-shelf="clear"] .dock-sep { opacity: .6; }
 .dock-zone[hidden] { display: none; }
-#dockOpts:not([hidden]) { display: contents; }
-#dockOpts > .group { padding: 12px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+#dockOpts { display: flex; flex-direction: column; gap: 18px; }
 
 /* Dock on top: the same shelf hangs from the top edge. Icons grow down, names show below, hide goes up. */
 .stage[data-dock-pos="top"] .dock-zone { top: 0; bottom: auto; padding: 12px 76px 0; }
 .stage[data-dock-pos="top"] .dock, .stage[data-dock-pos="top"] .dock-list.tiles { align-items: flex-start; }
 .stage[data-dock-pos="top"] .dock { padding: 9px 9px 0; }
-.stage[data-dock-pos="top"] .dock-sep { align-self: flex-start; margin: calc(var(--dock-i) * .15) 7px 0 5px; }
 .stage[data-dock-pos="top"] .dock-list .tile-name { bottom: auto; top: calc(100% + 9px); translate: -50% -4px; }
 .stage[data-dock-pos="top"] .dock-list .tile-edit, .stage[data-dock-pos="top"] .dock-list .tile-num { top: auto; bottom: -7px; }
 .stage[data-dock-pos="top"] .dock-list .tile.pressed .tile-icon { animation-name: dock-drop; }
