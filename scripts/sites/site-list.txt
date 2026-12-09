@@ -1,6 +1,8 @@
 # Popular sites library: first list (plan of 5 December 2026)
 # name | address | Simple Icons 16.39.0 icon name (empty = no ready icon) | color
-# Colors with an icon name come from Simple Icons. Colors without one are guesses to confirm in build step 46.
+# Colors with an icon name come from Simple Icons. A site without an icon name ships no drawing and no color:
+# its bookmark shows the site's own icon from Chrome, or a letter. Verpex, TinyPNG and TorrentBD were added on
+# 9 December 2026 at Rahat's request; Simple Icons has no drawing for them, and none is drawn by hand.
 
 ## Everyday
 Google | google.com | google | #4285f4
@@ -155,6 +157,8 @@ Postman | postman.com | postman | #ff6c37
 Supabase | supabase.com | supabase | #3fcf8e
 Firebase | firebase.google.com | firebase | #dd2c00
 Bitbucket | bitbucket.org | bitbucket | #0052cc
+PageSpeed Insights | pagespeed.web.dev | pagespeedinsights | #4285f4
+Verpex | verpex.com |  | 
 
 ## Design
 Figma | figma.com | figma | #f24e1e
@@ -171,6 +175,7 @@ ArtStation | artstation.com | artstation | #13aff0
 DeviantArt | deviantart.com | deviantart | #05cc47
 Framer | framer.com | framer | #0055ff
 Webflow | webflow.com | webflow | #146ef5
+TinyPNG | tinypng.com |  | 
 
 ## Freelance and jobs
 Upwork | upwork.com | upwork | #6fda44
@@ -264,3 +269,4 @@ Rail e-ticket | eticket.railway.gov.bd |  | #006a4e
 Education Board Results | educationboardresults.gov.bd |  | #006a4e
 Grameenphone | grameenphone.com |  | #19aaf8
 Robi | robi.com.bd |  | #e60000
+TorrentBD | torrentbd.net |  | 

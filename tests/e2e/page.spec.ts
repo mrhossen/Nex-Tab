@@ -1296,6 +1296,92 @@ test('a ready-made icon whose file is gone shows the letter, and an upload wins 
   await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: { si?: string }[] }).items[1].si))).toBeUndefined();
 });
 
+test('popular sites: search the list and add a site with one press, from the Add bookmark form', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [bm('GitHub', 'https://github.com')] } });
+  // Editing a bookmark does not offer the list; adding one does.
+  await newtab.locator('.tile-wrap').hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(newtab.locator('#bmPop')).toBeHidden();
+  await newtab.click('#bmCancel');
+  await newtab.click('#addBtn');
+  await newtab.click('#bmPop');
+  await expect(newtab.locator('#editor')).not.toHaveAttribute('open', '');
+  const sp = newtab.locator('.sp');
+  await expect(sp).toBeVisible();
+  await expect(newtab.locator('#spQ')).toBeFocused();
+  await expect(newtab.locator('#spList .pb-item')).toHaveCount(14);
+  await expect(newtab.locator('#spList [aria-selected="true"]')).toHaveText('Everyday');
+  await expect(newtab.locator('#spRoom')).toHaveText('1 of 12 on this page.');
+  // A group shows its sites. One that is on the page already is ticked and cannot be pressed.
+  await newtab.locator('#spList .pb-item', { hasText: 'Developer' }).click();
+  const gh = newtab.locator('.sp-site[title="github.com"]');
+  await expect(gh).toHaveAttribute('aria-pressed', 'true');
+  await expect(gh).toBeDisabled();
+  await expect(newtab.locator('.sp-site[title="verpex.com"]')).toBeVisible();
+  // Search looks through every group, by name or address.
+  await newtab.fill('#spQ', 'pagespeed');
+  await expect(newtab.locator('#spSay')).toHaveText('1 of 239 sites');
+  await expect(newtab.locator('#spList [aria-selected="true"]')).toHaveCount(0);
+  const ps = newtab.locator('.sp-site');
+  await expect(ps).toHaveText('PageSpeed Insights');
+  await expect(ps.locator('.sp-ic')).toHaveCSS('background-color', 'rgb(66, 133, 244)');
+  expect(await ps.locator('.sp-ic i').evaluate((el) => getComputedStyle(el).maskImage)).toContain('sites/pagespeedinsights.svg');
+  await ps.click();
+  await expect(newtab.locator('#spSay')).toHaveText('PageSpeed Insights added.');
+  await expect(newtab.locator('.sp-site')).toHaveAttribute('aria-pressed', 'true');
+  await expect(newtab.locator('.sp-site')).toBeFocused();
+  await expect(newtab.locator('#spRoom')).toHaveText('2 of 12 on this page.');
+  // A site added here can be taken back here.
+  await newtab.locator('.sp-site').click();
+  await expect(newtab.locator('#spSay')).toHaveText('PageSpeed Insights removed.');
+  await newtab.locator('.sp-site').click();
+  // A site with no ready icon is in the list too, and is added as a plain bookmark.
+  for (const [q, name] of [['tinypng', 'TinyPNG'], ['torrentbd.net', 'TorrentBD'], ['verpex', 'Verpex']]) {
+    await newtab.fill('#spQ', q);
+    await expect(newtab.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(newtab.locator('.sp-site')).toHaveCount(1);
+    await expect(newtab.locator('.sp-site .sp-ic i')).toHaveCount(0);
+  }
+  await newtab.fill('#spQ', 'tinypng');
+  await newtab.locator('.sp-site').click();
+  await newtab.fill('#spQ', 'zzzz');
+  await expect(newtab.locator('.sp-site')).toHaveCount(0);
+  await expect(newtab.locator('#spSay')).toContainText('No site matches');
+  // Escape clears the search, then closes.
+  await newtab.keyboard.press('Escape');
+  await expect(newtab.locator('#spQ')).toHaveValue('');
+  await expect(sp).toBeVisible();
+  await newtab.keyboard.press('Escape');
+  await expect(sp).toBeHidden();
+  await expect(newtab.locator('#tiles .tile-name')).toHaveText(['GitHub', 'PageSpeed Insights', 'TinyPNG']);
+  const tile = newtab.locator('#tiles .tile-wrap').nth(1).locator('.tile-icon');
+  await expect(tile).toHaveCSS('background-color', 'rgb(66, 133, 244)');
+  await expect(tile.locator('.tile-si')).toBeVisible();
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: object[] }).items.slice(1)))).toEqual([
+    { name: 'PageSpeed Insights', url: 'https://pagespeed.web.dev', si: 'pagespeedinsights', bg: '#4285f4' },
+    { name: 'TinyPNG', url: 'https://tinypng.com' },
+  ]);
+});
+
+test('popular sites: opens from Bookmarks in settings, and stops at 12 on a page', async ({ newtab }) => {
+  const eleven = Array.from({ length: 11 }, (_, i) => bm('S' + i, `https://s${i}.example.com`));
+  await seed(newtab, { set0: { name: 'Home', items: eleven } });
+  await newtab.click('#gear');
+  await go(newtab, 'bookmarks');
+  await newtab.click('#bmSites');
+  await expect(newtab.locator('.sp')).toBeVisible();
+  await newtab.locator('.sp-site[title="google.com"]').click();
+  await expect(newtab.locator('#spRoom')).toHaveText('12 of 12 on this page.');
+  await newtab.locator('.sp-site[title="mail.google.com"]').click();
+  await expect(newtab.locator('#spSay')).toHaveText('This page has 12 bookmarks already. Remove one to add another.');
+  await expect(newtab.locator('.sp-site[title="mail.google.com"]')).toHaveAttribute('aria-pressed', 'false');
+  await newtab.click('#spDone');
+  await expect(newtab.locator('.sp')).toBeHidden();
+  await expect(newtab.locator('#gear')).toBeFocused();
+  await expect(newtab.locator('#tiles .tile')).toHaveCount(12);
+  await expect(newtab.locator('#tiles .tile').last()).toHaveAttribute('href', 'https://google.com');
+});
+
 test('a bookmark can have its own background color and icon size', async ({ newtab }) => {
   await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com')] } });
   await newtab.locator('.tile-wrap').hover();

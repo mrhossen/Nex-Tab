@@ -1,0 +1,13 @@
+/* Popular sites. Loaded when it opens; the frame is shared with the photo browser (photos/frame.css). */
+.sp-q { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--surface-edge); background: var(--seg-track); font-size: 14px; color: var(--ink); }
+.sp-q:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sp .note { margin: 0; font-size: 12px; color: var(--ink-muted); }
+.sp .sp-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 4px; margin-bottom: 12px; padding: 10px; border-radius: 18px; }
+.sp-site { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 12px 4px 10px; border: 0; border-radius: 14px; background: none; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.sp-site:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sp-site[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.sp-site[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; left: calc(50% + 14px); width: 18px; height: 18px; border-radius: 50%; background: var(--accent); font-size: 11px; font-weight: 700; line-height: 18px; color: var(--pb-on); }
+.sp-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--seg-track); font-size: 20px; font-weight: 650; }
+.sp-ic > * { width: 54%; height: 54%; }
+.sp-ic i { background: currentColor; }
+.sp-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

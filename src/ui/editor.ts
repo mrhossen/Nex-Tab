@@ -5,6 +5,7 @@ import { KEY_RE, MAX_BOOKMARKS, nameFor, styleTileIcon, type Bookmark } from '..
 import { webAddress } from '../core/classify';
 import { faviconUrl, isRealIcon } from '../core/favicon';
 import { dropIcon, getIcons, newIconId, putIcon, shrinkIcon } from '../core/icons';
+import { loadSites } from '../lazy';
 import type { Site } from '../sites/sitelist';
 import { EDITOR_HTML } from './markup';
 
@@ -149,6 +150,7 @@ export function openEditor(index: number, presetUrl?: string, at: Where = 'grid'
   returnTo = document.activeElement as HTMLElement | null;
   const b = listOf(at)[index];
   $('editorTitle').textContent = b ? 'Edit bookmark' : 'Add bookmark';
+  $('bmPop').hidden = !!b;
   nameEl.value = b ? b.name : '';
   urlEl.value = (b ? b.url : presetUrl || '').replace(/^https:\/\//, '');
   keyEl.value = b?.key ?? '';
@@ -192,6 +194,11 @@ editor.addEventListener('click', (e) => {
   if (e.target === editor) close();
 });
 $('bmCancel').addEventListener('click', close);
+// Adding: the popular sites screen is one press away, for the same list.
+$('bmPop').addEventListener('click', () => {
+  close();
+  void loadSites().then((m) => m.open(where));
+});
 $('bmRemove').addEventListener('click', () => {
   const [gone] = listOf(where).splice(editing, 1);
   if (gone?.ic) void dropIcon(gone.ic);

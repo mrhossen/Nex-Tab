@@ -10,7 +10,7 @@ import { BGS, CHOICES, DEFAULTS, greeting, isScene, PERIODS, periodOf, readSetti
 import { loadScenes } from '../core/paint';
 import { cache, loadAll, put } from '../core/store';
 import { cleanLayout } from '../core/layout';
-import { loadArrange, loadDock, loadPages, loadPhoto, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { loadArrange, loadDock, loadPages, loadPhoto, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { ROOM, widgetCounts } from '../widgets/types';
 import { PANEL_HTML, type Pane } from './markup';
 
@@ -189,6 +189,7 @@ if (app.pages.length > 1) void loadPages().then((m) => m.list());
 $('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.arrange(true)));
 
 /* ---------- Widgets ---------- */
+$('bmSites').addEventListener('click', () => void loadSites().then((m) => m.open()));
 $('wGal').addEventListener('click', () => {
   togglePanel(false);
   void loadWidgets().then((m) => m.gallery());

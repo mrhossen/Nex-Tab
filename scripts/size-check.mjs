@@ -38,7 +38,8 @@ const WALLPAPER_BUDGET = 8 * 1024;
 const NET_FILE = 'assets/commons.js';
 const NET_HOSTS = new Set(['commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']);
 const NET_BUDGET = 2 * 1024;
-const BROWSE = ['assets/browse.js', 'assets/browse.css'];
+// The frame (a list at the side, a bar and a grid) is shared with the popular sites screen and counted here.
+const BROWSE = ['assets/browse.js', 'assets/browse.css', 'assets/frame.css'];
 const BROWSE_BUDGET = 6 * 1024;
 // One file of 24 file names for each category. They are data, not code, and each loads only when its category opens.
 const LISTS = files.filter((f) => /^assets\/pl-[a-z]+\.js$/.test(f));
@@ -65,14 +66,17 @@ const PAGES = ['assets/pages.js', 'assets/pages.css'];
 const PAGES_BUDGET = 6 * 1024;
 const PG_ICONS = ['assets/pgicons.js'];
 const PG_ICONS_BUDGET = 1.5 * 1024;
-// Ready-made site icons (plan, Popular sites library): the list of sites is data and loads with the bookmark form,
-// and each drawing is its own file in sites/, fetched only by a bookmark that uses it (Rahat, 9 December 2026).
+// Popular sites (plan, Popular sites library; Rahat, 9 December 2026). The list of sites is data and loads with the
+// bookmark form or the popular sites screen; the screen loads only when it opens; and each ready-made icon is its
+// own file in sites/, fetched only by a bookmark or a screen that shows it.
 const SITE_LIST = 'assets/sitelist.js';
-const SITE_LIST_BUDGET = 3 * 1024;
+const SITE_LIST_BUDGET = 5 * 1024;
+const SITE_PICK = ['assets/sitepick.js', 'assets/sitepick.css'];
+const SITE_PICK_BUDGET = 4 * 1024;
 const SITE_ICONS = files.filter((f) => f.startsWith('sites/'));
 const SITE_ICONS_BUDGET = 200 * 1024;
 const SITE_ICON_LIMIT = 4.5 * 1024;
-const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST];
+const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -180,7 +184,7 @@ if (wFiles.length) {
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-for (const [label, list, budget] of [['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET], ['Page bar, loaded only with two or more pages (inside all code)', PAGES, PAGES_BUDGET], ['Page icons, loaded only with Icons on (inside all code)', PG_ICONS, PG_ICONS_BUDGET]]) {
+for (const [label, list, budget] of [['Popular sites screen, loaded only when it opens', SITE_PICK, SITE_PICK_BUDGET], ['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET], ['Page bar, loaded only with two or more pages (inside all code)', PAGES, PAGES_BUDGET], ['Page icons, loaded only with Icons on (inside all code)', PG_ICONS, PG_ICONS_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);
@@ -206,7 +210,7 @@ if (dockFiles.length) {
 const size = (f) => statSync(join(DIST, f)).size;
 if (files.includes(SITE_LIST)) {
   const src = readFileSync(join(DIST, SITE_LIST), 'utf8');
-  console.log(`Site list for ready-made icons, loaded with the bookmark form: ${kb(gz(SITE_LIST))} of ${kb(SITE_LIST_BUDGET)}`);
+  console.log(`Popular sites list, loaded with the bookmark form or the popular sites screen: ${kb(gz(SITE_LIST))} of ${kb(SITE_LIST_BUDGET)}`);
   if (gz(SITE_LIST) > SITE_LIST_BUDGET) problems.push(`${SITE_LIST} is ${kb(gz(SITE_LIST))}, over ${kb(SITE_LIST_BUDGET)}`);
   if (NETWORK.test(src) || /https?:|\/\//.test(src)) problems.push(`${SITE_LIST} contains a network call or an address`);
   if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${SITE_LIST} evaluates code at runtime`);

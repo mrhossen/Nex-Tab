@@ -4,6 +4,7 @@
 .editor::backdrop { background: rgb(0 0 0 / .28); }
 .editor form { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
 .editor h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.ed-head { display: flex; justify-content: space-between; align-items: center; height: 24px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
 .field input { height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--surface-edge); background: var(--seg-track); font-size: 15px; font-weight: 400; color: var(--ink); }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

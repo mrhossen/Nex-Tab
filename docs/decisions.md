@@ -453,3 +453,25 @@ ship with the extension). The sites browser, the bulk "use library icons" button
   "not affiliated" line in the README and the store listing.
 - **Weight.** First paint 24.6 to 24.7 of 25 KB. All code 53 to 54 KB (53.4 used). The zip grows by about 100 KB.
 
+## Popular sites screen (0.19.0)
+
+Rahat asked for a way to search the popular sites, and for ready icons for verpex.com, pagespeed.web.dev,
+tinypng.com and torrentbd.net (9 December 2026).
+
+- **Screen** (`src/sites/sitepick.ts`, loads when it opens, 2.2 KB of its own 4 KB line). A list of 14 groups at
+  the side, a search box that looks through every group by name or address, and a grid of sites. One press adds a
+  site to the page, with its ready-made icon and color when it has them. A site added here can be taken back
+  here; one that was on the page before is ticked and cannot be pressed. It stops at 12. Bangladesh comes first
+  when the computer's time zone is Asia/Dhaka. It opens from "Popular sites" in the Add bookmark form and in
+  Bookmarks in settings. Escape clears the search, then closes.
+- **Frame.** The full-page frame (side list, bar, grid) is the photo browser's. Its rules moved to
+  `src/photos/frame.css`, which both screens load, so the photo browser's own file names stay as they were.
+- **List.** `src/sites/data.ts` now holds every site with its group and name: 239 sites, 187 with a drawing, 3.4 KB
+  of a 5 KB line. A site with no drawing ships no color either (the earlier guessed colors are dropped): in the
+  screen it shows the site's own icon from Chrome if Chrome has it, or a letter, and its bookmark is a plain one.
+- **The four sites.** PageSpeed Insights has a drawing in Simple Icons and got it. Verpex, TinyPNG and TorrentBD
+  have none there, and no logo is drawn by hand or copied from a site, so they are in the list without one. On a
+  computer that has opened them, Chrome's own icon for the site shows. Jira is in now too (its address has a path,
+  so it is added from the screen but not matched in the form).
+- **Weight.** First paint 24.8 of 25 KB (one more line in the lazy loader). All code 53.5 of 54 KB.
+
