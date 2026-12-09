@@ -15,7 +15,8 @@
 .btn-primary { background: var(--accent); color: #fff; }
 .stage[data-scheme="dark"] .btn-primary { color: #0e1014; }
 @media (prefers-color-scheme: dark) { .stage:not([data-scheme="light"]) .btn-primary { color: #0e1014; } }
-.btn-danger { background: none; color: oklch(.6 .2 25); padding: 0 6px; }
+.btn-danger { flex: none; width: 38px; padding: 0; line-height: 0; background: color-mix(in srgb, currentColor 12%, transparent); color: oklch(.6 .2 25); }
+#bmPage { min-width: 0; }
 
 .editor .note { margin: 0; font-size: 12px; color: var(--ink-muted); }
 .icon-row { display: flex; align-items: center; gap: 8px; }

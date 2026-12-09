@@ -423,3 +423,8 @@ screen says "Same look as my bookmarks" in place of two Match choices.
 
 **Weight.** All code 51 to 53 KB (52.9 used, 63 bytes spare), page bar 5.5 to 6 KB (5.6 used), first paint
 unchanged at 24.6 of 25 KB.
+
+**Editor's bottom bar (0.17.1).** Rahat's screenshot showed the bar of the Edit bookmark dialog overflowing with the
+dock on and two pages: Remove, Move to bookmarks, Move to page, Cancel and Save do not fit in 340 px. Remove is now
+a trash icon, and the two move controls are one "Move to" menu (`#bmPage`) that lists Dock, or Bookmarks from the
+dock, and the other pages. All code 53.0 of 53 KB (7 bytes spare).

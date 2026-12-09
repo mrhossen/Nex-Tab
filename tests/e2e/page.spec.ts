@@ -1470,7 +1470,7 @@ test.describe('dock', () => {
     await expect(newtab.locator('#dockBox button')).toHaveCount(0);
     await newtab.locator('#tiles .tile-wrap').hover();
     await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
-    await newtab.click('#bmMove');
+    await newtab.selectOption('#bmPage', 'd');
     await expect(newtab.locator('#dockList .tile')).toHaveAttribute('href', 'https://github.com');
     await expect(newtab.locator('#tiles .tile')).toHaveCount(0);
     await newtab.waitForTimeout(400);
@@ -1480,17 +1480,27 @@ test.describe('dock', () => {
     await expect(newtab.locator('#dockList .tile')).toHaveCount(1);
   });
 
-  test('Move to dock and Move to bookmarks carry a bookmark across', async ({ newtab }) => {
+  test('Move to carries a bookmark to the dock and back, from a bottom bar on one row', async ({ newtab }) => {
     await seed(newtab, { settings: { dock: true }, set0: two });
     await newtab.locator('#tiles .tile-wrap').first().hover();
     await newtab.locator('#tiles .tile-edit').first().click();
-    await newtab.click('#bmMove');
+    // The bottom bar stays on one row inside the dialog, and Remove is an icon.
+    const bar = await newtab.locator('.editor-actions').boundingBox();
+    for (const id of ['bmRemove', 'bmPage', 'bmCancel', 'bmSave']) {
+      const b = (await newtab.locator('#' + id).boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(bar!.x);
+      expect(b.x + b.width).toBeLessThanOrEqual(bar!.x + bar!.width + 0.5);
+      expect(b.height).toBeLessThanOrEqual(38.5);
+    }
+    await expect(newtab.getByRole('button', { name: 'Remove' })).toHaveText('');
+    await expect(newtab.locator('#bmPage option')).toHaveText(['Move to', 'Dock']);
+    await newtab.selectOption('#bmPage', 'd');
     await expect(newtab.locator('#dockList .tile-name')).toHaveText(['A']);
     await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B']);
     await newtab.locator('#dockList .tile-wrap').first().hover();
     await newtab.locator('#dockList .tile-edit').first().click();
-    await expect(newtab.locator('#bmMove')).toHaveText('Move to bookmarks');
-    await newtab.click('#bmMove');
+    await expect(newtab.locator('#bmPage option')).toHaveText(['Move to', 'Bookmarks']);
+    await newtab.selectOption('#bmPage', { label: 'Bookmarks' });
     await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B', 'A']);
     await expect(newtab.locator('#dockList .tile')).toHaveCount(0);
   });

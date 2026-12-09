@@ -113,13 +113,11 @@ export function openEditor(index: number, presetUrl?: string, at: Where = 'grid'
   keyEl.value = b?.key ?? '';
   errEl.textContent = '';
   $('bmRemove').hidden = !b;
-  const move = $('bmMove');
-  move.hidden = !b || !app.s.dock;
-  move.textContent = at === 'dock' ? 'Move to bookmarks' : 'Move to dock';
-  // With two or more pages, a bookmark can move to another page's list.
+  // One menu moves a bookmark: to the dock, back to the bookmarks, or to another page's list.
   const others = app.pages.filter((p) => at === 'dock' || p.n !== app.s.set);
-  pageSel.hidden = !b || app.pages.length < 2;
-  pageSel.replaceChildren(new Option('Move to page', ''), ...others.map((p) => new Option(app.sets[p.n].name, String(p.n))));
+  pageSel.replaceChildren(new Option('Move to', ''), ...(at !== 'dock' && app.s.dock ? [new Option('Dock', 'd')] : []),
+    ...others.map((p) => new Option(app.pages.length < 2 ? 'Bookmarks' : app.sets[p.n].name, String(p.n))));
+  pageSel.hidden = !b || pageSel.length < 2;
   iconChoice = { kind: 'keep' };
   iconNote.textContent = ICON_NOTE;
   scaleEl.value = String(b?.sc ?? 100);
@@ -160,29 +158,17 @@ $('bmRemove').addEventListener('click', () => {
 });
 const pageSel = $<HTMLSelectElement>('bmPage');
 pageSel.addEventListener('change', () => {
-  const to = app.sets[Number(pageSel.value)];
-  if (!pageSel.value || !to) return;
-  if (to.items.length >= MAX_BOOKMARKS) {
-    errEl.textContent = 'That page has 12 bookmarks already.';
+  const v = pageSel.value, dock = v === 'd', to = dock ? listOf('dock') : app.sets[Number(v)]?.items;
+  if (!v || !to) return;
+  if (to.length >= MAX_BOOKMARKS) {
+    errEl.textContent = dock ? 'The dock is full.' : 'That page has 12 bookmarks already.';
     pageSel.value = '';
     return;
   }
-  to.items.push(...listOf(where).splice(editing, 1));
+  to.push(...listOf(where).splice(editing, 1));
   saveList(where);
-  saveSet(Number(pageSel.value));
-  app.apply();
-  returnTo = $('addBtn');
-  close();
-});
-$('bmMove').addEventListener('click', () => {
-  const to: Where = where === 'dock' ? 'grid' : 'dock';
-  if (listOf(to).length >= MAX_BOOKMARKS) {
-    errEl.textContent = to === 'dock' ? 'The dock is full.' : 'This bookmark set is full.';
-    return;
-  }
-  listOf(to).push(...listOf(where).splice(editing, 1));
-  saveList(where);
-  saveList(to);
+  if (dock) saveList('dock');
+  else saveSet(Number(v));
   app.apply();
   returnTo = $('addBtn');
   close();
