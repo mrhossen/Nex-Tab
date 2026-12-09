@@ -1324,7 +1324,7 @@ test('popular sites: search the list and add a site with one press, from the Add
   await expect(newtab.locator('.sp-site[title="verpex.com"]')).toBeVisible();
   // Search looks through every group, by name or address.
   await newtab.fill('#spQ', 'pagespeed');
-  await expect(newtab.locator('#spSay')).toHaveText('1 of 243 sites');
+  await expect(newtab.locator('#spSay')).toHaveText('1 of 242 sites');
   await expect(newtab.locator('#spList [aria-selected="true"]')).toHaveCount(0);
   const ps = newtab.locator('.sp-site');
   await expect(ps).toHaveText('PageSpeed Insights');
@@ -1340,7 +1340,7 @@ test('popular sites: search the list and add a site with one press, from the Add
   await expect(newtab.locator('#spSay')).toHaveText('PageSpeed Insights removed.');
   await newtab.locator('.sp-site').click();
   // A site with no ready icon is in the list too, and is added as a plain bookmark.
-  for (const [q, name] of [['tinypng', 'TinyPNG'], ['torrentbd.net', 'TorrentBD'], ['verpex', 'Verpex']]) {
+  for (const [q, name] of [['tinypng', 'TinyPNG'], ['siteground.com', 'SiteGround'], ['verpex', 'Verpex']]) {
     await newtab.fill('#spQ', q);
     await expect(newtab.getByRole('button', { name, exact: true })).toBeVisible();
     await expect(newtab.locator('.sp-site')).toHaveCount(1);

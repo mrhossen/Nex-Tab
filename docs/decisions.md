@@ -482,3 +482,7 @@ code for that is in: an icon name with an extension (`tinypng.png`) is a picture
 copied to `public/sites/` by `npm run sites`, PNG or WebP under 16 KB, never SVG, shown whole like an uploaded
 icon and with no color under it. The picture itself is added when Rahat sends it.
 
+**TorrentBD removed (0.19.2).** It was added on 9 December 2026 at Rahat's request and taken out the same day at
+his word, after the note that a torrent site in the list could cause trouble in the Chrome Web Store review.
+Download sites stay out of the list. 242 sites.
+

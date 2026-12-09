@@ -1,7 +1,7 @@
 # Popular sites library: first list (plan of 5 December 2026)
 # name | address | Simple Icons 16.39.0 icon name (empty = no ready icon) | color
 # Colors with an icon name come from Simple Icons. A site without an icon name ships no drawing and no color:
-# its bookmark shows the site's own icon from Chrome, or a letter. Verpex, TinyPNG and TorrentBD were added on
+# its bookmark shows the site's own icon from Chrome, or a letter. Verpex and TinyPNG were added on
 # 9 December 2026 at Rahat's request; Simple Icons has no drawing for them, and none is drawn by hand. The same
 # day he added Google Tag Manager, Toggl and Hostinger (all three have a drawing) and SiteGround (none).
 
@@ -274,4 +274,3 @@ Rail e-ticket | eticket.railway.gov.bd |  | #006a4e
 Education Board Results | educationboardresults.gov.bd |  | #006a4e
 Grameenphone | grameenphone.com |  | #19aaf8
 Robi | robi.com.bd |  | #e60000
-TorrentBD | torrentbd.net |  | 

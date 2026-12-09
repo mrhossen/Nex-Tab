@@ -10,7 +10,7 @@ glass look. It is built to weigh almost nothing.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon, evening or night above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
-- **Popular sites**: 243 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
+- **Popular sites**: 242 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
 - **Ready-made icons** for 190 of those sites: a one-color icon on the site's color. A bookmark's form offers it when its address is one of them. The drawings ship with Nex Tab, so nothing is fetched. See the note on logos below.
 - **Page size**: Auto (default) makes the welcome message, bar and bookmarks bigger on large screens; Normal, Large (125%) and Larger (150%) fix the size.
 - **Extras**: number keys, paste to add, site shortcuts (`gh react`), time-of-day colors, colors from your

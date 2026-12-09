@@ -50,7 +50,8 @@ describe('ready-made site icons', () => {
     expect(find('google.com')?.name).toBe('Google');
     expect(find('verpex.com')).toEqual({ name: 'Verpex', host: 'verpex.com' });
     expect(find('tinypng.com')).toEqual({ name: 'TinyPNG', host: 'tinypng.com' });
-    expect(find('torrentbd.net')).toEqual({ name: 'TorrentBD', host: 'torrentbd.net' });
+    // Download sites stay out of the list (Rahat, 9 December 2026).
+    expect(all.some((s) => /torrent/.test(s.host))).toBe(false);
     expect(find('tagmanager.google.com')).toEqual({ name: 'Google Tag Manager', host: 'tagmanager.google.com', si: 'googletagmanager', bg: '#246fdb' });
     expect(find('hostinger.com')).toEqual({ name: 'Hostinger', host: 'hostinger.com', si: 'hostinger', bg: '#673de6' });
     expect(find('toggl.com')).toEqual({ name: 'Toggl', host: 'toggl.com', si: 'toggl', bg: '#ffde91' });

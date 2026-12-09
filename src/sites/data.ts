@@ -255,5 +255,4 @@ shohoz.com|||
 eticket.railway.gov.bd|||Rail e-ticket
 educationboardresults.gov.bd|||Education Board Results
 grameenphone.com|||
-robi.com.bd|||
-torrentbd.net|||TorrentBD`;
+robi.com.bd|||`;
