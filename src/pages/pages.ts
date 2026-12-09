@@ -14,24 +14,18 @@ let draw: ((name: string) => string) | null = null;
 stage.insertAdjacentHTML('beforeend', '<nav class="pg-zone" id="pageRail" aria-label="Pages" hidden><div class="pg-rail surface" id="pgRail"></div></nav><div class="pg-menu surface" id="pgMenu" role="menu" hidden></div><div class="pg-toast surface" id="pgToast" role="status" hidden><span></span><button type="button">Undo</button></div>');
 const zone = $('pageRail'), rail = $('pgRail'), menu = $('pgMenu'), toast = $('pgToast');
 const nameOf = (p: Page) => app.sets[p.n].name;
-const idx = () => app.pages.findIndex((p) => p.n === app.s.set);
+/** Where the page on screen is in the list, or the page a move is on its way to. */
+const idx = () => app.pages.findIndex((p) => p.n === (pend < 0 ? app.s.set : pend));
 const small = matchMedia('(max-width: 760px), (max-height: 420px)');
 
 /* ---------- Drawing ---------- */
-let last = -1, built = '';
+let built = '';
 export function render(): void {
   const s = app.s, many = app.pages.length > 1;
   zone.hidden = !many;
   stage.toggleAttribute('data-pages', many);
   stage.dataset.pgSide = s.pgSide;
   stage.toggleAttribute('data-pg-hide', s.pgHide);
-  // A page change slides the page in from the side it came from.
-  if (last >= 0 && last !== s.set) {
-    const was = app.pages.findIndex((p) => p.n === last);
-    stage.dataset.turn = was < idx() ? 'd' : 'u';
-    setTimeout(() => delete stage.dataset.turn, 200);
-  }
-  last = s.set;
   const marks = small.matches ? 'dots' : s.pgMarks;
   if (marks === 'icon' && !draw) void import('./pgicons').then((m) => ((draw = m.icon), render()));
   rail.dataset.marks = marks;
@@ -71,12 +65,34 @@ export function render(): void {
 small.addEventListener('change', render);
 
 /* ---------- Switching ---------- */
-const go = (i: number) => showPage(app.pages[Math.max(0, Math.min(i, app.pages.length - 1))].n);
+// The page slides: the one on screen leaves toward the edge it came from, and the next follows it in. Only its place
+// moves, so glass keeps its blur. A move still running ends at once when the next starts. No slide with reduced motion.
+let pend = -1, turning: ReturnType<typeof setTimeout> | undefined;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function turn(n: number): void {
+  clearTimeout(turning);
+  if (pend >= 0) showPage(pend);
+  pend = -1;
+  const i = idx(), j = app.pages.findIndex((p) => p.n === n), d = j > i ? 'd' : 'u';
+  if (calm.matches || j < 0 || j === i) {
+    delete stage.dataset.turn;
+    return showPage(n);
+  }
+  pend = n;
+  stage.dataset.turn = d + 'o';
+  turning = setTimeout(() => {
+    pend = -1;
+    showPage(n);
+    stage.dataset.turn = d;
+    turning = setTimeout(() => delete stage.dataset.turn, 300);
+  }, 140);
+}
+const go = (i: number) => turn(app.pages[Math.max(0, Math.min(i, app.pages.length - 1))].n);
 rail.addEventListener('click', (e) => {
   const m = (e.target as Element).closest<HTMLElement>('.pg-mark');
   if (!m) return;
   if (m.classList.contains('pg-add')) add();
-  else showPage(Number(m.dataset.n));
+  else turn(Number(m.dataset.n));
 });
 /** Keys that change page work outside fields, forms, open settings, widget cards and Arrange the page. */
 const busy = (t: EventTarget | null) =>
@@ -224,18 +240,8 @@ function open(n: number, mode: 'menu' | 'rename' | 'icon' | 'delete' = 'menu'): 
     const done = () => (close(), rename(n, f.value));
     f.addEventListener('keydown', (e) => e.key === 'Enter' && done());
     menu.append(f, item('Save', done));
-  } else if (mode === 'icon') {
-    const g = node('div', { className: 'pg-icons' });
-    for (const name of ICONS) {
-      const b = item('', () => ((p.ic = name), savePages(), close(), app.apply()));
-      b.innerHTML = draw?.(name) ?? '';
-      b.title = name;
-      b.setAttribute('aria-label', name);
-      b.setAttribute('aria-pressed', String((p.ic || ICONS[n]) === name));
-      g.append(b);
-    }
-    menu.append(g);
-  } else if (mode === 'delete') {
+  } else if (mode === 'icon') menu.append(icons(p, close));
+  else if (mode === 'delete') {
     menu.append(node('p', { textContent: `Delete ${nameOf(p)} with its bookmarks and widgets?` }), item('Delete', () => (close(), remove(n)), false, 'danger'), item('Cancel', close));
   } else
     menu.append(
@@ -254,6 +260,17 @@ function open(n: number, mode: 'menu' | 'rename' | 'icon' | 'delete' = 'menu'): 
   first?.focus();
   if (first instanceof HTMLInputElement) first.select();
 }
+/** The 16 icons to choose from for a page, for the mark's menu and for the list in settings. */
+function icons(p: Page, done: () => void): HTMLElement {
+  const g = node('div', { className: 'pg-icons' });
+  for (const name of ICONS) {
+    const b = node('button', { type: 'button', innerHTML: draw?.(name) ?? '', title: name, onclick: () => ((p.ic = name), savePages(), app.apply(), done()) });
+    b.setAttribute('aria-label', name);
+    b.setAttribute('aria-pressed', String((p.ic || ICONS[p.n]) === name));
+    g.append(b);
+  }
+  return g;
+}
 function close(): void {
   if (menu.hidden) return;
   menu.hidden = true;
@@ -267,10 +284,10 @@ rail.addEventListener('contextmenu', (e) => {
 });
 document.addEventListener('pointerdown', (e) => !menu.contains(e.target as Node) && (menu.hidden = true));
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !menu.hidden) {
-    e.stopPropagation();
-    close();
-  }
+  if (e.key !== 'Escape' || (menu.hidden && pick < 0)) return;
+  e.stopPropagation();
+  if (menu.hidden) choose(-1);
+  else close();
 }, true);
 
 let timer: ReturnType<typeof setTimeout> | undefined, undo: (() => void) | null = null;
@@ -287,13 +304,24 @@ toast.lastElementChild!.addEventListener('click', () => {
   undo?.();
 });
 
-/* ---------- The page list in settings (Page tab). The other page settings are in the panel's own markup. ---------- */
+/* ---------- The page list in settings (Pages). The other page settings are in the panel's own markup. ---------- */
 const ARROW = (d: string) => `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-export function list(): void {
+/** The page whose icons are open in the list, or -1. */
+let pick = -1;
+function choose(n: number): void {
+  const was = pick;
+  pick = n === pick ? -1 : n;
+  list(true);
+  // Focus goes to the icon in use, or back to the page's button once the icons close.
+  (document.querySelector<HTMLElement>('#pgList [aria-pressed="true"]') ?? document.querySelector<HTMLElement>(`#pgList [data-n="${was < 0 ? n : was}"] button`))?.focus();
+}
+export function list(force = false): void {
   const ol = document.getElementById('pgList');
-  if (!ol || ol.contains(document.activeElement)) return;
+  if (!ol || (!force && ol.contains(document.activeElement))) return;
+  // With pages shown as icons, each page has a button with its icon, and pressing it lists the icons under that page.
+  const ic = app.s.pgMarks === 'icon' && draw;
   ol.replaceChildren(
-    ...app.pages.map((p, i) => {
+    ...app.pages.flatMap((p, i) => {
       const li = node('li');
       li.dataset.n = String(p.n);
       const f = node('input', { className: 'mini grow', value: nameOf(p), maxLength: 12 });
@@ -307,7 +335,11 @@ export function list(): void {
       li.append(f, btn(ARROW('M7 11V3M3.5 6.5 7 3l3.5 3.5'), `Move ${nameOf(p)} up`, () => move(i, -1), i === 0),
         btn(ARROW('M7 3v8M3.5 7.5 7 11l3.5-3.5'), `Move ${nameOf(p)} down`, () => move(i, 1), i === app.pages.length - 1),
         btn(ARROW('m3.5 3.5 7 7M10.5 3.5l-7 7'), `Delete ${nameOf(p)}`, () => remove(p.n)));
-      return li;
+      if (!ic) return [li];
+      const b = btn(ic(p.ic || ICONS[p.n]), `Icon of ${nameOf(p)}. Change icon`, () => choose(p.n));
+      b.setAttribute('aria-expanded', String(pick === p.n));
+      li.prepend(b);
+      return pick === p.n ? [li, node('li', {}, [icons(p, () => choose(p.n))])] : [li];
     }),
   );
 }

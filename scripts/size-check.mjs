@@ -9,7 +9,8 @@ const DIST = 'dist';
 const FIRST_PAINT_BUDGET = 25 * 1024;
 // Raised from 45 KB for the Daily photo choice and the photo browser's button (plan, Online photos; Rahat, 4 December 2026),
 // then to 51 KB for 0.16.0: link suggestions in the bar, the first-run card, Find a setting and the storage meter (review, 5 December 2026).
-const TOTAL_BUDGET = 51 * 1024;
+// then to 53 KB for 0.17.0: the settings redesign, a home list and nine screens in place of tabs (plan, Settings redesign; Rahat, 9 December 2026).
+const TOTAL_BUDGET = 53 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -59,7 +60,8 @@ const LAYOUT_BUDGET = 4 * 1024;
 // The page bar loads only when there are two or more pages, and its icons only with Icons on. Both count in all code,
 // and each has its own line too (plan, Pages, steps 38 to 40).
 const PAGES = ['assets/pages.js', 'assets/pages.css'];
-const PAGES_BUDGET = 5.5 * 1024; // Raised from 4 KB by Rahat, 3 December 2026.
+// Raised from 4 KB by Rahat on 3 December 2026, then from 5.5 KB for page icons in the settings list and the page slide (9 December 2026).
+const PAGES_BUDGET = 6 * 1024;
 const PG_ICONS = ['assets/pgicons.js'];
 const PG_ICONS_BUDGET = 1.5 * 1024;
 const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT];
@@ -97,7 +99,7 @@ for (const f of firstPaint) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
 console.log(`  ${'total'.padEnd(34)} ${kb(fp)} of ${kb(FIRST_PAINT_BUDGET)}`);
 console.log('Loaded on demand (gzip):');
 for (const f of code.filter((f) => !firstPaint.includes(f))) console.log(`  ${f.padEnd(34)} ${kb(gz(f))}`);
-console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`);
+console.log(`All code: ${kb(all)} of ${kb(TOTAL_BUDGET)}`, process.env.BYTES ? all : "");
 if (files.includes(SCENES)) {
   console.log(`Scene drawings, loaded only when a scene is used: ${kb(gz(SCENES))} of ${kb(SCENES_BUDGET)}`);
   if (gz(SCENES) > SCENES_BUDGET) problems.push(`${SCENES} is ${kb(gz(SCENES))}, over ${kb(SCENES_BUDGET)}`);

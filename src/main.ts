@@ -318,7 +318,7 @@ document.addEventListener('paste', (e) => {
 addEventListener('nexchrome:full', () => {
   const more = node('button', { type: 'button', className: 'linkish', textContent: 'See storage' });
   const t = node('p', { className: 'toast surface', role: 'alert' }, ['Sync storage is full, so your last change was not saved. ', more]);
-  more.addEventListener('click', () => void loadPanel().then((m) => (m.showTab('more'), m.togglePanel(true))));
+  more.addEventListener('click', () => void loadPanel().then((m) => m.togglePanel(true, 'more')));
   t.addEventListener('click', () => t.remove());
   stage.append(t);
 });
@@ -326,10 +326,7 @@ addEventListener('nexchrome:full', () => {
 addBtn.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(-1)));
 gear.addEventListener('click', () => void loadPanel().then((m) => m.togglePanel()));
 $('emptyOpen').addEventListener('click', () =>
-  void loadPanel().then((m) => {
-    m.showTab('page');
-    m.togglePanel(true);
-  }),
+  void loadPanel().then((m) => m.togglePanel(true, 'home')),
 );
 
 /* ---------- Start ---------- */

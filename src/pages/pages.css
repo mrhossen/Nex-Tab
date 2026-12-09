@@ -43,12 +43,14 @@
   .stage[data-pages]:not([data-pg-side="right"]) .center { padding-left: 40px; }
   .stage[data-pages][data-pg-side="right"] .center { padding-right: 40px; }
 }
-/* Changing page: the page slides 12 px and fades in, from the side it came from. The background and dock stay. */
-@keyframes pg-d { from { opacity: 0; translate: 0 12px; } }
-@keyframes pg-u { from { opacity: 0; translate: 0 -12px; } }
-.stage[data-turn="d"] .center, .stage[data-turn="d"] .widgets { animation: pg-d .16s ease-out; }
-.stage[data-turn="u"] .center, .stage[data-turn="u"] .widgets { animation: pg-u .16s ease-out; }
-@media (prefers-reduced-motion: reduce) { .stage[data-turn] .center, .stage[data-turn] .widgets { animation-name: none; } .pg-mark i, .pg-mark { transition: none; } }
+/* Changing page: the page on screen slides off toward the edge it came from and the next one follows it in. Only its
+   place moves, so glass keeps its blur. The background, the dock and the page bar stay. */
+@keyframes pg-o { to { translate: 0 var(--to, -100vh); } }
+@keyframes pg-i { from { translate: 0 var(--from, 100vh); } }
+.stage[data-turn$="o"] :is(.center, .widgets) { animation: pg-o .14s cubic-bezier(.5, 0, 1, .6) forwards; }
+.stage[data-turn="d"] :is(.center, .widgets), .stage[data-turn="u"] :is(.center, .widgets) { animation: pg-i .28s cubic-bezier(0, .55, .2, 1); }
+.stage[data-turn^="u"] { --to: 100vh; --from: -100vh; }
+@media (prefers-reduced-motion: reduce) { .pg-mark i, .pg-mark { transition: none; } }
 
 /* The mark's menu and the Undo toast. */
 .pg-menu { position: absolute; z-index: 7; min-width: 150px; padding: 5px; border-radius: 12px; font-size: 13.5px; }
@@ -67,11 +69,14 @@
 .pg-toast button[hidden] { display: none; }
 
 /* The page list in settings. */
-#pgOpts:not([hidden]) { display: contents; }
-#pgOpts > .group { padding: 12px 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
-.pg-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pg-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pg-list li { display: flex; align-items: center; gap: 4px; }
 .pg-list .icon-btn { flex: none; width: 30px; height: 30px; background: none; }
 .pg-list .icon-btn:hover:not(:disabled) { background: var(--seg-track); color: var(--ink); }
 .pg-list .icon-btn:disabled { opacity: .3; }
-.pg-list .icon-btn:first-child:has(svg[width="18"]) { color: var(--ink); border: 1px solid var(--surface-edge); }
+.pg-list [aria-expanded] { width: 34px; height: 34px; border-radius: 9px; color: var(--ink); border: 1px solid var(--surface-edge); }
+.pg-list [aria-expanded="true"] { background: var(--accent-soft); }
+.pg-list .pg-icons { flex: 1; grid-template-columns: repeat(8, 1fr); padding: 6px; border-radius: 12px; background: var(--seg-track); }
+.pg-list .pg-icons button { width: auto; height: 32px; }
+.pg-icons button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.pg-icons button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

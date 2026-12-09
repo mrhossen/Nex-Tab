@@ -378,7 +378,7 @@ Rahat asked to remove the credit line and show the credit from an icon on hover 
 text in the corner is gone. A photo from Wikimedia Commons now shows a small camera beside the gear, at the same
 faded strength as the gear. Pointing at it, or reaching it with Tab, shows a card with the title in bold and the
 author, licence and "Wikimedia Commons" under it, wrapped so nothing is cut off. A click still opens the photo's
-page on Commons, and the Look tab still shows the credit under Your photos.
+page on Commons, and settings still show the credit under Your photos.
 
 **Licence.** CC BY and CC BY-SA ask for a credit that is reasonable for the medium. The credit stays one hover or
 one click away on the page, is always in the page text for screen readers (`aria-label`), and links to the source,
@@ -388,3 +388,38 @@ which is how many wallpaper and new tab pages credit photos.
 runs under the camera.
 
 **Weight.** First paint 24.6 of 25 KB (+0.1 KB), all code 50.8 of 51 KB, wallpaper 7.9 of 8 KB.
+
+## Settings as a home list (0.17.0)
+
+Rahat asked for settings that are friendlier and easier (9 December 2026), then for an icon choice per page in
+settings, a smooth move between pages, and for the dock's + button to go.
+
+**Home and screens.** The five tabs are gone. Settings open on a home list of nine rows (Background, Greeting,
+Search bar, Bookmarks, Dock, Widgets, Pages, Layout, More), each with an icon and a line that says what is set
+now. Greeting, Search bar, Bookmarks and Dock carry their on/off switch on the row and again in the header of
+their screen; a screen that is off greys out. A row opens its screen with a short slide, Back or Escape returns,
+and the panel reopens where you left it within the tab. Theme and Light or dark stay at the top of the
+home list. Find a setting shows every match under its screen's name.
+
+**Choices as pictures.** Theme, layout, bookmark shape and tile color, and the dock's background are drawn
+choices (`.picks`, glyphs in CSS). Background splits into Colors, Scenes and Photos. The Photo tile is gone: a
+photo is picked from the Photos list.
+
+**Reset.** Every screen ends with "Reset this page" and More holds "Reset all settings". Both show an Undo strip
+for 9 seconds.
+
+**Page icons.** With Show pages as Icons, each row of the pages list has an icon button that opens the same 16
+icons as the rail's menu.
+
+**Page slide.** Switching pages moves the old page out (0.14 s) and the new one in (0.28 s), up or down by
+direction. It is two steps, not one overlapping slide: keeping a copy of the old page on screen needs
+`view-transition-name` or an opacity layer, and both drop the glass blur of everything inside. Only `transform`
+moves. A second press during a move counts from the page being moved to. None with reduced motion.
+
+**Dock.** The + at the end of the dock is gone; bookmarks are dragged in or sent with Move to dock. The dock's
+screen says "Same look as my bookmarks" in place of two Match choices.
+
+**Tests.** `go(page, pane)` in `tests/e2e/fixtures.ts` opens a settings screen.
+
+**Weight.** All code 51 to 53 KB (52.9 used, 63 bytes spare), page bar 5.5 to 6 KB (5.6 used), first paint
+unchanged at 24.6 of 25 KB.
