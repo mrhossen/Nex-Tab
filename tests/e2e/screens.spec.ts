@@ -258,6 +258,9 @@ test('wallpaper-potd', async ({ newtab, context }) => {
   await newtab.locator('#credit').waitFor();
   await newtab.waitForTimeout(600);
   await newtab.screenshot({ path: `${dir}/wallpaper-potd.png` });
+  await newtab.hover('#credit');
+  await newtab.waitForTimeout(400);
+  await newtab.screenshot({ path: `${dir}/wallpaper-credit.png` });
 });
 
 // The photo browser, with drawn pictures in place of Wikimedia's.

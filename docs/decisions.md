@@ -323,7 +323,7 @@ CC BY or CC BY-SA; the licence is checked again from the live reply before a pho
 notice comes before the first request. Categories on the left, a grid of 330 px thumbnails, a search box, and a
 bar for the chosen photo with its title, author, licence, a link to its Commons page and Use this photo. Using a
 photo downloads it once at 1920 or 3840 px, shrinks it like an uploaded photo and saves it in Your photos with
-its credit, which shows in the credit pill and in the Look tab. Your photos holds 12 now, up from 6.
+its credit, which shows in the corner (a pill until 0.16.1, a camera icon since) and in the Look tab. Your photos holds 12 now, up from 6.
 
 **More from Wikimedia and search.** More asks for featured pictures in the category in a random order, 24 at a
 time, wallpaper size and shape only (at least 2560 x 1440, 1.3 to 2.2 wide for 1 high), free licences only, no
@@ -371,3 +371,20 @@ From the review of 0.15.0 (5 December 2026). Rahat said build to the suggested s
   (tap again to remove), "Add your most visited" (asks for topSites, gives it back after unless a Most visited
   widget needs it), and a name. Page tests start past it; the first-run tests clear the flag.
 - **Weight.** All code 46 to 51 KB (50.7 used); first paint 24.5 of 25 KB.
+
+## Photo credit icon (0.16.1)
+
+Rahat asked to remove the credit line and show the credit from an icon on hover (9 December 2026). The pill of
+text in the corner is gone. A photo from Wikimedia Commons now shows a small camera beside the gear, at the same
+faded strength as the gear. Pointing at it, or reaching it with Tab, shows a card with the title in bold and the
+author, licence and "Wikimedia Commons" under it, wrapped so nothing is cut off. A click still opens the photo's
+page on Commons, and the Look tab still shows the credit under Your photos.
+
+**Licence.** CC BY and CC BY-SA ask for a credit that is reasonable for the medium. The credit stays one hover or
+one click away on the page, is always in the page text for screen readers (`aria-label`), and links to the source,
+which is how many wallpaper and new tab pages credit photos.
+
+**Dock.** With a dock at the bottom, the dock keeps 108 px clear at each side while a credit shows, so it never
+runs under the camera.
+
+**Weight.** First paint 24.6 of 25 KB (+0.1 KB), all code 50.8 of 51 KB, wallpaper 7.9 of 8 KB.

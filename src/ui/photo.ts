@@ -179,18 +179,21 @@ function dailyDue(): boolean {
 }
 
 export const creditLine = (c: Credit): string => [c.title, c.by && 'by ' + c.by, c.license].filter(Boolean).join(' · ') + ' · Wikimedia Commons';
-/** The small credit line in the bottom corner, for a photo from Wikimedia Commons. */
+/** The credit of a photo from Wikimedia Commons: a small camera beside the gear. Hover or focus shows the title,
+    author and licence, and a click opens the photo's page. The text is always in the page for screen readers. */
 function showCredit(m: PhotoMeta | null): void {
   let el = document.getElementById('credit') as HTMLAnchorElement | null;
   if (!m?.credit) return el?.remove();
   if (!el) {
     el = Object.assign(document.createElement('a'), { id: 'credit', className: 'credit', target: '_blank', rel: 'noopener noreferrer' });
+    el.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h2.2l1.5-2.2h6.6L16.8 7H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.4"/></svg><span><b></b><i></i></span>';
     stage.append(el);
   }
-  const c = m.credit;
+  const c = m.credit, [title, rest] = el.lastChild!.childNodes;
   el.href = c.url;
-  el.textContent = creditLine(c);
-  el.title = "Open this photo's page on Wikimedia Commons.";
+  el.ariaLabel = 'Photo credit: ' + creditLine(c);
+  title.textContent = c.title;
+  rest.textContent = creditLine({ ...c, title: '' });
 }
 
 /* ---------- On screen ---------- */

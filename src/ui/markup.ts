@@ -31,7 +31,7 @@ const LOOK =
     item(sw('photoTint', 'Match colors to photo') + note('Buttons, switches and the glass pick up the main color of your photo.'), ' data-glass-only data-photo-only') +
     item('<div class="row"><span class="note">Free photos from Wikimedia Commons, in 12 categories. Nothing is downloaded until you open them.</span><button class="reset" data-browse type="button">Browse free photos</button></div>') +
     item('<div class="row"><label class="group-label" for="daily">Daily photo</label><select class="mini" id="daily"><option value="off">Off<option value="potd">Picture of the day' + CATS.map(([v, n]) => `<option value="${v}">${n}`).join('') + '</select></div>' +
-      note('A new photo each day from Wikimedia Commons, with its credit in the corner: its picture of the day, or one from a category. Choosing one downloads it from Wikimedia, which sees your IP address.')),
+      note('A new photo each day from Wikimedia Commons: its picture of the day, or one from a category. The camera in the corner shows its credit. Choosing one downloads it from Wikimedia, which sees your IP address.')),
     ' data-glass-only') +
   sect('Colors',
     item('<div class="swatches" id="swatches" role="radiogroup" aria-label="Background colors"></div>') +

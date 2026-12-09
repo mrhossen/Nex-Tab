@@ -1,6 +1,6 @@
 # Nex Tab privacy policy
 
-_Last updated: 5 December 2026_
+_Last updated: 9 December 2026_
 
 Nex Tab does not collect, sell or share any data. It makes no network requests of its own, except for
 free photos from Wikimedia Commons (the photo browser and Daily photo), which stay off until you open
@@ -48,7 +48,8 @@ both talk to Wikimedia only: `commons.wikimedia.org` for the list of photos and 
   https://foundation.wikimedia.org/wiki/Policy:Privacy_policy.
 - The daily picture, photos you chose, their credits and, for up to a week, the list of extra photos
   you loaded in a category are kept on this computer (IndexedDB and local storage) and reused offline.
-- Every photo shows its title, author and licence, with a link to its page on Wikimedia Commons. Only
+- Every free photo keeps its title, author and licence. A small camera icon in the corner shows them
+  when you point at it and opens the photo's page on Wikimedia Commons; the Look tab shows them too. Only
   photos in the public domain or under a CC0, CC BY or CC BY-SA licence are offered. Photos under
   "More from Wikimedia" and in search results come straight from Wikimedia and are not reviewed by
   Nex Tab.

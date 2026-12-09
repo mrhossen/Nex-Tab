@@ -795,7 +795,9 @@ test.describe('wallpaper', () => {
     await expect(newtab.locator('#daily')).toHaveValue('off');
     await newtab.selectOption('#daily', 'potd');
     await expect(newtab.locator('#wall')).toHaveAttribute('data-bg', 'photo');
-    await expect(newtab.locator('#credit')).toHaveText('Green hills · by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
+    await expect(newtab.locator('#credit')).toHaveAttribute('aria-label', 'Photo credit: Green hills · by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
+    await expect(newtab.locator('#credit b')).toHaveText('Green hills');
+    await expect(newtab.locator('#credit i')).toHaveText('by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
     await expect(newtab.locator('#credit')).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Green_Hills.jpg');
     await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
     expect(asked.length).toBe(3);
@@ -803,7 +805,19 @@ test.describe('wallpaper', () => {
     // Cached for the day: a new tab asks nothing.
     await newtab.reload();
     await expect.poll(() => photoVar(newtab)).toMatch(/^url\("blob:/);
+    // The credit is a small camera beside the gear. Its text shows on hover and on keyboard focus.
     await expect(newtab.locator('#credit')).toBeVisible();
+    await expect(newtab.locator('#credit span')).toBeHidden();
+    await newtab.hover('#credit');
+    await expect(newtab.locator('#credit span')).toBeVisible();
+    await expect(newtab.locator('#credit span')).toHaveCSS('opacity', '1');
+    await newtab.mouse.move(300, 300);
+    await expect(newtab.locator('#credit span')).toBeHidden();
+    await newtab.locator('#credit').focus();
+    await newtab.keyboard.press('Shift+Tab');
+    await newtab.keyboard.press('Tab');
+    await expect(newtab.locator('#credit span')).toBeVisible();
+    await newtab.locator('#credit').blur();
     expect(asked.length).toBe(3);
     expect(new URL(asked[1]).searchParams.get('iiurlwidth')).toBe('1920');
     expect(asked[2]).toContain('https://thumb.wikimedia.org/');
@@ -811,7 +825,7 @@ test.describe('wallpaper', () => {
     await newtab.click('#gear');
     await expect(newtab.locator('#daily')).toHaveValue('potd');
     await newtab.selectOption('#daily', 'space');
-    await expect(newtab.locator('#credit')).toHaveText('From space · by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
+    await expect(newtab.locator('#credit b')).toHaveText('From space');
     expect(asked.length).toBe(5);
     expect(new URL(asked[3]).searchParams.get('titles')).toMatch(/^File:.+\.jpg$/);
     await expect.poll(() => newtab.evaluate(async () => ((await chrome.storage.sync.get('settings')).settings as { potd: boolean; daily: string }))).toMatchObject({ potd: true, daily: 'space' });
@@ -916,7 +930,7 @@ test.describe('wallpaper', () => {
     await newtab.keyboard.press('Escape');
     await expect(newtab.locator('#pb')).toBeHidden();
     // The saved photo is in Your photos with its credit, and the corner shows it too.
-    await expect(newtab.locator('#credit')).toHaveText(/ · by Jo Doe · CC BY-SA 4\.0 · Wikimedia Commons$/);
+    await expect(newtab.locator('#credit i')).toHaveText('by Jo Doe · CC BY-SA 4.0 · Wikimedia Commons');
     await newtab.click('#gear');
     await expect(newtab.locator('#wpLib .wp-th')).toHaveCount(1);
     await expect(newtab.locator('#wpCredit a')).toHaveText(/ · by Jo Doe · CC BY-SA 4\.0 · Wikimedia Commons$/);
