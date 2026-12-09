@@ -428,3 +428,28 @@ unchanged at 24.6 of 25 KB.
 dock on and two pages: Remove, Move to bookmarks, Move to page, Cancel and Save do not fit in 340 px. Remove is now
 a trash icon, and the two move controls are one "Move to" menu (`#bmPage`) that lists Dock, or Bookmarks from the
 dock, and the other pages. All code 53.0 of 53 KB (7 bytes spare).
+
+## Ready-made site icons (0.18.0)
+
+Rahat asked for the bookmark form to offer an icon from our list of popular sites when the site is in it (9 December
+2026). This builds the icon half of the Popular sites plan (the way Rahat chose on 5 December: one-color icons that
+ship with the extension). The sites browser, the bulk "use library icons" button and the welcome card are not built.
+
+- **Files.** `npm run sites` (`scripts/sites.mjs`) reads `scripts/sites/site-list.txt` and copies each site's drawing
+  from Simple Icons 16.39.0 (CC0, pinned as a dev dependency) to `public/sites/<name>.svg`, 185 files, 170 KB on
+  disk. Each is one plain path; the size check and a unit test refuse anything else. It also writes
+  `src/sites/data.ts`: host, icon name and color for each site. Jira waits (its address has a path), and sites
+  with no drawing in Simple Icons have none here: no logo is drawn by hand. Both outputs are committed, so a build
+  does not need the script.
+- **Bookmark.** A new field `si` holds the icon's name, and the site's color goes in the existing `bg`. Order on a
+  tile: uploaded icon, ready-made icon, Chrome's site icon, letter. The tile shows the drawing as a CSS mask filled
+  with the tile's text color, so it is white or dark to suit the color under it, and follows the theme when the
+  bookmark has no color. If the file is gone (a brand removed in a later version) the letter shows.
+- **Form.** `src/sites/sitelist.ts` (2.2 KB, its own 3 KB line) loads with the form. When the address is a site in
+  the list, also with another first word such as m.youtube.com, the Icon row shows "Ready-made icon". Picking it
+  sets the site's color; "Use site icon" goes back and restores the color the bookmark had. It is a choice, never
+  applied on its own.
+- **Trademarks.** Shape unchanged, shortcut use only, one file per brand so one can be removed the same day, and a
+  "not affiliated" line in the README and the store listing.
+- **Weight.** First paint 24.6 to 24.7 of 25 KB. All code 53 to 54 KB (53.4 used). The zip grows by about 100 KB.
+

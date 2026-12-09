@@ -7,6 +7,8 @@ export interface Bookmark {
   key?: string;
   /** Id of an icon uploaded on this device (see core/icons.ts). */
   ic?: string;
+  /** Name of a ready-made icon, a file in sites/ (see sites/sitelist.ts). An uploaded icon wins over it. */
+  si?: string;
   /** Background color of this bookmark's tile, as #rrggbb. */
   bg?: string;
   /** Size of the icon inside the tile, in percent (50 to 150). */
@@ -31,6 +33,7 @@ export function cleanItems(arr: unknown): Bookmark[] {
     const item: Bookmark = { name: b.name.slice(0, 24), url: b.url.slice(0, 2048) };
     if (typeof b.key === 'string' && KEY_RE.test(b.key)) item.key = b.key;
     if (typeof b.ic === 'string' && /^[a-z0-9]{8}$/.test(b.ic)) item.ic = b.ic;
+    if (typeof b.si === 'string' && /^[a-z0-9_]{1,40}$/.test(b.si)) item.si = b.si;
     if (typeof b.bg === 'string' && /^#[0-9a-f]{6}$/i.test(b.bg)) item.bg = b.bg.toLowerCase();
     if (typeof b.sc === 'number' && Number.isFinite(b.sc)) {
       const sc = Math.min(150, Math.max(50, Math.round(b.sc / 10) * 10));

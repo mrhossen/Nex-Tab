@@ -1228,6 +1228,74 @@ test('a bookmark can have its own uploaded icon, kept on this device', async ({ 
   expect(await newtab.evaluate((ic) => chrome.storage.local.get('ic_' + ic).then((r) => Object.keys(r).length), saved.ic)).toBe(0);
 });
 
+test('a site in the list offers its ready-made icon, with the site\'s color', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com'), bm('GitHub', 'https://github.com')] } });
+  // A site that is not in the list gets no offer.
+  await newtab.locator('.tile-wrap').first().hover();
+  await newtab.getByRole('button', { name: 'Edit Alpha' }).click();
+  await expect(newtab.locator('#bmIconPick')).toBeVisible();
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  // Typing an address from the list brings the offer, and leaving that address takes it away.
+  await newtab.fill('#bmUrl', 'www.youtube.com');
+  await expect(newtab.locator('#bmIconLib')).toBeVisible();
+  await newtab.fill('#bmUrl', 'alpha.example.com');
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  await newtab.click('#bmCancel');
+  await newtab.locator('.tile-wrap').nth(1).hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(newtab.locator('#bmIconLib')).toHaveText('Ready-made icon');
+  // The row of icon buttons stays inside the dialog.
+  const row = (await newtab.locator('.icon-row').boundingBox())!;
+  const lib = (await newtab.locator('#bmIconLib').boundingBox())!;
+  expect(lib.x + lib.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
+  await newtab.click('#bmIconLib');
+  await expect(newtab.locator('#bmIconPrev .prev-si')).toBeVisible();
+  await expect(newtab.locator('#bmIconPrev')).toHaveCSS('background-color', 'rgb(24, 23, 23)');
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  await expect(newtab.locator('#bmIconClear')).toBeVisible();
+  await newtab.click('#bmSave');
+  const icon = newtab.locator('.tile-wrap').nth(1).locator('.tile-icon');
+  await expect(icon.locator('.tile-si')).toBeVisible();
+  await expect(icon).toHaveCSS('background-color', 'rgb(24, 23, 23)');
+  await expect(icon.locator('.tile-si')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  expect(await icon.locator('.tile-si').evaluate((el) => getComputedStyle(el).maskImage)).toContain('sites/github.svg');
+  await expect(icon.locator('.tile-letter')).toBeHidden();
+  await expect(icon.locator('.tile-fav:not(.tile-si)')).toHaveCount(0);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: { si?: string; bg?: string }[] }).items[1]))).toMatchObject({ si: 'github', bg: '#181717' });
+  // The drawing is a file of the extension, so it is there after a reload with nothing fetched from outside.
+  await newtab.reload();
+  await expect(icon.locator('.tile-si')).toBeVisible();
+  expect(await newtab.evaluate(() => fetch('sites/github.svg').then((r) => r.ok))).toBe(true);
+  // Use site icon goes back, and takes the site's color with it.
+  await newtab.locator('.tile-wrap').nth(1).hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(newtab.locator('#bmIconPrev .prev-si')).toBeVisible();
+  await newtab.click('#bmIconClear');
+  await expect(newtab.locator('#bmIconPrev .prev-si')).toHaveCount(0);
+  await expect(newtab.locator('#bmIconLib')).toBeVisible();
+  await newtab.click('#bmSave');
+  await expect(icon.locator('.tile-si')).toHaveCount(0);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: object[] }).items[1]))).toEqual({ name: 'GitHub', url: 'https://github.com' });
+});
+
+test('a ready-made icon whose file is gone shows the letter, and an upload wins over it', async ({ newtab }) => {
+  await seed(newtab, { set0: { name: 'Home', items: [{ ...bm('Alpha', 'https://alpha.example.com'), si: 'nosuchicon' }, { ...bm('GitHub', 'https://github.com'), si: 'github', bg: '#181717' }] } });
+  await newtab.reload();
+  const first = newtab.locator('.tile-wrap').first().locator('.tile-icon');
+  await expect(first.locator('.tile-si')).toHaveCount(0);
+  await expect(first.locator('.tile-letter')).toBeVisible();
+  await newtab.locator('.tile-wrap').nth(1).hover();
+  await newtab.getByRole('button', { name: 'Edit GitHub' }).click();
+  await newtab.setInputFiles('#bmIconFile', { name: 'red.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e33"/></svg>') });
+  await expect(newtab.locator('#bmIconPrev img')).toBeVisible();
+  await expect(newtab.locator('#bmIconLib')).toBeHidden();
+  await newtab.click('#bmSave');
+  const second = newtab.locator('.tile-wrap').nth(1);
+  await expect(second.locator('.tile-own')).toHaveCount(1);
+  await expect(second.locator('.tile-si')).toHaveCount(0);
+  await expect.poll(() => newtab.evaluate(() => chrome.storage.sync.get('set0').then((r) => (r.set0 as { items: { si?: string }[] }).items[1].si))).toBeUndefined();
+});
+
 test('a bookmark can have its own background color and icon size', async ({ newtab }) => {
   await seed(newtab, { set0: { name: 'Home', items: [bm('Alpha', 'https://alpha.example.com')] } });
   await newtab.locator('.tile-wrap').hover();

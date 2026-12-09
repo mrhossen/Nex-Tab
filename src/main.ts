@@ -67,6 +67,7 @@ function makeTile(b: Bookmark, i: number, where: Where): HTMLLIElement {
   icon.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
   styleTileIcon(icon, b);
   if (b.ic && ownIcons[b.ic]) addOwnIcon(icon, ownIcons[b.ic]);
+  else if (b.si) addSiteIcon(icon, b.si);
   else if (s.bmIcon === 'site') addIcon(icon, b.url);
   a.append(icon, node('span', { className: 'tile-name', textContent: b.name }));
   const edit = node('button', { type: 'button', className: 'tile-edit surface' });
@@ -108,6 +109,16 @@ onIconChange((ids) => {
 function addOwnIcon(icon: HTMLElement, src: string): void {
   icon.classList.add('has-fav', 'has-own');
   icon.append(node('img', { className: 'tile-own', alt: '', draggable: false, src }));
+}
+
+/** A ready-made icon: a one-color drawing from sites/, shown in the tile's text color. */
+function addSiteIcon(icon: HTMLElement, si: string): void {
+  const src = `sites/${si}.svg`;
+  const el = node('span', { className: 'tile-fav tile-si' });
+  el.style.mask = `url(${src}) center/contain no-repeat`;
+  icon.prepend(el);
+  // A drawing that is no longer shipped gives the letter back.
+  node('img', { src }).onerror = () => el.remove();
 }
 
 function addIcon(icon: HTMLElement, url: string): void {

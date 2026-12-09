@@ -306,7 +306,8 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 .tile-wrap.dragging { opacity: .35; }
 .tile-wrap.drop-before::before { content: ""; position: absolute; left: -5px; top: 8px; width: 2px; height: var(--icon); border-radius: 2px; background: var(--accent); }
 /* The fallback letter sits under the site icon until the icon is known to be real. */
-.tile-icon.has-fav .tile-letter { visibility: hidden; }
+.tile-icon.has-fav .tile-letter, .tile-si + .tile-letter { visibility: hidden; }
+.tile-si { background: currentColor; }
 /* A bookmark's own icon size and color, set in its editor. */
 .tile-letter, .tile-fav, .tile-own { scale: var(--ic-sc, 1); }
 .tile-icon[style*="--ic-sc"] { overflow: hidden; }

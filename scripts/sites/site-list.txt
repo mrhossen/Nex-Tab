@@ -1,0 +1,266 @@
+# Popular sites library: first list (plan of 5 December 2026)
+# name | address | Simple Icons 16.39.0 icon name (empty = no ready icon) | color
+# Colors with an icon name come from Simple Icons. Colors without one are guesses to confirm in build step 46.
+
+## Everyday
+Google | google.com | google | #4285f4
+Gmail | mail.google.com | gmail | #ea4335
+Google Drive | drive.google.com | googledrive | #4285f4
+Google Maps | maps.google.com | googlemaps | #4285f4
+Google Docs | docs.google.com | googledocs | #4285f4
+Google Sheets | sheets.google.com | googlesheets | #34a853
+Google Slides | slides.google.com | googleslides | #fbbc04
+Google Calendar | calendar.google.com | googlecalendar | #4285f4
+Google Photos | photos.google.com | googlephotos | #4285f4
+Google Translate | translate.google.com | googletranslate | #4285f4
+Google Meet | meet.google.com | googlemeet | #00897b
+Google Keep | keep.google.com | googlekeep | #ffbb00
+Wikipedia | wikipedia.org | wikipedia | #000000
+DuckDuckGo | duckduckgo.com | duckduckgo | #de5833
+Bing | bing.com |  | #0c8484
+Yahoo | yahoo.com |  | #6001d2
+Outlook | outlook.live.com |  | #0078d4
+Proton Mail | mail.proton.me | protonmail | #6d4aff
+iCloud | icloud.com | icloud | #3693f3
+Dropbox | dropbox.com | dropbox | #0061ff
+AccuWeather | accuweather.com | accuweather | #ff6600
+The Weather Channel | weather.com |  | #1b4de4
+Speedtest | speedtest.net | speedtest | #141526
+iLovePDF | ilovepdf.com | ilovepdf | #e5322d
+Internet Archive | archive.org | internetarchive | #666666
+
+## Social and chat
+Facebook | facebook.com | facebook | #0866ff
+Instagram | instagram.com | instagram | #ff0069
+X | x.com | x | #000000
+TikTok | tiktok.com | tiktok | #000000
+Reddit | reddit.com | reddit | #ff4500
+Pinterest | pinterest.com | pinterest | #bd081c
+LinkedIn | linkedin.com |  | #0a66c2
+Threads | threads.com | threads | #000000
+Snapchat | snapchat.com | snapchat | #fffc00
+Tumblr | tumblr.com | tumblr | #36465d
+Bluesky | bsky.app | bluesky | #1185fe
+Mastodon | mastodon.social | mastodon | #6364ff
+Quora | quora.com | quora | #b92b27
+VK | vk.com | vk | #0077ff
+WhatsApp | web.whatsapp.com | whatsapp | #25d366
+Messenger | messenger.com | messenger | #0866ff
+Telegram | web.telegram.org | telegram | #26a5e4
+Discord | discord.com | discord | #5865f2
+Signal | signal.org | signal | #3b45fd
+Viber | viber.com | viber | #7360f2
+LINE | line.me | line | #00c300
+WeChat | wechat.com | wechat | #07c160
+Zoom | zoom.us | zoom | #0b5cff
+Slack | slack.com |  | #4a154b
+Microsoft Teams | teams.microsoft.com |  | #5b5fc7
+
+## AI
+ChatGPT | chatgpt.com |  | #0d0d0d
+Gemini | gemini.google.com | googlegemini | #8e75b2
+Claude | claude.ai | claude | #d97757
+Perplexity | perplexity.ai | perplexity | #1fb8cd
+Copilot | copilot.microsoft.com |  | #1f6feb
+DeepSeek | chat.deepseek.com | deepseek | #5786fe
+Mistral | chat.mistral.ai | mistralai | #fa520f
+Grok | grok.com |  | #111111
+Poe | poe.com | poe | #5d5cde
+NotebookLM | notebooklm.google.com | notebooklm | #000000
+Hugging Face | huggingface.co | huggingface | #ffd21e
+
+## Video and music
+YouTube | youtube.com | youtube | #ff0000
+Netflix | netflix.com | netflix | #e50914
+Twitch | twitch.tv | twitch | #9146ff
+Spotify | open.spotify.com | spotify | #1ed760
+YouTube Music | music.youtube.com | youtubemusic | #ff0000
+SoundCloud | soundcloud.com | soundcloud | #ff5500
+Prime Video | primevideo.com |  | #1399ff
+Disney+ | disneyplus.com |  | #113ccf
+Crunchyroll | crunchyroll.com | crunchyroll | #ff5e00
+HBO Max | hbomax.com | hbomax | #000000
+Apple TV | tv.apple.com | appletv | #000000
+Apple Music | music.apple.com | applemusic | #fa243c
+Vimeo | vimeo.com | vimeo | #1ab7ea
+Dailymotion | dailymotion.com | dailymotion | #0a0a0a
+IMDb | imdb.com | imdb | #f5c518
+Kick | kick.com | kick | #53fc19
+Bilibili | bilibili.com | bilibili | #00a1d6
+Deezer | deezer.com | deezer | #a238ff
+Tidal | tidal.com | tidal | #000000
+Letterboxd | letterboxd.com | letterboxd | #202830
+
+## Shopping
+Amazon | amazon.com |  | #ff9900
+eBay | ebay.com | ebay | #e53238
+AliExpress | aliexpress.com | aliexpress | #ff4747
+Alibaba | alibaba.com | alibabadotcom | #ff6a00
+Etsy | etsy.com | etsy | #f16521
+Shopee | shopee.com | shopee | #ee4d2d
+Temu | temu.com |  | #fb7701
+Walmart | walmart.com |  | #0053e2
+IKEA | ikea.com | ikea | #0058a3
+Target | target.com | target | #cc0000
+Zalando | zalando.com | zalando | #ff6900
+Rakuten | rakuten.com | rakuten | #bf0000
+Flipkart | flipkart.com |  | #2874f0
+Taobao | taobao.com | taobao | #e94f20
+SHEIN | shein.com |  | #111111
+
+## Work
+Notion | notion.so | notion | #000000
+Trello | trello.com | trello | #0052cc
+Canva | canva.com |  | #00c4cc
+Asana | asana.com | asana | #f06a6a
+Jira | atlassian.com/software/jira | jira | #0052cc
+ClickUp | clickup.com | clickup | #7b68ee
+Airtable | airtable.com | airtable | #18bfff
+Miro | miro.com | miro | #050038
+Linear | linear.app | linear | #5e6ad2
+Todoist | todoist.com | todoist | #e44332
+Evernote | evernote.com | evernote | #00a82d
+Calendly | calendly.com | calendly | #006bff
+Microsoft 365 | microsoft365.com |  | #d83b01
+Grammarly | grammarly.com | grammarly | #027e6f
+DeepL | deepl.com | deepl | #0f2b46
+Google Analytics | analytics.google.com | googleanalytics | #e37400
+WordPress | wordpress.com | wordpress | #21759b
+Shopify | shopify.com | shopify | #7ab55c
+Mailchimp | mailchimp.com | mailchimp | #ffe01b
+HubSpot | hubspot.com | hubspot | #ff7a59
+
+## Developer
+GitHub | github.com | github | #181717
+GitLab | gitlab.com | gitlab | #fc6d26
+Stack Overflow | stackoverflow.com | stackoverflow | #f58025
+npm | npmjs.com | npm | #cb3837
+MDN | developer.mozilla.org | mdnwebdocs | #000000
+Vercel | vercel.com | vercel | #000000
+Netlify | netlify.com | netlify | #000000
+Cloudflare | cloudflare.com | cloudflare | #f38020
+CodePen | codepen.io |  | #111111
+Docker Hub | hub.docker.com | docker | #6172ff
+DigitalOcean | digitalocean.com | digitalocean | #0080ff
+LeetCode | leetcode.com | leetcode | #ffa116
+HackerRank | hackerrank.com | hackerrank | #00ea64
+Kaggle | kaggle.com | kaggle | #20beff
+DEV | dev.to | devdotto | #0a0a0a
+W3Schools | w3schools.com | w3schools | #04aa6d
+freeCodeCamp | freecodecamp.org |  | #0a0a23
+GeeksforGeeks | geeksforgeeks.org | geeksforgeeks | #2f8d46
+Replit | replit.com | replit | #f26207
+CodeSandbox | codesandbox.io | codesandbox | #151515
+Postman | postman.com | postman | #ff6c37
+Supabase | supabase.com | supabase | #3fcf8e
+Firebase | firebase.google.com | firebase | #dd2c00
+Bitbucket | bitbucket.org | bitbucket | #0052cc
+
+## Design
+Figma | figma.com | figma | #f24e1e
+Behance | behance.net | behance | #1769ff
+Dribbble | dribbble.com | dribbble | #ea4c89
+Unsplash | unsplash.com | unsplash | #000000
+Pexels | pexels.com | pexels | #05a081
+Adobe | adobe.com |  | #eb1000
+Photopea | photopea.com | photopea | #18a497
+Flickr | flickr.com | flickr | #0063dc
+Imgur | imgur.com | imgur | #1bb76e
+GIPHY | giphy.com | giphy | #ff6666
+ArtStation | artstation.com | artstation | #13aff0
+DeviantArt | deviantart.com | deviantart | #05cc47
+Framer | framer.com | framer | #0055ff
+Webflow | webflow.com | webflow | #146ef5
+
+## Freelance and jobs
+Upwork | upwork.com | upwork | #6fda44
+Fiverr | fiverr.com | fiverr | #1dbf73
+Freelancer | freelancer.com | freelancer | #29b2fe
+Envato | envato.com | envato | #87e64b
+99designs | 99designs.com | 99designs | #fe5f50
+Indeed | indeed.com | indeed | #003a9b
+Glassdoor | glassdoor.com | glassdoor | #00a162
+
+## Learning
+Udemy | udemy.com | udemy | #a435f0
+Coursera | coursera.org | coursera | #0056d2
+Khan Academy | khanacademy.org | khanacademy | #14bf96
+Duolingo | duolingo.com | duolingo | #58cc02
+edX | edx.org | edx | #02262b
+Codecademy | codecademy.com | codecademy | #1f4056
+Skillshare | skillshare.com | skillshare | #00ff84
+Quizlet | quizlet.com | quizlet | #4255ff
+Udacity | udacity.com | udacity | #02b3e4
+Google Classroom | classroom.google.com | googleclassroom | #0f9d58
+Google Scholar | scholar.google.com | googlescholar | #4285f4
+
+## News and reading
+BBC | bbc.com |  | #111111
+CNN | cnn.com | cnn | #cc0000
+The Guardian | theguardian.com | theguardian | #052962
+The New York Times | nytimes.com | newyorktimes | #000000
+The Washington Post | washingtonpost.com | thewashingtonpost | #231f20
+Al Jazeera | aljazeera.com |  | #fa9000
+Reuters | reuters.com |  | #ff8000
+Google News | news.google.com | googlenews | #174ea6
+Medium | medium.com | medium | #000000
+Substack | substack.com | substack | #ff6719
+Goodreads | goodreads.com | goodreads | #1e1914
+Wattpad | wattpad.com | wattpad | #ff500a
+Fandom | fandom.com | fandom | #fa005a
+
+## Money and travel
+PayPal | paypal.com | paypal | #002991
+Stripe | stripe.com | stripe | #635bff
+Wise | wise.com | wise | #9fe870
+Payoneer | payoneer.com | payoneer | #ff4800
+Binance | binance.com | binance | #f0b90b
+Coinbase | coinbase.com | coinbase | #0052ff
+Booking.com | booking.com | bookingdotcom | #003a9a
+Airbnb | airbnb.com | airbnb | #ff5a5f
+Tripadvisor | tripadvisor.com | tripadvisor | #34e0a1
+Expedia | expedia.com | expedia | #191e3b
+Uber | uber.com | uber | #000000
+
+## Games and sport
+Steam | store.steampowered.com | steam | #000000
+Epic Games | epicgames.com | epicgames | #313131
+Roblox | roblox.com | roblox | #000000
+Chess.com | chess.com | chessdotcom | #81b64c
+Lichess | lichess.org | lichess | #000000
+PlayStation | playstation.com | playstation | #0070d1
+Xbox | xbox.com |  | #107c10
+IGN | ign.com | ign | #bf1313
+itch.io | itch.io | itchdotio | #fa5c5c
+Riot Games | riotgames.com | riotgames | #eb0029
+EA | ea.com | ea | #000000
+Ubisoft | ubisoft.com | ubisoft | #000000
+ESPN | espn.com |  | #d00000
+FIFA | fifa.com | fifa | #326295
+NBA | nba.com | nba | #253b73
+
+## Bangladesh
+Prothom Alo | prothomalo.com |  | #e2231a
+The Daily Star | thedailystar.net |  | #00609c
+bdnews24 | bdnews24.com |  | #c4161c
+BBC Bangla | bbc.com/bengali |  | #b80000
+Daraz | daraz.com.bd |  | #f85606
+bKash | bkash.com |  | #e2136e
+Nagad | nagad.com.bd |  | #ec1c24
+Rokomari | rokomari.com |  | #0397d3
+Bikroy | bikroy.com |  | #149777
+Pathao | pathao.com |  | #e83330
+foodpanda | foodpanda.com.bd | foodpanda | #d70f64
+Chaldal | chaldal.com |  | #f5c400
+Star Tech | startech.com.bd |  | #ef4a23
+MobileDokan | mobiledokan.com |  | #1a73e8
+GSMArena | gsmarena.com | gsmarenadotcom | #d50000
+Cricbuzz | cricbuzz.com |  | #009270
+ESPNcricinfo | espncricinfo.com |  | #03a9f4
+bdjobs | bdjobs.com |  | #2f64a3
+Shohoz | shohoz.com |  | #079d49
+10 Minute School | 10minuteschool.com |  | #1cab55
+Rail e-ticket | eticket.railway.gov.bd |  | #006a4e
+Education Board Results | educationboardresults.gov.bd |  | #006a4e
+Grameenphone | grameenphone.com |  | #19aaf8
+Robi | robi.com.bd |  | #e60000

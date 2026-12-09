@@ -24,7 +24,8 @@
 .icon-prev { display: grid; place-items: center; background: var(--seg-track); font-size: 18px; font-weight: 650; color: var(--ink-muted); }
 .icon-prev img, .prev-letter { scale: var(--ic-sc, 1); }
 .icon-prev[style*="--ic-sc"] img { object-fit: contain; }
-.icon-prev .prev-fav { width: 54%; height: 54%; object-fit: contain; }
+.icon-prev .prev-fav, .prev-si { width: 54%; height: 54%; object-fit: contain; }
+.prev-si { background: currentColor; scale: var(--ic-sc, 1); }
 .bg-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .bg-row input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
 .bg-sw { width: 22px; height: 22px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); cursor: pointer; }
