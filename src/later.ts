@@ -9,7 +9,9 @@ export { dropIcon, getIcons, ICON_ID_RE, newIconId, onIconChange, putIcon, shrin
 import { cleanLayout } from './core/layout';
 import { readPages } from './core/pages';
 import { readSettings } from './core/settings';
-import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
+import { cache, drop, stable } from './core/store';
+import { loadAll, onRemoteChange } from './core/remote';
+export { loadAll, onRemoteChange, ours } from './core/remote';
 import { loadEditor, loadPanel, loadStart, loadWidgets } from './lazy';
 
 /* Paste to add: a link pasted anywhere on the page opens the add form with it filled in. */

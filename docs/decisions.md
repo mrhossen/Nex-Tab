@@ -542,3 +542,30 @@ Plan steps 7 to 10, built on 10 December 2026 after 0.20.0.
 - **Weight.** The suggestions list, its tools and the shared sum parser now have their own line (4.1 of 5 KB)
   instead of counting in all code, like the dock and the popular sites screen. The sheet and the menu have a
   1.5 KB line each (1.2 used). All code 55.1 of 57 KB; first paint 24.8 of 25 KB.
+
+## Ready-made looks and privacy (0.22.0)
+
+Plan steps 11 to 15, built on 10 December 2026 after 0.21.0.
+
+- **Ready-made looks.** Ten looks at the top of Background, each a set of choices that already exist (theme, light or
+  dark, background, palette, glass strength and dim, bookmark shape, fill, size, icon and labels), so every one is a
+  combination the readability audit already measures. One press applies it, the button shows as pressed while the
+  page matches it, and the note offers Undo, which puts back the same choices as they were. Bookmarks, widgets and
+  photos are not touched. `> looks` opens them. Looks are written as data (`core/looks.ts`) rather than look codes,
+  so they stay readable and need no decoding.
+- **Match colors to photo** (plan step 12) already exists as the photo setting of that name, so nothing was built.
+- **Privacy screen.** A new home list row, between Layout and More. It lists what can go online and whether it does
+  now, where your things are kept, the permissions Chrome has given Nex Tab from `chrome.permissions.getAll()` with a
+  Remove button on each optional one, and what Nex Tab never does. Its code loads when the screen first opens
+  (`ui/privacy.ts`, its own 2 KB line).
+- **Offline** is a flag on this computer (`nx-offline` in localStorage). `commons.ts` throws before any request and
+  `net.ts` returns the kept copy, so Daily photo, the photo browser, Weather and Exchange rate stop at the two places
+  allowed to go online. The browser and the two widgets say that Offline is on rather than that the network failed.
+- **This computer only** is a flag too (`nx-local`). `store.ts` writes to `chrome.storage[where()]`, and reading and
+  following changes (now `core/remote.ts`, passed on by `later.ts` so it waits until after the first frame) use the
+  same area and only Nex Tab's own keys, since `storage.local` also holds uploaded icons and widgets' copies. Moving
+  copies every item first and flips the flag only once the copy saved, so a sync area too small for it leaves
+  everything as it was. Moving here leaves the synced copy until "Remove it" (two presses); moving back replaces
+  what sync holds and clears the local copy. Remote changes from other computers are ignored while it is on.
+- **Weight.** Reading storage moved out of the first paint into `later.js` to make room: first paint 24.8 of 25 KB.
+  All code 57.0 of 57 KB, with the Privacy screen on its own line (1.4 of 2 KB).

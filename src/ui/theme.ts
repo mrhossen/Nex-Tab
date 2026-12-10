@@ -3,7 +3,8 @@
 // window, so the theme is a small ZIP you load once from chrome://extensions. Loads when the tab first opens.
 import '../styles/theme.css';
 import { $, node, stage } from '../app';
-import { loadAll, onRemoteChange, put } from '../core/store';
+import { put } from '../core/store';
+import { loadAll, onRemoteChange } from '../later';
 import { buildTheme } from '../theme/pack';
 import { COLOR_KEYS, CONTRAST_TARGETS, DEFAULT_DESIGN, normalizeDesign, rgbToHex, type ColorKey, type Design } from '../theme/palette';
 import { PRESETS } from '../theme/presets';

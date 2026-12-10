@@ -1,6 +1,6 @@
 # Nex Tab privacy policy
 
-_Last updated: 9 December 2026_
+_Last updated: 10 December 2026_
 
 Nex Tab does not collect, sell or share any data. It makes no network requests of its own, except for
 free photos from Wikimedia Commons (the photo browser and Daily photo), which stay off until you open
@@ -21,6 +21,25 @@ or turn them on, and the Weather and Exchange rate widgets, which ask only once 
 - A small copy of your look is kept in the page's local storage so the page paints correctly at once.
 - Folders sync like your bookmarks, each folder as its own item. Cover (the eye button) is kept in the
   page's local storage on this computer only, and never syncs.
+- **This computer only** (Settings, Privacy) keeps your settings, bookmarks and widget contents in
+  `storage.local` on this computer instead of `storage.sync`, so Chrome does not copy them to your other
+  computers. Turning it on copies them here; the copy already in Chrome sync stays until you press
+  "Remove it" on the same screen. Turning it off copies them back to Chrome sync and clears this
+  computer's copy. The choice itself is kept on this computer only.
+
+**Offline switch**
+
+- **Offline** (Settings, Privacy) stops every request Nex Tab could make on this computer: Daily photo,
+  the photo browser, Weather and Exchange rate. They keep showing their last copy. The choice is kept on
+  this computer only and never syncs.
+
+**Permissions**
+
+- Always: `storage` (to keep your settings), `search` (to search with your default engine) and
+  `favicon` (to show icons Chrome already has).
+- Only if you allow them, when you add the widget that needs them: `sessions` and `tabs` for Recently
+  closed tabs, `topSites` for Most visited. Settings, Privacy lists the ones you allowed and gives each a
+  Remove button.
 
 **What it reads**
 

@@ -3,14 +3,16 @@
 import '../styles/panel.css';
 import { $, app, effOf, flat, FOLDERS_CACHE, FREE_CACHE, node, resetSettings, saveDock, savePages, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
 import { cleanItems, readFolders, readSets } from '../core/bookmarks';
-import { getIcons, ICON_ID_RE, putIcon } from '../later';
+import { getIcons, ICON_ID_RE, loadAll, putIcon } from '../later';
 import { readPages } from '../core/pages';
 import { decodeLook, encodeLook } from '../core/look';
+import { LOOKS, lookOf } from '../core/looks';
 import { BGS, CHOICES, DEFAULTS, greeting, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
-import { cache, drop, loadAll, put } from '../core/store';
+import { cache, drop, put, stable } from '../core/store';
 import { cleanLayout } from '../core/layout';
-import { loadArrange, loadDock, loadPages, loadPhoto, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { loadArrange, loadDock, loadPages, loadPhoto, loadPrivacy, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { localOnly, offline } from '../core/flags';
 import { ROOM, widgetCounts } from '../widgets/types';
 import { PANEL_HTML, type Pane } from './markup';
 
@@ -103,6 +105,8 @@ function sync(): void {
   $('pgAdd').toggleAttribute('disabled', app.pages.length >= 6);
   panel.querySelectorAll<HTMLElement>('[data-pg2]').forEach((el) => (el.hidden = !many));
   $<HTMLInputElement>('lookCode').value = encodeLook(s);
+  const now = stable(lookOf(s));
+  for (const l of LOOKS) $('look-' + l.id).setAttribute('aria-pressed', String(stable(l.look) === now));
   $('wRoomOut').textContent = `${+widgetCounts.used.toFixed(2)} of ${ROOM} squares used`;
   $('wRoom').style.width = Math.min(100, (widgetCounts.used / ROOM) * 100) + '%';
   $('wLayout').hidden = !widgetCounts.total;
@@ -116,6 +120,7 @@ function sync(): void {
   sum('widgets', widgetCounts.total ? `${widgetCounts.total} on this page` : 'None yet');
   sum('pages', many ? `${app.pages.length} pages` : 'One page');
   sum('layout', `${lab('layout')} · ${lab('pageSize')} size`);
+  sum('privacy', [offline() ? 'Offline' : 'Online when used', localOnly() ? 'This computer only' : 'Chrome sync'].join(' · '));
   const ic = $('ic-bg');
   ic.className = glass ? 'go-i bgprev bgart' : 'go-i';
   ic.dataset.bg = s.bg;
@@ -196,6 +201,24 @@ $('wGal').addEventListener('click', () => {
 });
 $('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));
 addEventListener('nexchrome:widgets', sync);
+
+/* ---------- Ready-made looks: one press, and Undo ---------- */
+const LOOK_NOTE = $('looksNote').textContent;
+$('looks').append(...LOOKS.map(({ id, name, look, sw }) => {
+  const b = node('button', { type: 'button', className: 'look', id: 'look-' + id }, [node('span', { className: 'look-sw' }), name]);
+  (b.firstChild as HTMLElement).style.background = `linear-gradient(135deg, ${sw[0]}, ${sw[1]})`;
+  b.addEventListener('click', () => {
+    const was = lookOf(app.s);
+    setSettings(look);
+    const undo = node('button', { type: 'button', className: 'linkish', textContent: 'Undo' });
+    undo.addEventListener('click', () => {
+      setSettings(was);
+      $('looksNote').textContent = LOOK_NOTE;
+    });
+    $('looksNote').replaceChildren(`${name} is on. `, undo);
+  });
+  return b;
+}));
 
 /* ---------- Share this look ---------- */
 $('lookCopy').addEventListener('click', async () => {
@@ -340,6 +363,7 @@ export function go(id: Pane, back = false): void {
   if (id === 'bg') kind = kindOf();
   // The theme builder loads only when it is first opened.
   if (id === 'theme') void loadTheme();
+  if (id === 'privacy') void loadPrivacy().then((m) => m.show(widgetCounts));
   const from = cur;
   cur = id;
   body.scrollTop = 0;
@@ -389,8 +413,13 @@ find.addEventListener('input', filter);
 const QUOTA = 102400;
 async function showUse(): Promise<void> {
   try {
-    const used = await chrome.storage.sync.getBytesInUse(null), pct = Math.round((used / QUOTA) * 100);
-    $('storeUse').textContent = `Synced data uses ${(used / 1024).toFixed(1)} KB of the 100 KB Chrome gives Nex Tab (${pct}%).` +
+    const used = localOnly() ? new Blob([JSON.stringify(await loadAll())]).size : await chrome.storage.sync.getBytesInUse(null), pct = Math.round((used / QUOTA) * 100), kb = (used / 1024).toFixed(1);
+    if (localOnly()) {
+      $('storeUse').textContent = `Kept on this computer only (Settings, Privacy): ${kb} KB. Chrome sync is not used.`;
+      $('storeUse').classList.remove('warn');
+      return;
+    }
+    $('storeUse').textContent = `Synced data uses ${kb} KB of the 100 KB Chrome gives Nex Tab (${pct}%).` +
       (pct >= 85 ? ' It is nearly full: remove widgets, projects or pages you no longer use, or new changes will not save.' : ' Photos and uploaded icons stay on this computer and do not count.');
     $('storeUse').classList.toggle('warn', pct >= 85);
   } catch {

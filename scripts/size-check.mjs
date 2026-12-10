@@ -91,7 +91,10 @@ const KEYS = ['assets/keys.js'];
 const KEYS_BUDGET = 1.5 * 1024;
 const MENU = ['assets/menu.js'];
 const MENU_BUDGET = 1.5 * 1024;
-const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
+// Settings, Privacy loads only when that screen opens: what goes online, This computer only, and permissions (0.22.0).
+const PRIVACY = ['assets/privacy.js'];
+const PRIVACY_BUDGET = 2 * 1024;
+const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...PRIVACY, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -211,7 +214,7 @@ for (const [label, list, budget] of [['Popular sites screen, loaded only when it
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET]]) {
+for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET], ['Privacy screen, loaded when it opens', PRIVACY, PRIVACY_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);

@@ -1108,7 +1108,7 @@ test('settings open on a home list, each row opens its screen, and Back and Esca
   await newtab.click('#gear');
   await expect(newtab.locator('#pane-home')).toBeVisible();
   await expect(newtab.locator('#setTitle')).toHaveText('Settings');
-  await expect(newtab.locator('.go-b')).toHaveCount(9);
+  await expect(newtab.locator('.go-b')).toHaveCount(10);
   // Each row says what is set there.
   await expect(newtab.locator('#sum-search')).toHaveText('Opens links in the same tab');
   await expect(newtab.locator('#sum-bookmarks')).toHaveText('Rounded · Medium · 6 per row');
@@ -1882,6 +1882,8 @@ test.describe('0.16.0', () => {
   });
 
   test('a full sync storage shows a notice once', async ({ newtab }) => {
+    // The notice is set up by later.js, which loads after the first frame.
+    await newtab.evaluate(() => import(new URL('assets/later.js', location.href).href));
     await newtab.evaluate(() => dispatchEvent(new CustomEvent('nexchrome:full')));
     await expect(newtab.getByRole('alert')).toContainText('Sync storage is full');
     await newtab.getByRole('button', { name: 'See storage' }).click();

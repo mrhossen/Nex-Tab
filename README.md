@@ -14,6 +14,8 @@ glass look. It is built to weigh almost nothing.
 - **Undo**: removing a bookmark shows Undo for 8 seconds.
 - **Bar tools**: type `=` and a sum or a unit change (`= 18% of 240`, `5 kg in lb`) to see the answer; Enter copies it. Type `>` and a word to run a command: `> dark`, `> glass`, `> cover`, `> add`, `> dock`, `> page work`, `> settings` and more.
 - **Shortcut sheet**: press `?` to see every key.
+- **Ready-made looks**: ten whole looks (Paper, Ink, Aurora, Lagoon, Peach, Sage, Rose, Graphite, Night sky, Nebula) at the top of Background. One press sets the theme, background and bookmark style, with Undo. Also `> looks`.
+- **Privacy screen** in settings: what goes online and when, which permissions Chrome gave Nex Tab (optional ones can be given back), an **Offline** switch that stops every request on that computer, and **This computer only**, which keeps settings, bookmarks and widgets out of Chrome sync.
 - **Right-click** a bookmark to open it in a new tab, edit, copy its address or remove it; a folder to open, open all or ungroup.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
 - **Popular sites**: 242 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
@@ -106,7 +108,7 @@ store/               store screenshots and promo tile
 ```
 
 Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget, one per project in Project links, one for the Theme tab's design), with
-a `localStorage` copy so the first frame is right. A custom photo stays on the device in IndexedDB.
+a `localStorage` copy so the first frame is right. With This computer only on, the same items live in `chrome.storage.local` instead. A custom photo stays on the device in IndexedDB.
 
 ## Privacy
 

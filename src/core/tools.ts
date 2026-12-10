@@ -29,6 +29,7 @@ function commands(): [string, string, () => void][] {
     ['greeting', `${onOff(s.greet)} the welcome message`, flip('greet')],
     ['settings', 'Open settings', panel()],
     ['background', 'Change the background', panel('bg')],
+    ['looks', 'Choose a ready-made look', panel('bg')],
     ['widgets', 'Add or change widgets', panel('widgets')],
     ['pages', 'Manage pages', panel('pages')],
     ['backup', 'Save or load a backup file', panel('more')],

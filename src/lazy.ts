@@ -19,3 +19,4 @@ export const loadSites = lazy(() => import('./sites/sitepick'));
 export const loadFolder = lazy(() => import('./folders/folder'));
 export const loadKeys = lazy(() => import('./ui/keys'));
 export const loadMenu = lazy(() => import('./ui/menu'));
+export const loadPrivacy = lazy(() => import('./ui/privacy'));

@@ -6,7 +6,7 @@ import { $, app, flat, node } from '../app';
 import { hostOf } from './bookmarks';
 import { faviconUrl } from './favicon';
 import { openUrl } from './nav';
-import { loadAll } from './store';
+import { loadAll } from '../later';
 import { tools, type Tool } from './tools';
 
 type It = { n: string; u: string; from: string; run?: Tool['run'] };

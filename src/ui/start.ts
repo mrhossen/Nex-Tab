@@ -4,7 +4,7 @@ import './start.css';
 import { $, app, node, saveSet, setSettings } from '../app';
 import { hostOf, MAX_BOOKMARKS } from '../core/bookmarks';
 import { faviconUrl } from '../core/favicon';
-import { loadAll } from '../core/store';
+import { loadAll } from '../later';
 
 export const DONE = 'nx-start';
 const SITES: [string, string][] = [
