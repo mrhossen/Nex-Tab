@@ -3,7 +3,8 @@
 // this computer. Only small details go to localStorage for the first frame: average color, hue, the middle
 // band's brightness and a 16 px blurred copy. Loads only with Glass on Photo, or with the settings panel.
 // Nothing here goes online: that is commons.ts, loaded only for a daily photo or the photo browser.
-import { app, photoNow, setLib, setPre, setSettings, stage } from '../app';
+import { app, photoNow, stage } from '../app';
+import { setLib, setPre, setSettings } from '../save';
 import { readPhotoMeta, type Credit, type PhotoMeta } from '../core/paint';
 import type { Preset } from '../core/settings';
 import { readySrc } from './ready';

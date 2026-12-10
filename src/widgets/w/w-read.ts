@@ -1,7 +1,7 @@
 // Reading list: links you paste to read later. Tick one off once read; read links clear after a week. Up to 40,
 // saved and synced with the widget. A new tab cannot see the page you were on, so links come from pasting.
 import './more.css';
-import { webAddress } from '../../core/classify';
+import { webAddress } from '../../later';
 import { arr, btn, check, col, field, grow, kick, mk, onEnter, put, row, s, str, type Face } from '../kit';
 import { hostOf, siteIcon, siteLink } from './site';
 

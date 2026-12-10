@@ -1,0 +1,5 @@
+/* The folders found in an imported bookmarks file. */
+.imp-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; max-height: 280px; overflow: auto; }
+.imp-list li { display: flex; align-items: center; gap: 8px; }
+.imp-list .note { flex: none; margin: 0; }
+.imp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

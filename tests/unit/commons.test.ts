@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATS, DEFAULTS } from '../../src/core/settings';
 
 const state = vi.hoisted(() => ({ app: { s: {} as Record<string, unknown>, apply: () => {} }, potd: null as Record<string, unknown> | null, saved: [] as string[] }));
-vi.mock('../../src/app', () => ({ app: state.app, setPotd: (m: Record<string, unknown>) => (state.potd = m) }));
+vi.mock('../../src/app', () => ({ app: state.app }));
+vi.mock('../../src/save', () => ({ setPotd: (m: Record<string, unknown>) => (state.potd = m) }));
 vi.mock('../../src/ui/photo', () => ({
   today: () => '2026-12-04',
   shrink: async (blob: Blob) => ({ blob, meta: { avg: '#336699', hue: 210, lum: 0.4 } }),

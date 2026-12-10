@@ -14,6 +14,8 @@ export interface Bookmark {
   bg?: string;
   /** Size of the icon inside the tile, in percent (50 to 150). */
   sc?: number;
+  /** A folder: its id. Its bookmarks are synced as their own item, f_<id>, and the entry has no address. */
+  fd?: string;
 }
 export interface BookmarkSet {
   name: string;
@@ -23,6 +25,7 @@ export interface BookmarkSet {
 export const MAX_BOOKMARKS = 12;
 export const SET_NAMES = ['Home', 'Work', 'Play', 'Page 4', 'Page 5', 'Page 6'] as const;
 export const KEY_RE = /^[a-z0-9]{1,8}$/;
+export const FOLDER_RE = /^[a-z0-9]{8}$/;
 
 export const emptySets = (): BookmarkSet[] => SET_NAMES.map((name) => ({ name, items: [] }));
 
@@ -30,6 +33,11 @@ export function cleanItems(arr: unknown): Bookmark[] {
   if (!Array.isArray(arr)) return [];
   const out: Bookmark[] = [];
   for (const b of arr) {
+    // A folder in the list: a name and an id. What it holds is kept apart (see readFolders).
+    if (b && typeof b.fd === 'string' && FOLDER_RE.test(b.fd) && typeof b.name === 'string') {
+      if (out.length < MAX_BOOKMARKS) out.push({ name: b.name.slice(0, 24), url: '', fd: b.fd });
+      continue;
+    }
     if (!b || typeof b.name !== 'string' || typeof b.url !== 'string' || !/^https?:\/\/[^/\s]/i.test(b.url)) continue;
     const item: Bookmark = { name: b.name.slice(0, 24), url: b.url.slice(0, 2048) };
     if (typeof b.key === 'string' && KEY_RE.test(b.key)) item.key = b.key;
@@ -43,6 +51,15 @@ export function cleanItems(arr: unknown): Bookmark[] {
     out.push(item);
     if (out.length >= MAX_BOOKMARKS) break;
   }
+  return out;
+}
+
+/** What a folder holds: up to 12 bookmarks, and never another folder. */
+export const cleanFolder = (v: unknown): Bookmark[] => cleanItems((v as { items?: unknown } | null)?.items).filter((b) => !b.fd);
+/** Every folder's bookmarks, by folder id. */
+export function readFolders(v: unknown): Record<string, Bookmark[]> {
+  const out: Record<string, Bookmark[]> = {};
+  if (v && typeof v === 'object') for (const [id, f] of Object.entries(v)) if (FOLDER_RE.test(id)) out[id] = cleanFolder({ items: f });
   return out;
 }
 

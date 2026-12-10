@@ -1,0 +1,17 @@
+/* Timetable: today's rows, and the week as one column a day */
+.tt-row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 22px; font-size: 13px; }
+.tt-row.now { font-weight: 600; color: var(--wa); }
+.tt-time { flex: none; min-width: 58px; font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: 12px; }
+.tt-row.now .tt-time { color: inherit; }
+.tt-place { flex: none; max-width: 40%; color: var(--ink-muted); }
+.tt-join { align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.nw-row > .tt-join { align-self: center; }
+.tt-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; min-height: 0; overflow: hidden; }
+.tt-day { gap: 3px; min-width: 0; padding: 4px 3px; border-radius: 8px; }
+.tt-day.today { background: color-mix(in oklab, var(--wa) 14%, transparent); }
+.tt-dname { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); text-align: center; }
+.tt-day.today .tt-dname { color: var(--wa); }
+.tt-chip { display: flex; flex-direction: column; min-width: 0; padding: 3px 4px; border-radius: 6px; font-size: 11px; line-height: 1.25; background: color-mix(in oklab, currentColor 7%, transparent); }
+.tt-chip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tt-chip.now { background: var(--wa); color: var(--on-wa); }
+.tt-when { gap: 6px; } .tt-when > * { flex: 1; min-width: 0; }

@@ -2,9 +2,11 @@
 // for a daily photo or the photo browser. It asks the Commons API (commons.wikimedia.org) about photos and
 // downloads pictures from the two hosts Commons serves them from. Requests carry no cookies and no
 // referrer. Commons sees the computer's IP address, as any website would, and nothing else of yours.
-import { app, setPotd } from '../app';
+import { app } from '../app';
+import { setPotd } from '../save';
 import { COMMONS, type Credit } from '../core/paint';
 import type { Cat } from '../core/settings';
+import { offline } from '../core/flags';
 import { putBlob, shrink, today } from './photo';
 
 const API = COMMONS + 'w/api.php?format=json&formatversion=2&origin=*&';
@@ -32,6 +34,7 @@ export function by(html: unknown): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the Commons reply is checked field by field below
 type Reply = Record<string, any>;
 async function getJson(query: Record<string, string>): Promise<Reply> {
+  if (offline()) throw new Error('offline');
   const r = await fetch(API + new URLSearchParams(query), OPTS);
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
@@ -80,6 +83,7 @@ export async function search(query: string, random = false): Promise<Pic[]> {
 export async function download(title: string, check: Check = LICENCE): Promise<{ blob: Blob; credit: Credit }> {
   const pic = (await byTitles([title], big(), check))[0];
   if (!pic) throw new Error('not usable');
+  if (offline()) throw new Error('offline');
   const r = await fetch(pic.src, OPTS);
   if (!r.ok) throw new Error(String(r.status));
   return { blob: await r.blob(), credit: pic.credit };

@@ -11,7 +11,11 @@ const FIRST_PAINT_BUDGET = 25 * 1024;
 // then to 51 KB for 0.16.0: link suggestions in the bar, the first-run card, Find a setting and the storage meter (review, 5 December 2026).
 // then to 53 KB for 0.17.0: the settings redesign, a home list and nine screens in place of tabs (plan, Settings redesign; Rahat, 9 December 2026).
 // then to 54 KB for 0.18.0: ready-made site icons on a bookmark and in its form (Rahat, 9 December 2026).
-const TOTAL_BUDGET = 54 * 1024;
+// then to 57 KB for 0.20.0: folder tiles and their hooks, Cover and Undo, and later.js, which now holds what waits
+// until after the first frame (plan, Next features, steps 1 to 6; Rahat, 10 December 2026),
+// then to 58 KB for 0.24.0: per-page backgrounds and schedules, Import file, drop a link, and save.js, which takes the
+// saving code out of the first paint file (plan, Next features, steps 22 to 24).
+const TOTAL_BUDGET = 58 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -51,7 +55,9 @@ const DOCK_BUDGET = 4 * 1024;
 // Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026): the frame and the
 // pieces the faces share, then one file per widget (3.5 KB each, Project links 4.5 KB) and data files (5 KB each).
 const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|gallery|ev|more|net|sun|site|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
-const WIDGETS_BUDGET = 78 * 1024;
+// Raised to 84 KB for 0.23.0: the Timetable and Colors widgets, to-do lists and due dates, focus time and the Focus
+// screen, and Save open tabs (plan, Next features, release 0.23.0; Rahat, 10 December 2026).
+const WIDGETS_BUDGET = 84 * 1024;
 // The one widget file allowed to go online (Weather and Exchange rate), and only to these hosts (plan, steps 32 and 35).
 const W_NET_FILE = 'assets/net.js';
 const W_NET_HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'open.er-api.com', 'cdn.jsdelivr.net', 'api.frankfurter.app'];
@@ -76,7 +82,31 @@ const SITE_PICK_BUDGET = 4 * 1024;
 const SITE_ICONS = files.filter((f) => f.startsWith('sites/'));
 const SITE_ICONS_BUDGET = 200 * 1024;
 const SITE_ICON_LIMIT = 4.5 * 1024;
-const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
+// Folders (plan, Next features, steps 2 to 4): the card a folder opens into, and making one by dropping a tile on
+// another. It loads on the first press of a folder or the first drop. The folder tile itself is in the main files.
+const FOLDER = ['assets/folder.js', 'assets/folder.css'];
+const FOLDER_BUDGET = 3 * 1024;
+// 0.21.0 (plan, Next features, steps 7 to 9). The list under the bar with its tools (= sums, > commands) and the
+// sum parser it shares with the Calculator widget load on the first key typed; the shortcut sheet and the right-click
+// menu load on first use. Each has its own line.
+const BAR = ['assets/suggest.js', 'assets/suggest.css', 'assets/calc.js'];
+const BAR_BUDGET = 5 * 1024;
+const KEYS = ['assets/keys.js'];
+const KEYS_BUDGET = 1.5 * 1024;
+const MENU = ['assets/menu.js'];
+const MENU_BUDGET = 1.5 * 1024;
+// Settings, Privacy loads only when that screen opens: what goes online, This computer only, and permissions (0.22.0).
+const PRIVACY = ['assets/privacy.js'];
+const PRIVACY_BUDGET = 2 * 1024;
+// Ready-made looks: ten looks and their buttons, loaded when Background first opens (0.22.0).
+const LOOKS = ['assets/looks-ui.js'];
+const LOOKS_BUDGET = 1.5 * 1024;
+// Import a bookmarks file, and a page's schedule: each loads only when first used.
+const IMPORT = ['assets/import.js', 'assets/import.css'];
+const IMPORT_BUDGET = 2.5 * 1024;
+const SCHED = ['assets/sched.js'];
+const SCHED_BUDGET = 1 * 1024;
+const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...PRIVACY, ...LOOKS, ...IMPORT, ...SCHED, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -191,6 +221,29 @@ for (const [label, list, budget] of [['Popular sites screen, loaded only when it
   console.log(`${label}: ${kb(t)} of ${kb(budget)}`);
   if (t > budget) problems.push(`${label.split(',')[0]} is ${kb(t)}, over ${kb(budget)}`);
   for (const f of have.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET], ['Privacy screen, loaded when it opens', PRIVACY, PRIVACY_BUDGET], ['Ready-made looks, loaded when Background opens', LOOKS, LOOKS_BUDGET], ['Import a bookmarks file, loaded when a file is chosen', IMPORT, IMPORT_BUDGET], ['Page schedule, loaded when its clock is pressed', SCHED, SCHED_BUDGET]]) {
+  const have = list.filter((f) => files.includes(f));
+  if (!have.length) continue;
+  const t = have.reduce((n, f) => n + gz(f), 0);
+  console.log(`${label}: ${kb(t)} of ${kb(budget)}`);
+  if (t > budget) problems.push(`${label.split(',')[0]} is ${kb(t)}, over ${kb(budget)}`);
+  for (const f of have.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+const folderFiles = FOLDER.filter((f) => files.includes(f));
+if (folderFiles.length) {
+  const t = folderFiles.reduce((n, f) => n + gz(f), 0);
+  console.log(`Folders, loaded on the first press of a folder: ${kb(t)} of ${kb(FOLDER_BUDGET)}`);
+  if (t > FOLDER_BUDGET) problems.push(`the folder card is ${kb(t)}, over ${kb(FOLDER_BUDGET)}`);
+  for (const f of folderFiles.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
     if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);

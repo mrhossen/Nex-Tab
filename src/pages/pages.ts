@@ -308,9 +308,14 @@ toast.lastElementChild!.addEventListener('click', () => {
 const ARROW = (d: string) => `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 /** The page whose icons are open in the list, or -1. */
 let pick = -1;
+/** The page whose schedule is open in the list, or -1, and the schedule's own file once loaded. */
+let when = -1;
+let sched: typeof import('./sched') | null = null;
+const CLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.6"/></svg>';
 function choose(n: number): void {
   const was = pick;
   pick = n === pick ? -1 : n;
+  when = -1;
   list(true);
   // Focus goes to the icon in use, or back to the page's button once the icons close.
   (document.querySelector<HTMLElement>('#pgList [aria-pressed="true"]') ?? document.querySelector<HTMLElement>(`#pgList [data-n="${was < 0 ? n : was}"] button`))?.focus();
@@ -332,14 +337,29 @@ export function list(force = false): void {
         b.setAttribute('aria-label', label);
         return b;
       };
-      li.append(f, btn(ARROW('M7 11V3M3.5 6.5 7 3l3.5 3.5'), `Move ${nameOf(p)} up`, () => move(i, -1), i === 0),
+      // The clock opens the page's schedule under it: the page then opens by itself at set times.
+      const c = btn(CLOCK, `Open ${nameOf(p)} by itself`, () =>
+        void import('./sched').then((m) => {
+          sched = m;
+          when = when === p.n ? -1 : p.n;
+          pick = -1;
+          list(true);
+          document.querySelector<HTMLElement>(`#pgList [data-n="${p.n}"] .pg-at`)?.focus();
+        }));
+      c.classList.add('pg-at');
+      c.setAttribute('aria-expanded', String(when === p.n));
+      c.toggleAttribute('data-on', !!p.at);
+      li.append(f, c, btn(ARROW('M7 11V3M3.5 6.5 7 3l3.5 3.5'), `Move ${nameOf(p)} up`, () => move(i, -1), i === 0),
         btn(ARROW('M7 3v8M3.5 7.5 7 11l3.5-3.5'), `Move ${nameOf(p)} down`, () => move(i, 1), i === app.pages.length - 1),
         btn(ARROW('m3.5 3.5 7 7M10.5 3.5l-7 7'), `Delete ${nameOf(p)}`, () => remove(p.n)));
-      if (!ic) return [li];
+      const rows = [li];
+      if (when === p.n && sched) rows.push(node('li', {}, [sched.editor(p, nameOf(p), c)]));
+      if (!ic) return rows;
       const b = btn(ic(p.ic || ICONS[p.n]), `Icon of ${nameOf(p)}. Change icon`, () => choose(p.n));
       b.setAttribute('aria-expanded', String(pick === p.n));
       li.prepend(b);
-      return pick === p.n ? [li, node('li', {}, [icons(p, () => choose(p.n))])] : [li];
+      if (pick === p.n) rows.push(node('li', {}, [icons(p, () => choose(p.n))]));
+      return rows;
     }),
   );
 }

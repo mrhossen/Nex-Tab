@@ -1108,7 +1108,7 @@ test('settings open on a home list, each row opens its screen, and Back and Esca
   await newtab.click('#gear');
   await expect(newtab.locator('#pane-home')).toBeVisible();
   await expect(newtab.locator('#setTitle')).toHaveText('Settings');
-  await expect(newtab.locator('.go-b')).toHaveCount(9);
+  await expect(newtab.locator('.go-b')).toHaveCount(10);
   // Each row says what is set there.
   await expect(newtab.locator('#sum-search')).toHaveText('Opens links in the same tab');
   await expect(newtab.locator('#sum-bookmarks')).toHaveText('Rounded · Medium · 6 per row');
@@ -1666,7 +1666,8 @@ test.describe('dock', () => {
   test('drag a bookmark from the grid onto the dock, and Alt with an arrow reorders the dock', async ({ newtab }) => {
     await seed(newtab, { settings: { dock: true }, set0: two, dock: { name: 'Dock', items: [bm('C', 'https://c.example.com')] } });
     await expect(newtab.locator('#dockList .tile')).toHaveCount(1);
-    await newtab.locator('#tiles .tile').first().dragTo(newtab.locator('#dockList .tile-wrap').first());
+    // Dropped at the edge of a tile it goes before it. The middle of a tile makes a folder (see Folders).
+    await newtab.locator('#tiles .tile').first().dragTo(newtab.locator('#dockList .tile-wrap').first(), { targetPosition: { x: 2, y: 10 } });
     await expect(newtab.locator('#dockList .tile-name')).toHaveText(['A', 'C']);
     await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B']);
     await newtab.locator('#dockList .tile').first().focus();
@@ -1881,6 +1882,8 @@ test.describe('0.16.0', () => {
   });
 
   test('a full sync storage shows a notice once', async ({ newtab }) => {
+    // The notice is set up by later.js, which loads after the first frame.
+    await newtab.evaluate(() => import(new URL('assets/later.js', location.href).href));
     await newtab.evaluate(() => dispatchEvent(new CustomEvent('nexchrome:full')));
     await expect(newtab.getByRole('alert')).toContainText('Sync storage is full');
     await newtab.getByRole('button', { name: 'See storage' }).click();
@@ -1980,9 +1983,9 @@ test.describe('0.17.0', () => {
     await newtab.click('#gear');
     await go(newtab, 'pages');
     await expect(newtab.locator('#pgList li')).toHaveCount(2);
-    await expect(newtab.locator('#pgList [aria-expanded]')).toHaveCount(0);
+    await expect(newtab.locator('#pgList [aria-expanded]:not(.pg-at)')).toHaveCount(0);
     await newtab.click('label[for="set-pgMarks-icon"]');
-    const ic = newtab.locator('#pgList [aria-expanded]');
+    const ic = newtab.locator('#pgList [aria-expanded]:not(.pg-at)');
     await expect(ic).toHaveCount(2);
     await ic.nth(1).click();
     await expect(ic.nth(1)).toHaveAttribute('aria-expanded', 'true');

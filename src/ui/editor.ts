@@ -1,11 +1,11 @@
 // The bookmark form: add, rename, change the address or shortcut, remove. Loads on first use.
 import '../styles/editor.css';
-import { $, app, listOf, saveList, saveSet, stage, type Where } from '../app';
+import { $, app, flat, FOLDERS_CACHE, listOf, node, saveDock, saveList, saveSet, stage, type Where } from '../app';
 import { KEY_RE, MAX_BOOKMARKS, nameFor, styleTileIcon, type Bookmark } from '../core/bookmarks';
-import { webAddress } from '../core/classify';
 import { faviconUrl, isRealIcon } from '../core/favicon';
-import { dropIcon, getIcons, newIconId, putIcon, shrinkIcon } from '../core/icons';
+import { dropIcon, getIcons, newIconId, putIcon, shrinkIcon, webAddress } from '../later';
 import { loadSites } from '../lazy';
+import { cache, drop, put, stable } from '../core/store';
 import type { Site } from '../sites/sitelist';
 import { EDITOR_HTML } from './markup';
 
@@ -158,10 +158,10 @@ export function openEditor(index: number, presetUrl?: string, at: Where = 'grid'
   keyEl.value = b?.key ?? '';
   errEl.textContent = '';
   $('bmRemove').hidden = !b;
-  // One menu moves a bookmark: to the dock, back to the bookmarks, or to another page's list.
-  const others = app.pages.filter((p) => at === 'dock' || p.n !== app.s.set);
+  // One menu moves a bookmark: to the dock, back to the bookmarks, to another page's list, or out of its folder.
+  const fold = at.startsWith('f:'), others = app.pages.filter((p) => at !== 'grid' || p.n !== app.s.set);
   pageSel.replaceChildren(new Option('Move to', ''), ...(at !== 'dock' && app.s.dock ? [new Option('Dock', 'd')] : []),
-    ...others.map((p) => new Option(app.pages.length < 2 ? 'Bookmarks' : app.sets[p.n].name, String(p.n))));
+    ...others.map((p) => new Option(app.pages.length < 2 ? (fold ? 'Out of the folder' : 'Bookmarks') : app.sets[p.n].name, String(p.n))));
   pageSel.hidden = !b || pageSel.length < 2;
   iconChoice = { kind: 'keep' };
   iconNote.textContent = ICON_NOTE;
@@ -182,9 +182,9 @@ export function openEditor(index: number, presetUrl?: string, at: Where = 'grid'
   (b || presetUrl ? nameEl : urlEl).focus();
 }
 
-/** The bookmark that owns a shortcut. Shortcuts are unique across all three sets. */
+/** The bookmark that owns a shortcut. Shortcuts are unique across every page, the dock and the folders. */
 const keyOwner = (key: string): Bookmark | null => {
-  for (const b of [...app.sets.flatMap((s) => s.items), ...app.dock]) if (b.key === key) return b;
+  for (const b of flat([...app.sets.flatMap((s) => s.items), ...app.dock])) if (b.key === key) return b;
   return null;
 };
 
@@ -201,14 +201,22 @@ $('bmPop').addEventListener('click', () => {
   close();
   void loadSites().then((m) => m.open(where));
 });
+// Removing can be undone for a few seconds. An uploaded icon is deleted only once that chance has passed.
 $('bmRemove').addEventListener('click', () => {
-  const [gone] = listOf(where).splice(editing, 1);
-  if (gone?.ic) void dropIcon(gone.ic);
-  saveList(where);
-  app.apply();
-  returnTo = $('addBtn');
+  removeAt(where, editing);
+  returnTo = where.startsWith('f:') && document.getElementById('folder')?.hasAttribute('open') ? null : $('addBtn');
   close();
 });
+/** Removes a bookmark, with Undo for a few seconds. */
+export function removeAt(at: Where, i: number): void {
+  const before = snap(), [gone] = listOf(at).splice(i, 1);
+  if (!gone) return;
+  saveList(at);
+  app.apply();
+  offerUndo(`Removed ${gone.name}.`, before, () => {
+    if (gone.ic && !flat([...app.sets.flatMap((s) => s.items), ...app.dock]).some((b) => b.ic === gone.ic)) void dropIcon(gone.ic);
+  });
+}
 const pageSel = $<HTMLSelectElement>('bmPage');
 pageSel.addEventListener('change', () => {
   const v = pageSel.value, dock = v === 'd', to = dock ? listOf('dock') : app.sets[Number(v)]?.items;
@@ -266,3 +274,60 @@ $('editorForm').addEventListener('submit', async (e) => {
   }
   close();
 });
+
+/* ---------- Undo: a short note after a bookmark is removed ---------- */
+type Lists = { sets: Bookmark[][]; dock: Bookmark[]; folders: Record<string, Bookmark[]> };
+const copy = (): Lists => structuredClone({ sets: app.sets.map((s) => s.items), dock: app.dock, folders: app.folders });
+/** Every bookmark list as it is now, taken just before a change that can be undone. */
+const snap = copy;
+
+let end: (() => void) | null = null;
+/** Shows the note for 8 seconds. Undo puts back the lists the change touched. `done` runs when the chance has passed. */
+function offerUndo(text: string, before: Lists, done?: () => void): void {
+  end?.();
+  const after = copy();
+  const btn = node('button', { type: 'button', className: 'linkish', textContent: 'Undo' });
+  const note = node('p', { className: 'toast surface undo', role: 'status' }, [text + ' ', btn]);
+  const timer = setTimeout(() => end?.(), 8000);
+  let later = done;
+  end = () => {
+    clearTimeout(timer);
+    note.remove();
+    end = null;
+    later?.();
+    later = undefined;
+  };
+  btn.addEventListener('click', () => {
+    later = undefined;
+    end?.();
+    restore(before, after);
+    document.querySelector<HTMLElement>('#tiles .tile')?.focus();
+  });
+  stage.append(note);
+}
+addEventListener('pagehide', () => end?.());
+
+function restore(was: Lists, after: Lists): void {
+  was.sets.forEach((items, i) => {
+    if (stable(items) === stable(after.sets[i]) || !app.sets[i]) return;
+    app.sets[i].items = items;
+    saveSet(i);
+  });
+  if (stable(was.dock) !== stable(after.dock)) {
+    app.dock = was.dock;
+    saveDock();
+  }
+  for (const id of new Set([...Object.keys(was.folders), ...Object.keys(after.folders)])) {
+    const items = was.folders[id];
+    if (stable(items ?? null) === stable(after.folders[id] ?? null)) continue;
+    if (items?.length) {
+      app.folders[id] = items;
+      put('f_' + id, { items });
+    } else {
+      delete app.folders[id];
+      drop('f_' + id);
+    }
+  }
+  cache(FOLDERS_CACHE, app.folders);
+  app.apply();
+}

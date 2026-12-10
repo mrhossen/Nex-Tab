@@ -1,6 +1,6 @@
 # Nex Tab privacy policy
 
-_Last updated: 9 December 2026_
+_Last updated: 10 December 2026_
 
 Nex Tab does not collect, sell or share any data. It makes no network requests of its own, except for
 free photos from Wikimedia Commons (the photo browser and Daily photo), which stay off until you open
@@ -19,6 +19,30 @@ or turn them on, and the Weather and Exchange rate widgets, which ask only once 
 - An icon you upload for a bookmark is shrunk to 128 x 128 and saved on this computer only
   (`storage.local`). It never syncs and never leaves the device.
 - A small copy of your look is kept in the page's local storage so the page paints correctly at once.
+- A bookmarks file you import is read on this computer only and never uploaded or kept; only the links you
+  choose to add are saved, like bookmarks you add by hand. A page's own background and its schedule sync
+  with your pages.
+- Folders sync like your bookmarks, each folder as its own item. Cover (the eye button) is kept in the
+  page's local storage on this computer only, and never syncs.
+- **This computer only** (Settings, Privacy) keeps your settings, bookmarks and widget contents in
+  `storage.local` on this computer instead of `storage.sync`, so Chrome does not copy them to your other
+  computers. Turning it on copies them here; the copy already in Chrome sync stays until you press
+  "Remove it" on the same screen. Turning it off copies them back to Chrome sync and clears this
+  computer's copy. The choice itself is kept on this computer only.
+
+**Offline switch**
+
+- **Offline** (Settings, Privacy) stops every request Nex Tab could make on this computer: Daily photo,
+  the photo browser, Weather and Exchange rate. They keep showing their last copy. The choice is kept on
+  this computer only and never syncs.
+
+**Permissions**
+
+- Always: `storage` (to keep your settings), `search` (to search with your default engine) and
+  `favicon` (to show icons Chrome already has).
+- Only if you allow them, when you add the widget that needs them: `sessions` and `tabs` for Recently
+  closed tabs, `topSites` for Most visited. Settings, Privacy lists the ones you allowed and gives each a
+  Remove button.
 
 **What it reads**
 
@@ -90,9 +114,16 @@ back when you remove it:
 
 - `sessions` and `tabs`: Recently closed lists the tabs and windows you closed and reopens one when you
   click it. The list is read when the page draws and is not kept.
+- `tabs`: Save open tabs, in Project links, asks for it the first time you press it. It then reads the
+  addresses and titles of the web pages open in that window, once, and saves them as a project like any
+  other. Settings, Privacy can give the permission back.
 - `topSites`: Most visited shows Chrome's own list of your most visited sites. Sites you hide are kept
   in your widget settings. The first-run card's "Add your most visited" button asks for it too, reads the
   list once to add those sites as bookmarks, and gives the permission back right after.
+
+The Colors widget's Pick from screen uses Chrome's eyedropper: it reads the color of the one spot you
+click, and only after you press the button. The Timetable widget never goes online; a join link opens only
+when you press Join.
 
 Nex Tab has no background process, no access to the websites you visit, no analytics and no ads.
 Free photos, Weather and Exchange rate need no extra permission, because these services allow

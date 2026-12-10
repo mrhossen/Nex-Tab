@@ -5,11 +5,16 @@
 // This file does not go online itself: every request is in ui/commons.ts.
 import './frame.css';
 import './browse.css';
-import { $, app, node, stage, toPhoto } from '../app';
+import { $, app, node, stage } from '../app';
+import { toPhoto } from '../save';
 import { COMMONS } from '../core/paint';
 import { CATS, type Cat } from '../core/settings';
 import { byTitles, download, picked, search, type Pic } from '../ui/commons';
 import { addPhoto, MAX_PHOTOS } from '../ui/photo';
+import { offline } from '../core/flags';
+
+const OFF = 'Offline is on, so nothing goes online. Turn it off in Settings, Privacy.';
+const unreached = () => (offline() ? OFF : 'Wikimedia Commons could not be reached. Check your connection, then try again.');
 
 /** Where More from Wikimedia looks: the featured-picture categories on Commons behind each of ours. */
 const F = 'Featured pictures of ';
@@ -142,7 +147,7 @@ async function load(get: () => Promise<Pic[]>, empty: string, more: boolean): Pr
     const again = node('button', { type: 'button', className: 'pb-btn', textContent: 'Try again' });
     again.addEventListener('click', () => void load(get, empty, more));
     grid.replaceChildren(again);
-    say('Wikimedia Commons could not be reached. Check your connection, then try again.');
+    say(unreached());
   }
 }
 async function show(cat: Cat): Promise<void> {
@@ -182,7 +187,7 @@ moreBtn.addEventListener('click', async () => {
   shown.push(...got);
   keep(cat, got);
   moreBtn.before(...got.map(tile));
-  say(got.length ? `${got.length} more photos added below.` : failed ? 'Wikimedia Commons could not be reached. Check your connection, then try again.' : 'Nothing new came back this time. Try again.');
+  say(got.length ? `${got.length} more photos added below.` : failed ? unreached() : 'Nothing new came back this time. Try again.');
 });
 
 /** Use this photo: download it, shrink it, save it in Your photos with its credit and make it the background. */
@@ -206,7 +211,7 @@ async function use(): Promise<void> {
     useBtn.textContent = 'Show this photo';
     nav();
   } catch {
-    say('The photo could not be downloaded. Check your connection, then try again.');
+    say(offline() ? OFF : 'The photo could not be downloaded. Check your connection, then try again.');
   }
   st.busy = useBtn.disabled = false;
 }

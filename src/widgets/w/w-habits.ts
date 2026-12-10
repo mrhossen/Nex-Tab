@@ -1,8 +1,7 @@
 // Habit dots: a dot a day for each habit, up to four. Click a dot to mark it.
-import { arr, b, btn, col, dayKey, dfmt, field, grow, isDay, kick, mk, onEnter, pc, plusDays, put, ring, row, s, sm, str, type Face } from '../kit';
+import { arr, b, btn, col, dayKey, dfmt, field, grow, isDay, kick, mk, onEnter, pc, plusDays, put, ring, row, s, sm, str, X, type Face } from '../kit';
 
 type Habit = { name: string; days: string[] };
-const X = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>';
 const last = (n: number) => Array.from({ length: n }, (_, i) => plusDays(i - n + 1));
 const streak = (x: Habit) => {
   const set = new Set(x.days);

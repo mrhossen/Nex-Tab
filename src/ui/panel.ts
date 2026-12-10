@@ -1,16 +1,18 @@
 // The settings panel. It loads the first time the gear is pressed. Every change applies at once,
 // saves to chrome.storage.sync, and shows in every open new tab.
 import '../styles/panel.css';
-import { $, app, effOf, FREE_CACHE, node, resetSettings, saveDock, savePages, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
-import { cleanItems, readSets } from '../core/bookmarks';
-import { getIcons, ICON_ID_RE, putIcon } from '../core/icons';
+import { $, app, effOf, flat, FOLDERS_CACHE, FREE_CACHE, node, saveDock, savePages, saveSet, stage } from '../app';
+import { resetSettings, saveSettings, setSettings, toPhoto } from '../save';
+import { cleanItems, readFolders, readSets } from '../core/bookmarks';
+import { getIcons, ICON_ID_RE, loadAll, putIcon } from '../later';
 import { readPages } from '../core/pages';
 import { decodeLook, encodeLook } from '../core/look';
 import { BGS, CHOICES, DEFAULTS, greeting, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
-import { cache, loadAll, put } from '../core/store';
+import { cache, drop, put } from '../core/store';
 import { cleanLayout } from '../core/layout';
-import { loadArrange, loadDock, loadPages, loadPhoto, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { loadArrange, loadDock, loadImport, loadLooks, loadPages, loadPhoto, loadPrivacy, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { localOnly, offline } from '../core/flags';
 import { ROOM, widgetCounts } from '../widgets/types';
 import { PANEL_HTML, type Pane } from './markup';
 
@@ -116,6 +118,7 @@ function sync(): void {
   sum('widgets', widgetCounts.total ? `${widgetCounts.total} on this page` : 'None yet');
   sum('pages', many ? `${app.pages.length} pages` : 'One page');
   sum('layout', `${lab('layout')} · ${lab('pageSize')} size`);
+  sum('privacy', [offline() ? 'Offline' : 'Online when used', localOnly() ? 'This computer only' : 'Chrome sync'].join(' · '));
   const ic = $('ic-bg');
   ic.className = glass ? 'go-i bgprev bgart' : 'go-i';
   ic.dataset.bg = s.bg;
@@ -190,6 +193,9 @@ $('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.ar
 
 /* ---------- Widgets ---------- */
 $('bmSites').addEventListener('click', () => void loadSites().then((m) => m.open()));
+// Import file: the reading and the list of folders found come in their own file.
+$('bmImport').addEventListener('click', () => $('bmImportFile').click());
+$('bmImportFile').addEventListener('change', (e) => void loadImport().then((m) => m.read(e.target as HTMLInputElement)));
 $('wGal').addEventListener('click', () => {
   togglePanel(false);
   void loadWidgets().then((m) => m.gallery());
@@ -237,8 +243,8 @@ $('backupExport').addEventListener('click', async () => {
     .map((w) => (w!.type === 'links' ? { ...w, d: { cur: w!.d?.cur, projects: (w!.d?.order ?? []).map((p) => all['p_' + p]).filter(Boolean) } } : w));
   const photos = $<HTMLInputElement>('backupPhotos').checked ? await (await loadPhoto()).photoData() : {};
   // Uploaded icons are small (128 x 128), so they always come along.
-  const icons = await getIcons([...new Set([...app.sets.flatMap((set) => set.items), ...app.dock].map((b) => b.ic).filter((id): id is string => !!id))]);
-  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, icons, ...photos }, null, 2);
+  const icons = await getIcons([...new Set(flat([...app.sets.flatMap((set) => set.items), ...app.dock]).map((b) => b.ic).filter((id): id is string => !!id))]);
+  const data = JSON.stringify({ app: 'Nex Tab', v: 1, settings: app.base, sets: app.sets, pages: app.pages, dock: app.dock, folders: app.folders, layout: all.layout, widgets, events: all.ev, chromeTheme: all.ctheme, icons, ...photos }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const filename = 'nex-tab-backup.json';
   const a = node('a', { href: url, download: filename });
@@ -262,6 +268,11 @@ $('backupInput').addEventListener('change', async (e) => {
     app.base = readSettings(data.settings);
     app.pages = readPages(data.pages, Number(app.base.sets));
     app.sets = readSets(data.sets);
+    // Folders: the backup's take the place of the ones here.
+    for (const id of Object.keys(app.folders)) drop('f_' + id);
+    app.folders = readFolders(data.folders);
+    for (const [id, items] of Object.entries(app.folders)) if (items.length) put('f_' + id, { items });
+    cache(FOLDERS_CACHE, app.folders);
     app.s = effOf(app.pages[0].n);
     saveSettings();
     savePages();
@@ -332,9 +343,13 @@ export function go(id: Pane, back = false): void {
     on.dataset.key = m;
     on.setAttribute('aria-label', 'Show the ' + next.dataset.title!.toLowerCase());
   } else delete on.dataset.key;
-  if (id === 'bg') kind = kindOf();
+  if (id === 'bg') {
+    kind = kindOf();
+    void loadLooks();
+  }
   // The theme builder loads only when it is first opened.
   if (id === 'theme') void loadTheme();
+  if (id === 'privacy') void loadPrivacy().then((m) => m.show(widgetCounts));
   const from = cur;
   cur = id;
   body.scrollTop = 0;
@@ -384,8 +399,13 @@ find.addEventListener('input', filter);
 const QUOTA = 102400;
 async function showUse(): Promise<void> {
   try {
-    const used = await chrome.storage.sync.getBytesInUse(null), pct = Math.round((used / QUOTA) * 100);
-    $('storeUse').textContent = `Synced data uses ${(used / 1024).toFixed(1)} KB of the 100 KB Chrome gives Nex Tab (${pct}%).` +
+    const used = localOnly() ? new Blob([JSON.stringify(await loadAll())]).size : await chrome.storage.sync.getBytesInUse(null), pct = Math.round((used / QUOTA) * 100), kb = (used / 1024).toFixed(1);
+    if (localOnly()) {
+      $('storeUse').textContent = `Kept on this computer only (Settings, Privacy): ${kb} KB. Chrome sync is not used.`;
+      $('storeUse').classList.remove('warn');
+      return;
+    }
+    $('storeUse').textContent = `Synced data uses ${kb} KB of the 100 KB Chrome gives Nex Tab (${pct}%).` +
       (pct >= 85 ? ' It is nearly full: remove widgets, projects or pages you no longer use, or new changes will not save.' : ' Photos and uploaded icons stay on this computer and do not count.');
     $('storeUse').classList.toggle('warn', pct >= 85);
   } catch {

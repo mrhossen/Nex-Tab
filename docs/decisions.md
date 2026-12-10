@@ -486,3 +486,139 @@ icon and with no color under it. The picture itself is added when Rahat sends it
 his word, after the note that a torrent site in the list could cause trouble in the Chrome Web Store review.
 Download sites stay out of the list. 242 sites.
 
+
+## Folders, Cover and Undo (0.20.0)
+
+From the next-features plan of 10 December 2026 (steps 1 to 6), built the same day at Rahat's "build that". His
+open choices were left to the plan's defaults, listed here so they can be changed.
+
+- **Folders.** Drop a bookmark on the middle of another (the inner part of its icon) and the two become a folder
+  named Folder, in the other one's place. Dropped near the edge, a tile still goes before the other, as before.
+  A tile dropped on a folder goes in. A folder holds up to 12, counts as one of the 12 places in its list, works in
+  the dock too, and never holds another folder. A press (or its number key) opens a card: rename at the top, the
+  bookmarks in the grid's own look, Add, Open all (each in a new background tab), Ungroup (back in the folder's
+  place, if the list has room), and Done. A bookmark dragged out of the card goes to the end of the folder's list;
+  the form's Move to has "Out of the folder" too. The last bookmark out takes the folder away.
+- **Saved data.** The folder in its list is `{ name, url: '', fd: '<8 letters>' }`; what it holds is its own sync
+  item `f_<id>` = `{ items }`, because Chrome allows 8 KB per item and a page's list must stay small. Both are
+  written in the same batch. A local copy, `nx-folders`, draws the folder's small icons in the first frame. When
+  the page reads sync storage it drops any `f_` item no list points to (left by a change cut short). Shortcuts,
+  suggestions, uploaded icons and the backup file all reach inside folders. A folder whose item has not arrived
+  yet shows empty rather than being removed, since sync can deliver the two at different moments.
+- **Cover.** An eye button beside the gear. Bookmark icons and names and widget contents become plain shapes;
+  the greeting, the bar and the background stay. It is kept in local storage on that computer only (`nx-cover`),
+  never synced, and `boot.js` sets it before the first frame, so a reload while sharing shows nothing. No key
+  for it yet; the shortcut sheet in 0.21.0 is the place to decide one.
+- **Undo.** Removing a bookmark shows "Removed X. Undo" for 8 seconds. Undo puts back only the lists the removal
+  changed (a folder emptied by it comes back too). An uploaded icon is deleted only when the 8 seconds pass.
+- **First paint trim.** Reading sync storage and following other tabs, paste to add, the "storage is full" note,
+  uploaded icons and the bar's address check (`classify.ts`) now load just after the first frame, all in one file,
+  `later.js` (2.5 KB). The form, settings and two widgets take the address check and icon code from it, so they
+  stay in that one file rather than two more small ones. The first frame is drawn from local copies as before; Enter waits for the address
+  check if it has not arrived. First paint went from 24.8 to 24.7 of 25 KB with folders and Cover in.
+- **Weight.** Folder card 2.2 KB of its own 3 KB line. All code 53.6 to 56.7 KB, so its cap goes from 54 to 57 KB:
+  about 1.4 KB of folder hooks in the main files, 0.5 KB for Cover, 0.4 KB for Undo, and the rest is the cost of
+  `later.js` being compressed on its own.
+
+## Bar tools, shortcut sheet and right-click menu (0.21.0)
+
+Plan steps 7 to 10, built on 10 December 2026 after 0.20.0.
+
+- **Answers.** The list under the bar now starts with the bar's own tools. A sum or a unit change shows its answer
+  as you type, using the Calculator widget's own parser (`calc.ts`, never eval): `18% of 240`, `200 + 10%`,
+  `5 kg in lb`, `30 c in f`. Only text that starts like a sum is tried, so a year such as `2026` is left alone.
+  With `=` in front the answer is picked, and Enter copies it and leaves it in the bar for the next sum; without
+  `=`, Enter still searches. If Chrome refuses the copy, the answer still goes in the bar.
+- **Commands.** `>` and a word lists matching commands, the best first and already picked, so Enter runs it:
+  dark, light, auto, glass, minimal, cover, add, sites, dock, zen, bookmarks, greeting, settings, background,
+  widgets, pages, backup, shortcuts, and `page <name>` for each other page. A `>` or `=` with nothing to run does
+  nothing on Enter, rather than search for it. Commands work with link suggestions turned off.
+- **Own shortcut words** for commands were in the plan's step 8; they are left for later, since the commands
+  already match the first letters typed.
+- **Shortcut sheet.** `?` outside a field, or `> shortcuts`, opens a card listing every key.
+- **Right-click menu.** On a bookmark: Open in a new tab, Edit, Copy address, Remove (with Undo). On a folder:
+  Open, Open all in new tabs, Ungroup. It works in the grid, the dock and inside a folder's card, opens with the
+  keyboard's menu key too, and moves with the arrow keys. It is a popover, so a press outside or Esc closes it.
+- **Weight.** The suggestions list, its tools and the shared sum parser now have their own line (4.1 of 5 KB)
+  instead of counting in all code, like the dock and the popular sites screen. The sheet and the menu have a
+  1.5 KB line each (1.2 used). All code 55.1 of 57 KB; first paint 24.8 of 25 KB.
+
+## Ready-made looks and privacy (0.22.0)
+
+Plan steps 11 to 15, built on 10 December 2026 after 0.21.0.
+
+- **Ready-made looks.** Ten looks at the top of Background, each a set of choices that already exist (theme, light or
+  dark, background, palette, glass strength and dim, bookmark shape, fill, size, icon and labels), so every one is a
+  combination the readability audit already measures. One press applies it, the button shows as pressed while the
+  page matches it, and the note offers Undo, which puts back the same choices as they were. Bookmarks, widgets and
+  photos are not touched. `> looks` opens them. Looks are written as data (`core/looks.ts`) rather than look codes,
+  so they stay readable and need no decoding.
+- **Match colors to photo** (plan step 12) already exists as the photo setting of that name, so nothing was built.
+- **Privacy screen.** A new home list row, between Layout and More. It lists what can go online and whether it does
+  now, where your things are kept, the permissions Chrome has given Nex Tab from `chrome.permissions.getAll()` with a
+  Remove button on each optional one, and what Nex Tab never does. Its code loads when the screen first opens
+  (`ui/privacy.ts`, its own 2 KB line).
+- **Offline** is a flag on this computer (`nx-offline` in localStorage). `commons.ts` throws before any request and
+  `net.ts` returns the kept copy, so Daily photo, the photo browser, Weather and Exchange rate stop at the two places
+  allowed to go online. The browser and the two widgets say that Offline is on rather than that the network failed.
+- **This computer only** is a flag too (`nx-local`). `store.ts` writes to `chrome.storage[where()]`, and reading and
+  following changes (now `core/remote.ts`, passed on by `later.ts` so it waits until after the first frame) use the
+  same area and only Nex Tab's own keys, since `storage.local` also holds uploaded icons and widgets' copies. Moving
+  copies every item first and flips the flag only once the copy saved, so a sync area too small for it leaves
+  everything as it was. Moving here leaves the synced copy until "Remove it" (two presses); moving back replaces
+  what sync holds and clears the local copy. Remote changes from other computers are ignored while it is on.
+- **Weight.** Reading storage moved out of the first paint into `later.js` to make room: first paint 24.8 of 25 KB.
+  All code 57.0 of 57 KB, with the Privacy screen on its own line (1.4 of 2 KB).
+
+## Widgets: Timetable, Colors and upgrades (0.23.0)
+
+Plan steps 16 to 21, built on 10 December 2026 after 0.22.0.
+
+- **Save open tabs** (Project links). A button on the card and on its edit page turns this window's web pages
+  (http and https only, up to 12) into a new project named "Tabs, <date>", then opens the edit page on its name.
+  Chrome asks for the optional `tabs` permission the first time; nothing is read before the press. The edit page
+  says why it could not (no permission, no web pages, 8 projects).
+- **Timetable.** Rows of day, start, end, title, place and join link (https only; anything else is dropped when
+  read). Up to 40 rows; "Every weekday" and "Every day" add five or seven at once. Designs: Now and next, Today and
+  Week, in Pill to Extra large. It redraws once a minute, and the week starts on the browser language's first day.
+- **Colors.** Up to 12 colors, newest first. Press one to copy it as HEX, RGB or HSL (picked on the edit page). Pick
+  from screen uses the EyeDropper API, so it appears only where Chrome has it. Colors can also be typed as #rgb,
+  #rrggbb or rgb().
+- **To-do lists and due dates.** Up to 4 lists of 10. Each task keeps its list number, so older cards read as one
+  list named To-do. With more than one list, the card's title moves to the next list. A due date shows as Today,
+  Tomorrow, a weekday, a date or "n days late".
+- **Focus time and Focus screen** (Pomodoro). A finished work round adds its minutes to the day it ended (kept 14
+  days); Large shows today's total and the edit page draws the last 7 days. Focus screen puts the timer alone over
+  the page (full screen where Chrome allows), with Pause, Skip and Exit; Esc closes it.
+- **Holidays in Calendar** stay for later, as the plan said.
+- **Weight.** The widgets line goes from 78 to 84 KB, as planned (83.5 used; the small Delete cross is now shared from kit.ts). Ready-made looks moved out of the
+  settings panel into their own file, loaded when Background opens (0.9 of 1.5 KB), which brings all code to
+  56.4 of 57 KB. First paint 24.8 of 25 KB.
+
+## Import, drop a link, page schedule, background per page (0.24.0)
+
+Plan steps 22 to 24, built on 10 December 2026 after 0.23.0. The last release of the plan.
+
+- **Import file.** Settings, Bookmarks reads the Netscape bookmark file every browser exports. Strict: the file must
+  start with its `<!DOCTYPE NETSCAPE-Bookmark-file-1>` line and be under 5 MB; `DOMParser` builds a document that
+  runs nothing and loads nothing (not even the icons in the file); only `http` and `https` addresses up to 2048
+  characters are kept; at most 40 folders, 8 deep. Each folder in the file is listed with Add here (to the page on
+  screen, leaving out links already there, as many as fit) and As a folder (up to 12, as one Nex Tab folder), each
+  with Undo. Addresses are saved the way the bookmark form saves them. The reading is `core/bmfile.ts`, the screen
+  `ui/import.ts`, loaded when a file is chosen (its own 2.5 KB line).
+- **Drop a link.** A link dragged from another tab or app onto the page opens the add form with it, like paste to
+  add, when the page has room. Drags of the page's own tiles are left alone. Dropping a link no longer opens it in
+  the tab, which is Chrome's default.
+- **Background per page.** A page can keep `look` (background, the style before Photo, palette, time of day colors,
+  photo number, ready-made photo and dim). The page's settings are the shared ones, then its layout, then its look.
+  While a page has one, changes in Background go to it. The switch "Only on this page" shows with two or more pages.
+  The cached first-frame settings already hold the page's look, so there is no flash.
+- **Page schedule.** A page can keep `at` = days (a 7-bit mask, Sunday first), start and end minute; an end before
+  the start runs past midnight, and today's day counts after midnight. `cacheOpen` keeps `nx-sched` on this computer:
+  each schedule with the settings that page paints. The first-paint script picks the first one that covers the
+  moment, paints it, and marks the stage, and the page code opens on it. That page is not saved as the last page,
+  so after its hours a new tab opens as set under Switching. The first page in the list wins when two overlap.
+- **Weight.** The saving code (`saveSettings`, `setSettings`, photos) moved from `app.ts` to `save.ts`, used only by
+  parts that load on demand, which keeps first paint at 24.9 of 25 KB with the schedule check in it. All code goes
+  from 57 to 58 KB (57.6 used). The schedule editor has its own 1 KB line (0.8 used).
+

@@ -9,6 +9,18 @@ glass look. It is built to weigh almost nothing.
 - **First run**: a card with three quick choices (Minimal or Glass, popular sites or your most visited, your name). It shows once.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon, evening or night above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
+- **Folders**: drop one bookmark on the middle of another and the two make a folder, in the grid or the dock. A folder holds up to 12 and opens into a card where you rename it, add to it, open all of it, drag a bookmark out, or ungroup it. Number keys, site shortcuts and the bar's suggestions reach the bookmarks inside.
+- **Cover**: the eye button beside the gear turns bookmarks and widgets into plain shapes, for sharing your screen. Press it again to show them. Only that computer remembers it.
+- **Undo**: removing a bookmark shows Undo for 8 seconds.
+- **Import file** (Settings, Bookmarks): bring in the bookmarks file Chrome or another browser exports (an .html file). Nex Tab lists the folders in it; add one to the page on screen, or add it as one folder, with Undo. Only web links are read, and only as many as fit.
+- **Drop a link** from another tab or app onto the page, and the Add bookmark form opens with it filled in, like paste to add.
+- **A background for one page**: with two or more pages, Background has an "Only on this page" switch, so a page keeps its own background, colors and dim while the others share theirs. It shows from the first frame.
+- **Page schedule**: in Settings, Pages, the clock beside a page opens it by itself on the days and between the times you pick, such as Work on weekdays from 9 to 5. You can still change page; after those hours, a new tab opens as before.
+- **Bar tools**: type `=` and a sum or a unit change (`= 18% of 240`, `5 kg in lb`) to see the answer; Enter copies it. Type `>` and a word to run a command: `> dark`, `> glass`, `> cover`, `> add`, `> dock`, `> page work`, `> settings` and more.
+- **Shortcut sheet**: press `?` to see every key.
+- **Ready-made looks**: ten whole looks (Paper, Ink, Aurora, Lagoon, Peach, Sage, Rose, Graphite, Night sky, Nebula) at the top of Background. One press sets the theme, background and bookmark style, with Undo. Also `> looks`.
+- **Privacy screen** in settings: what goes online and when, which permissions Chrome gave Nex Tab (optional ones can be given back), an **Offline** switch that stops every request on that computer, and **This computer only**, which keeps settings, bookmarks and widgets out of Chrome sync.
+- **Right-click** a bookmark to open it in a new tab, edit, copy its address or remove it; a folder to open, open all or ungroup.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
 - **Popular sites**: 242 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
 - **Ready-made icons** for 190 of those sites: a one-color icon on the site's color. A bookmark's form offers it when its address is one of them. The drawings ship with Nex Tab, so nothing is fetched. See the note on logos below.
@@ -25,7 +37,8 @@ glass look. It is built to weigh almost nothing.
   designs and six styles (Card, Tinted, Solid, Clear, Photo, Pattern) and colors: clock, multi-city clock,
   calendar, notes, sticky notes, birthdays and events, to-do, today's focus, countdown, Pomodoro timer, habit
   dots, calculator (with units), water and breaks, weather, moon and sun, prayer times, exchange rate, recently
-  closed, most visited, reading list, quote or word of the day, your own lines, year progress and project links. The gallery shows each one in every shape before you add it.
+  closed, most visited, reading list, quote or word of the day, your own lines, year progress, project links, timetable and colors. The gallery shows each one in every shape before you add it.
+  The to-do list holds up to four lists with due dates; the Pomodoro timer adds up your focus time and has a Focus screen; Project links can save the window's open tabs as a project; the timetable shows what is on now and next with a Join button; Colors copies a color as HEX, RGB or HSL and picks one from the screen.
   Drag one and it snaps to the nearest corner. Off by default; the page holds 8 small squares of widgets.
 
 ## How light it is
@@ -38,8 +51,11 @@ only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
-| First paint, compressed | 25 KB | ~24.5 KB |
-| All code, compressed | 54 KB | ~53.5 KB |
+| First paint, compressed | 25 KB | ~24.8 KB |
+| All code, compressed | 57 KB | ~55 KB |
+| Folder card, loaded on the first press of a folder | 3 KB | ~2.2 KB |
+| Bar list and tools (= sums, > commands), loaded on the first key typed | 5 KB | ~4.1 KB |
+| Shortcut sheet and right-click menu, each loaded on first use | 1.5 KB each | ~1.2 KB each |
 | Popular sites screen and list, loaded only when used | 4 KB and 5 KB | ~2.2 KB and ~3.4 KB |
 | Wallpaper (photos), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
 | Wikimedia Commons code, loaded only for a daily photo or the photo browser | 2 KB | ~2 KB |
@@ -97,7 +113,7 @@ store/               store screenshots and promo tile
 ```
 
 Settings live in `chrome.storage.sync` (one object for settings, one per bookmark set, one per widget, one per project in Project links, one for the Theme tab's design), with
-a `localStorage` copy so the first frame is right. A custom photo stays on the device in IndexedDB.
+a `localStorage` copy so the first frame is right. With This computer only on, the same items live in `chrome.storage.local` instead. A custom photo stays on the device in IndexedDB.
 
 ## Privacy
 

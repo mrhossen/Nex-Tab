@@ -1,6 +1,9 @@
 // The only widget code that goes online: Weather and Exchange rate. Each answer is kept on this computer
 // (chrome.storage.local) with the time it came, so a tab asks again only when the copy is older than maxAge, and
-// offline the last copy still shows. Only these hosts are used; the size check holds the list too.
+// offline (or with Offline on, in Privacy) the last copy still shows. Only these hosts are used; the size check holds the list too.
+import { offline } from '../../core/flags';
+export { offline };
+
 export const HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'open.er-api.com', 'cdn.jsdelivr.net', 'api.frankfurter.app'];
 
 export interface Got<T> { v: T; t: number }
@@ -12,7 +15,7 @@ export const kept = async <T>(key: string): Promise<Got<T> | null> => ((await lo
 export async function getJSON<T>(key: string, url: string, maxAge: number, check: (j: unknown) => T | null): Promise<Got<T> | null> {
   const old = await kept<T>(key);
   if (old && Date.now() - old.t < maxAge) return old;
-  if (!navigator.onLine) return old;
+  if (!navigator.onLine || offline()) return old;
   if (!busy.has(key)) {
     busy.set(key, (async () => {
       try {

@@ -4,7 +4,7 @@
 import './more.css';
 import { btn, col, dayKey, field, grow, kick, mk, onEnter, put, row, s, type Face, type Widget } from '../kit';
 import { seg } from '../widgets';
-import { ago, forget, getJSON, type Got } from './net';
+import { ago, forget, getJSON, offline, type Got } from './net';
 
 type Rates = Record<string, number>;
 type D = { pairs: [string, string][]; src: string; amt: number };
@@ -133,7 +133,7 @@ const face: Face = {
     void (async () => {
       const get = (k: string) => getJSON('fx_' + k, SRC[k][1], 36e5, SRC[k][2]);
       const got = await get(d.src), all = w.v === 'compare' ? Object.fromEntries(await Promise.all(Object.keys(SRC).map(async (k) => [k, k === d.src ? got : await get(k)]))) : {};
-      if (!got) return put(card.querySelector('.nw-wbody') ?? card, kick('Exchange rate'), s(navigator.onLine ? 'Rates could not be loaded. It will try again in a while.' : 'Offline. Rates show once you are back online.'));
+      if (!got) return put(card.querySelector('.nw-wbody') ?? card, kick('Exchange rate'), s(navigator.onLine && !offline() ? 'Rates could not be loaded. It will try again in a while.' : 'Offline. Rates show once you are back online.'));
       const h = await keep(d.pairs, got.v);
       card.replaceChildren();
       paint(card, w, got, h, all);

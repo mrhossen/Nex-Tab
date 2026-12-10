@@ -11,10 +11,12 @@ const DESC: Record<WType, string> = {
   cal: 'Today, this week or the month. Days with a birthday, an event or a countdown get a dot. No account and no network.',
   pad: 'A quiet note on a card that matches the page. It saves as you type.',
   note: 'A note that starts Tinted in amber, with tape or a folded corner if you like.',
-  todo: 'Tasks you tick off, as a list, a ring or a count.',
+  todo: 'Tasks you tick off, as a list, a ring or a count. Up to four lists, and a due date on any task.',
+  timetable: 'Your classes or meetings for each day of the week. Shows what is on now and next, with a Join button for a meeting link.',
+  colors: 'The colors you use. Press one to copy it as HEX, RGB or HSL, or pick a new one from anywhere on the screen.',
   focus: 'One line for the day. It clears itself tomorrow.',
   countdown: 'Days until, or since, a date you pick.',
-  timer: '25 minutes of work, then a 5 minute break, and a long break after round 4. The tab title shows the time left, and a soft chime plays at the end.',
+  timer: '25 minutes of work, then a 5 minute break, and a long break after round 4. The tab title shows the time left, and a soft chime plays at the end. It adds up your focus time each day, and Focus screen shows it alone over the whole screen.',
   weather: 'Now, the next hours or the week, for the city you type. The only widget besides Exchange rate that goes online: Open-Meteo, at most every 30 minutes.',
   sky: 'The moon\'s phase, sunrise and sunset, worked out on your computer from the date and your place.',
   prayer: 'The five prayer times and the next one, worked out on your computer. Karachi method and Hanafi Asr by default; both can be changed.',
@@ -32,17 +34,23 @@ const DESC: Record<WType, string> = {
   events: 'Birthdays, anniversaries and one-off dates you add yourself. The calendar shows them too.',
   world: 'The time in up to six cities, with your own local time first. Slide the time to see what it will be there later. Time zones come from the browser, so nothing is downloaded.',
 };
-const NEW = new Set(['timer', 'weather', 'sky', 'prayer', 'fx', 'calc', 'water', 'quote', 'read', 'closed', 'top']);
+const NEW = new Set(['timetable', 'colors']);
 /** Example content, so each card shows what it looks like. It is never saved. */
 const DEMO: Partial<Record<WType, () => Record<string, unknown>>> = {
   pad: () => ({ text: 'Ideas\n\nA calm page with only what I use.\nClock top right, to-do under it.' }),
   note: () => ({ text: 'Call the bank before 4.\n\nMilk, eggs, coffee.' }),
-  todo: () => ({ items: [{ t: 'Review the plan', done: true }, { t: 'Pick sizes for the page', done: false }, { t: 'Reply to Sam', done: false }, { t: 'Book the dentist', done: true }, { t: 'Back up photos', done: false }] }),
+  timetable: () => {
+    const now = new Date(), h = now.getHours(), dd = now.getDay(), it = (d: number, s: number, e: number, t: string, r = '', u = '') => ({ d, s, e, t, r, u });
+    return { items: [it(dd, h * 60 - 30, h * 60 + 30, 'Design review', 'Room 2', 'https://meet.example.com/review'), it(dd, h * 60 + 60, h * 60 + 120, 'Maths', 'B-104'), it(dd, h * 60 + 150, h * 60 + 210, 'Physics lab'),
+      it((dd + 1) % 7, 540, 600, 'Team stand-up', '', 'https://meet.example.com/standup'), it((dd + 1) % 7, 660, 750, 'English'), it((dd + 2) % 7, 600, 690, 'Chemistry', 'C-12'), it((dd + 3) % 7, 840, 900, 'Client call'), it((dd + 4) % 7, 570, 630, 'Gym')].filter((x) => x.s >= 0 && x.e <= 1440) };
+  },
+  colors: () => ({ list: ['#5b8def', '#e4572e', '#29335c', '#f3a712', '#a8c686', '#669bbc', '#ff8fab', '#2ec4b6', '#1b1b1e'] }),
+  todo: () => ({ lists: ['Personal', 'Work'], items: [{ t: 'Review the plan', done: true }, { t: 'Pick sizes for the page', done: false }, { t: 'Reply to Sam', done: false, due: dayKey() }, { t: 'Book the dentist', done: true }, { t: 'Back up photos', done: false, due: dayKey(plusDays(2)) }, { t: 'Send the invoice', done: false, l: 1, due: dayKey(plusDays(-1)) }] }),
   focus: () => ({ text: 'Finish the dock', day: dayKey(), done: false }),
   countdown: () => ({ title: 'Launch', date: dayKey(plusDays(23)), from: dayKey(plusDays(-37)) }),
   habits: () => ({ list: ['Read', 'Walk', 'Water', 'Sleep early'].map((name, i) => ({ name, days: Array.from({ length: 35 }, (_, j) => j).filter((j) => (j * 7 + i * 3 + 1) % (i + 3)).map((j) => dayKey(plusDays(-j))) })) }),
   lines: () => ({ text: 'Make it work, then make it small.\nOne thing at a time.' }),
-  timer: () => ({ mode: 'work', endsAt: null, left: 18 * 60e3 + 24e3, msg: '', round: 2 }),
+  timer: () => ({ mode: 'work', endsAt: null, left: 18 * 60e3 + 24e3, msg: '', round: 2, log: Object.fromEntries([50, 75, 25, 100, 0, 50, 75].map((m, i) => [dayKey(plusDays(i - 6)), m])) }),
   weather: () => ({ city: { n: 'Lisbon', lat: 38.72, lon: -9.14 } }),
   sky: () => ({ place: { n: 'Dhaka', lat: 23.7, lon: 90.4, tz: 'Asia/Dhaka' }, v: 'both' }),
   prayer: () => ({ place: { n: 'Dhaka', lat: 23.7, lon: 90.4, tz: 'Asia/Dhaka' } }),

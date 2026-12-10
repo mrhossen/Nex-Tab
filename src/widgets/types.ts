@@ -37,6 +37,8 @@ export const WTYPES = {
   read: { name: 'Reading list', z: 'sml', v: [['list', 'List'], ['cards', 'Cards']], max: 1 },
   closed: { name: 'Recently closed tabs', z: 'sml', v: [['list', 'List'], ['tiles', 'Tiles']], max: 1 },
   top: { name: 'Most visited', z: 'psml', v: [['tiles', 'Tiles'], ['list', 'List']], max: 1 },
+  timetable: { name: 'Timetable', z: 'psmlx', v: [['next', 'Now and next'], ['today', 'Today'], ['week', 'Week']], max: 1 },
+  colors: { name: 'Colors', z: 'psml', v: [['swatches', 'Swatches'], ['list', 'With codes']], max: 2 },
 } satisfies Record<string, Meta>;
 export type WType = keyof typeof WTYPES;
 

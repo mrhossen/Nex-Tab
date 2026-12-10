@@ -174,7 +174,7 @@ button { cursor: pointer; }
 .stage[data-shade] #wall[data-bg="photo"]::after { background: radial-gradient(55% 42% at 50% 46%, rgb(var(--scrim-rgb) / .5), transparent 75%); }
 /* Photo of the day: who made it and its license. */
 /* The credit of a photo from Wikimedia Commons: a small camera beside the gear. Its card shows on hover or focus. */
-.credit { position: absolute; z-index: 2; right: 62px; bottom: 22px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); opacity: .5; text-decoration: none; transition: opacity .2s; }
+.credit { position: absolute; z-index: 2; right: 104px; bottom: 22px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); opacity: .5; text-decoration: none; transition: opacity .2s; }
 .credit span { position: absolute; right: -46px; bottom: 42px; width: max-content; max-width: min(360px, 80vw); padding: 9px 13px; border-radius: 14px; background: rgb(var(--scrim-rgb) / .8); font-size: 12px; line-height: 1.45; visibility: hidden; opacity: 0; transform: translateY(4px); transition: .2s; }
 .credit b { display: block; }
 .credit i { font-style: normal; opacity: .75; }
@@ -282,6 +282,20 @@ button { cursor: pointer; }
 
 .gear { position: absolute; z-index: 2; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; display: grid; place-items: center; color: var(--ink); opacity: .5; transition: opacity .2s, transform .3s; }
 .gear:hover, .gear:focus-visible, .gear[aria-expanded="true"] { opacity: 1; transform: rotate(30deg); }
+/* Text on the accent color, in light and dark. */
+.stage { --on-acc: #fff; }
+.stage[data-scheme="dark"] { --on-acc: #0e1014; }
+@media (prefers-color-scheme: dark) { .stage:not([data-scheme="light"]) { --on-acc: #0e1014; } }
+/* Cover, for screen sharing: the bookmarks and widgets turn into plain shapes until it is pressed again. */
+.cover-btn { right: calc(58px + env(safe-area-inset-right, 0px)); }
+.cover-btn:hover, .cover-btn:focus-visible, .stage[data-cover] .cover-btn { opacity: 1; transform: none; }
+.cover-btn .eye-slash { display: none; }
+.stage[data-cover] .cover-btn .eye-slash { display: inline; }
+.stage[data-cover] { --hide: color-mix(in srgb, var(--ink) 16%, transparent); }
+.stage[data-cover] .tile-icon { background: var(--hide) !important; border-color: transparent !important; box-shadow: none !important; }
+.stage[data-cover] .tile-icon > *, .stage[data-cover] .nw > *, .stage[data-cover] .sugg, .stage[data-cover] .tile-num { visibility: hidden; }
+.stage[data-cover] .tile-name { color: transparent !important; text-shadow: none !important; background: var(--hide); border-radius: 5px; min-width: 3.5em; }
+.stage[data-cover] .nw[data-k="photo"] { background: var(--hide); }
 .add-btn { right: auto; left: calc(16px + env(safe-area-inset-left, 0px)); }
 .add-btn:hover, .add-btn:focus-visible { transform: rotate(90deg); }
 .add-btn:disabled { opacity: .2; cursor: not-allowed; transform: none; }
@@ -304,6 +318,15 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
 
 /* Dragging a bookmark to a new spot. */
 .tile-wrap.dragging { opacity: .35; }
+/* A folder: up to four small icons on one tile. A tile held over its middle lights it up, to go in. */
+.tile-folder { font: inherit; cursor: pointer; }
+.fold { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: calc(var(--icon) * .07); padding: calc(var(--icon) * .16); place-items: stretch; }
+.fold i { --mono: oklch(var(--mono-l) var(--mono-c) var(--hue)); display: grid; place-items: center; min-width: 0; border-radius: 30%; overflow: hidden; font-size: calc(var(--letter) * .4); font-style: normal; font-weight: 700; line-height: 1; color: var(--mono); background: oklch(var(--tint-l) var(--tint-c) var(--hue) / .9); }
+.fold .mini-pic { width: 70%; height: 70%; object-fit: contain; }
+.fold span.mini-pic { background: currentColor; }
+.tiles[data-fill="solid"] .fold { background: var(--surface-fill); color: inherit; box-shadow: var(--surface-shadow); }
+.tiles[data-shape="pill"] .fold { padding: calc(var(--icon) * .12); gap: calc(var(--icon) * .05); }
+.tile-wrap.drop-into .tile-icon { transform: scale(1.1); box-shadow: 0 0 0 3px var(--accent); }
 .tile-wrap.drop-before::before { content: ""; position: absolute; left: -5px; top: 8px; width: 2px; height: var(--icon); border-radius: 2px; background: var(--accent); }
 /* The fallback letter sits under the site icon until the icon is known to be real. */
 .tile-icon.has-fav .tile-letter, .tile-si + .tile-letter { visibility: hidden; }
@@ -402,4 +425,6 @@ button:focus-visible, .switch input:focus-visible + span, input[type="range"]:fo
   .stage[data-layout] .empty { position: absolute; left: 50%; top: 44%; translate: -50% 0; }
 }
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translateX(-50%); max-width: min(520px, 90vw); margin: 0; padding: 10px 16px; border-radius: 14px; font-size: 13px; color: var(--ink); }
+/* With the dock at the bottom, a note sits above it. */
+.stage:has(.dock-zone:not([hidden])):not([data-dock-pos="top"]) .toast { bottom: 100px; }
 .toast .linkish { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
