@@ -257,3 +257,11 @@ textarea.w-field { height: auto; min-height: 110px; padding: 8px 10px; resize: v
 .pl-add { justify-content: center; min-width: 26px; padding: 0 8px; }
 .toast { position: absolute; z-index: 6; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; max-width: calc(100% - 32px); }
 .toast span { overflow: hidden; text-overflow: ellipsis; }
+
+/* To-do: due dates and the list name that moves to the next list */
+.nw-due { flex: none; font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.nw-due.now { color: var(--wa); font-weight: 600; } .nw-due.late { color: #d93f3f; font-weight: 600; }
+.nw[data-k="solid"] .nw-due.late, .nw[data-k="photo"] .nw-due.late { color: inherit; text-decoration: underline; }
+.nw-klist { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
+.nw-klist:hover { text-decoration: underline; }
+.w-date { flex: none; width: 128px; min-height: 26px; padding: 2px 6px; font: inherit; font-size: 12px; border: 1px solid var(--surface-edge); border-radius: 6px; background: none; color: inherit; }

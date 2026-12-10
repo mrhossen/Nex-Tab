@@ -6,7 +6,7 @@ import { hostOf, hueOf } from '../../core/bookmarks';
 import { webAddress } from '../../later';
 import { faviconUrl, isRealIcon } from '../../core/favicon';
 import { drop, put as store, stable } from '../../core/store';
-import { btn, col, field, mk, onEnter, put, row, str, type Ctx, type Face, type Widget } from '../kit';
+import { btn, col, field, mk, onEnter, put, row, str, type Ctx, X, type Face, type Widget } from '../kit';
 
 export const MAX_PROJECTS = 8, MAX_PLINKS = 12, P_HUES = [255, 160, 45, 330, 200, 100];
 /** Leaves room under Chrome's 8 KB per item for the key and JSON overhead. */
@@ -15,7 +15,6 @@ export interface PLink { n: string; u: string }
 export interface Project { name: string; hue: number; links: PLink[] }
 type D = { order: string[]; cur: number; projects?: Project[] };
 const uid = () => Math.random().toString(36).slice(2, 9);
-const X = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>';
 
 export function cleanProject(raw: unknown): Project | null {
   const p = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
@@ -76,6 +75,32 @@ function openAll(p: Project): void {
     else open(l.u, '_blank');
   });
 }
+
+/**
+ * Save open tabs: this window's web pages become a new project. Chrome asks for the optional tabs permission the
+ * first time (the same one Recently closed tabs uses); nothing is read before the button is pressed.
+ * Returns why it could not, or an empty string.
+ */
+async function saveTabs(w: Widget, ctx: Ctx): Promise<string> {
+  const d = w.d as D;
+  if (ctx.demo) return '';
+  if (shown(d).length >= MAX_PROJECTS) return `${MAX_PROJECTS} projects is the limit.`;
+  if (!(await chrome.permissions.request({ permissions: ['tabs'] }).catch(() => false))) return 'Chrome did not allow reading your tabs.';
+  const tabs = (await chrome.tabs.query({ currentWindow: true })).filter((t) => /^https?:\/\/[^/\s]/i.test(t.url ?? ''));
+  if (!tabs.length) return 'No web pages are open in this window.';
+  const id = newProject(d, 'Tabs, ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+  for (const t of tabs.slice(0, MAX_PLINKS)) if (addLink(id, t.url!, (t.title ?? '').trim())) break;
+  d.cur = shown(d).indexOf(id);
+  ctx.save(w);
+  ctx.redraw(w);
+  return '';
+}
+/** Saves, then shows the edit page, where the new project can be renamed, or where it says why it could not. */
+const saveBtn = (w: Widget, ctx: Ctx) => btn('w-link pl-save', 'Save open tabs', () => void saveTabs(w, ctx).then((m) => {
+  const page = ctx.edit(w), said = page?.querySelector('.pl-said');
+  if (said) said.textContent = m;
+  (m ? page?.querySelector<HTMLElement>('.pl-save') : page?.querySelector<HTMLElement>('.pl-pname'))?.focus();
+}));
 
 /* ---------- The card ---------- */
 let confirming = '';
@@ -147,8 +172,8 @@ function draw(card: HTMLElement, w: Widget, ctx: Ctx): void {
   const id = order[d.cur], cur = id ? projects[id] : null;
   const pname = (p: Project) => row('nw-tight', dot(p), mk('span', 'nw-t nw-el', p.name));
   const editBtn = (text: string) => btn('w-link', text, () => ctx.edit(w)?.querySelector<HTMLElement>('.pl-url')?.focus());
-  if (!cur) return put(card, mk('p', 'nw-s', 'Add a project, then the links you open for it.'), editBtn('Add a project'));
-  const empty = !cur.links.length && col('nw-grow', mk('p', 'nw-s', 'No links yet. Add the pages you open for this project.'), editBtn('Add links'));
+  if (!cur) return put(card, mk('p', 'nw-s', 'Add a project, then the links you open for it.'), row('', editBtn('Add a project'), z !== 's' && saveBtn(w, ctx)));
+  const empty = !cur.links.length && col('nw-grow', mk('p', 'nw-s', 'No links yet. Add the pages you open for this project.'), row('', editBtn('Add links'), z !== 's' && order.length < MAX_PROJECTS && saveBtn(w, ctx)));
   const all = () => {
     const f = mk('div', 'nw-row pl-foot');
     if (confirming === id) {
@@ -166,7 +191,7 @@ function draw(card: HTMLElement, w: Widget, ctx: Ctx): void {
         confirming = id;
         ctx.redraw(w, '.pl-foot .primary');
       }));
-      put(f, editBtn('Edit links'));
+      put(f, editBtn('Edit links'), order.length < MAX_PROJECTS && saveBtn(w, ctx));
     }
     return f;
   };
@@ -205,7 +230,9 @@ function edit(box: HTMLElement, w: Widget, ctx: Ctx): void {
     add.title = 'Add a project';
     tabs.append(add);
   }
-  put(box, tabs);
+  const said = mk('p', 'nw-s pl-said');
+  said.setAttribute('role', 'status');
+  put(box, tabs, order.length < MAX_PROJECTS && row('', saveBtn(w, ctx), said));
   const id = order[d.cur], p = id ? projects[id] : null;
   if (!id || !p) return;
   const name = field({ maxLength: 24, value: p.name, placeholder: 'Project name', className: 'w-field pl-pname' }, 'Project name');

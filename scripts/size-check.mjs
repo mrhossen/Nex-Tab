@@ -53,7 +53,9 @@ const DOCK_BUDGET = 4 * 1024;
 // Widgets load only when one is on the page. They share one limit of 60 KB (Rahat, 3 Dec 2026): the frame and the
 // pieces the faces share, then one file per widget (3.5 KB each, Project links 4.5 KB) and data files (5 KB each).
 const WIDGETS = files.filter((f) => /^assets\/(widgets|kit|pics|gallery|ev|more|net|sun|site|w-[a-z]+|wd-[a-z]+)\.(js|css)$/.test(f));
-const WIDGETS_BUDGET = 78 * 1024;
+// Raised to 84 KB for 0.23.0: the Timetable and Colors widgets, to-do lists and due dates, focus time and the Focus
+// screen, and Save open tabs (plan, Next features, release 0.23.0; Rahat, 10 December 2026).
+const WIDGETS_BUDGET = 84 * 1024;
 // The one widget file allowed to go online (Weather and Exchange rate), and only to these hosts (plan, steps 32 and 35).
 const W_NET_FILE = 'assets/net.js';
 const W_NET_HOSTS = ['api.open-meteo.com', 'geocoding-api.open-meteo.com', 'open.er-api.com', 'cdn.jsdelivr.net', 'api.frankfurter.app'];
@@ -94,7 +96,10 @@ const MENU_BUDGET = 1.5 * 1024;
 // Settings, Privacy loads only when that screen opens: what goes online, This computer only, and permissions (0.22.0).
 const PRIVACY = ['assets/privacy.js'];
 const PRIVACY_BUDGET = 2 * 1024;
-const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...PRIVACY, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
+// Ready-made looks: ten looks and their buttons, loaded when Background first opens (0.22.0).
+const LOOKS = ['assets/looks-ui.js'];
+const LOOKS_BUDGET = 1.5 * 1024;
+const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...PRIVACY, ...LOOKS, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -214,7 +219,7 @@ for (const [label, list, budget] of [['Popular sites screen, loaded only when it
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET], ['Privacy screen, loaded when it opens', PRIVACY, PRIVACY_BUDGET]]) {
+for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET], ['Privacy screen, loaded when it opens', PRIVACY, PRIVACY_BUDGET], ['Ready-made looks, loaded when Background opens', LOOKS, LOOKS_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);

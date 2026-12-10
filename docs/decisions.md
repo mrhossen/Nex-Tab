@@ -569,3 +569,28 @@ Plan steps 11 to 15, built on 10 December 2026 after 0.21.0.
   what sync holds and clears the local copy. Remote changes from other computers are ignored while it is on.
 - **Weight.** Reading storage moved out of the first paint into `later.js` to make room: first paint 24.8 of 25 KB.
   All code 57.0 of 57 KB, with the Privacy screen on its own line (1.4 of 2 KB).
+
+## Widgets: Timetable, Colors and upgrades (0.23.0)
+
+Plan steps 16 to 21, built on 10 December 2026 after 0.22.0.
+
+- **Save open tabs** (Project links). A button on the card and on its edit page turns this window's web pages
+  (http and https only, up to 12) into a new project named "Tabs, <date>", then opens the edit page on its name.
+  Chrome asks for the optional `tabs` permission the first time; nothing is read before the press. The edit page
+  says why it could not (no permission, no web pages, 8 projects).
+- **Timetable.** Rows of day, start, end, title, place and join link (https only; anything else is dropped when
+  read). Up to 40 rows; "Every weekday" and "Every day" add five or seven at once. Designs: Now and next, Today and
+  Week, in Pill to Extra large. It redraws once a minute, and the week starts on the browser language's first day.
+- **Colors.** Up to 12 colors, newest first. Press one to copy it as HEX, RGB or HSL (picked on the edit page). Pick
+  from screen uses the EyeDropper API, so it appears only where Chrome has it. Colors can also be typed as #rgb,
+  #rrggbb or rgb().
+- **To-do lists and due dates.** Up to 4 lists of 10. Each task keeps its list number, so older cards read as one
+  list named To-do. With more than one list, the card's title moves to the next list. A due date shows as Today,
+  Tomorrow, a weekday, a date or "n days late".
+- **Focus time and Focus screen** (Pomodoro). A finished work round adds its minutes to the day it ended (kept 14
+  days); Large shows today's total and the edit page draws the last 7 days. Focus screen puts the timer alone over
+  the page (full screen where Chrome allows), with Pause, Skip and Exit; Esc closes it.
+- **Holidays in Calendar** stay for later, as the plan said.
+- **Weight.** The widgets line goes from 78 to 84 KB, as planned (83.5 used; the small Delete cross is now shared from kit.ts). Ready-made looks moved out of the
+  settings panel into their own file, loaded when Background opens (0.9 of 1.5 KB), which brings all code to
+  56.4 of 57 KB. First paint 24.8 of 25 KB.

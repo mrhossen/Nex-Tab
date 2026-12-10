@@ -52,6 +52,8 @@ export interface Face {
   wake?: (ctx: Ctx) => void;
 }
 
+/** The small cross on a row's Delete button, shared by the faces' edit pages. */
+export const X = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>';
 type Kid = Node | string | null | undefined | false;
 export const put = (box: Element, ...kids: Kid[]): void => box.append(...(kids.filter((k) => k || k === '0') as (Node | string)[]));
 export function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {

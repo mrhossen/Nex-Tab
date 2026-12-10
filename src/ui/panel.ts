@@ -6,12 +6,11 @@ import { cleanItems, readFolders, readSets } from '../core/bookmarks';
 import { getIcons, ICON_ID_RE, loadAll, putIcon } from '../later';
 import { readPages } from '../core/pages';
 import { decodeLook, encodeLook } from '../core/look';
-import { LOOKS, lookOf } from '../core/looks';
 import { BGS, CHOICES, DEFAULTS, greeting, isScene, PERIODS, periodOf, readSettings, WALLS, type BoolKey, type Period, type Settings } from '../core/settings';
 import { loadScenes } from '../core/paint';
-import { cache, drop, put, stable } from '../core/store';
+import { cache, drop, put } from '../core/store';
 import { cleanLayout } from '../core/layout';
-import { loadArrange, loadDock, loadPages, loadPhoto, loadPrivacy, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { loadArrange, loadDock, loadLooks, loadPages, loadPhoto, loadPrivacy, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { localOnly, offline } from '../core/flags';
 import { ROOM, widgetCounts } from '../widgets/types';
 import { PANEL_HTML, type Pane } from './markup';
@@ -105,8 +104,6 @@ function sync(): void {
   $('pgAdd').toggleAttribute('disabled', app.pages.length >= 6);
   panel.querySelectorAll<HTMLElement>('[data-pg2]').forEach((el) => (el.hidden = !many));
   $<HTMLInputElement>('lookCode').value = encodeLook(s);
-  const now = stable(lookOf(s));
-  for (const l of LOOKS) $('look-' + l.id).setAttribute('aria-pressed', String(stable(l.look) === now));
   $('wRoomOut').textContent = `${+widgetCounts.used.toFixed(2)} of ${ROOM} squares used`;
   $('wRoom').style.width = Math.min(100, (widgetCounts.used / ROOM) * 100) + '%';
   $('wLayout').hidden = !widgetCounts.total;
@@ -201,24 +198,6 @@ $('wGal').addEventListener('click', () => {
 });
 $('wTidy').addEventListener('click', () => void loadWidgets().then((m) => m.tidy()));
 addEventListener('nexchrome:widgets', sync);
-
-/* ---------- Ready-made looks: one press, and Undo ---------- */
-const LOOK_NOTE = $('looksNote').textContent;
-$('looks').append(...LOOKS.map(({ id, name, look, sw }) => {
-  const b = node('button', { type: 'button', className: 'look', id: 'look-' + id }, [node('span', { className: 'look-sw' }), name]);
-  (b.firstChild as HTMLElement).style.background = `linear-gradient(135deg, ${sw[0]}, ${sw[1]})`;
-  b.addEventListener('click', () => {
-    const was = lookOf(app.s);
-    setSettings(look);
-    const undo = node('button', { type: 'button', className: 'linkish', textContent: 'Undo' });
-    undo.addEventListener('click', () => {
-      setSettings(was);
-      $('looksNote').textContent = LOOK_NOTE;
-    });
-    $('looksNote').replaceChildren(`${name} is on. `, undo);
-  });
-  return b;
-}));
 
 /* ---------- Share this look ---------- */
 $('lookCopy').addEventListener('click', async () => {
@@ -360,7 +339,10 @@ export function go(id: Pane, back = false): void {
     on.dataset.key = m;
     on.setAttribute('aria-label', 'Show the ' + next.dataset.title!.toLowerCase());
   } else delete on.dataset.key;
-  if (id === 'bg') kind = kindOf();
+  if (id === 'bg') {
+    kind = kindOf();
+    void loadLooks();
+  }
   // The theme builder loads only when it is first opened.
   if (id === 'theme') void loadTheme();
   if (id === 'privacy') void loadPrivacy().then((m) => m.show(widgetCounts));

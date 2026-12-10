@@ -1,0 +1,13 @@
+/* Colors: swatches that copy their code when pressed */
+.cw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 8px; align-content: start; }
+.cw-sw { --c: #888; width: 100%; aspect-ratio: 1; min-width: 0; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 10px; padding: 0; background: var(--c); cursor: pointer; }
+.cw-sw:hover { transform: scale(1.06); }
+.cw-row .cw-sw { width: 30px; flex: none; border-radius: 50%; }
+.cw-sw.code { aspect-ratio: auto; display: flex; align-items: center; gap: 8px; height: 26px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; text-align: left; }
+.cw-sw.code i, .cw-dot { flex: none; width: 22px; height: 22px; border-radius: 7px; background: var(--c); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.cw-sw.code:hover { transform: none; text-decoration: underline; }
+.cw-say { min-height: 17px; }
+.cw-wheel { flex: none; width: 40px; height: 34px; padding: 2px; border: 1px solid var(--surface-edge); border-radius: 8px; background: none; }
+.cw-row { gap: 8px; }
+.cw-plus { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px dashed currentColor; padding: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; opacity: .7; }
+.cw-plus:hover { opacity: 1; }

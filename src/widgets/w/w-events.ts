@@ -1,9 +1,8 @@
 // Birthdays and events: birthdays, anniversaries and one-off dates you add yourself. The Calendar shows them too.
-import { btn, check, col, dfmt, field, grow, isDay, kick, mk, onEnter, put, row, s, type Face } from '../kit';
+import { btn, check, col, dfmt, field, grow, isDay, kick, mk, onEnter, put, row, s, X, type Face } from '../kit';
 import { evs, KIND, MAX_EV, more, saveEv, takeEv, upcoming, whenIn, type Ev, type Next } from './ev';
 
 const GLYPH = { b: '<path d="M2 6.5h10V12H2zM1.5 4.5h11v2h-11zM7 4.5V12M7 4.5C6 2 3 2.4 4 4.5M7 4.5c1-2.5 4-2.1 3 0"/>', a: '<path d="M7 12S2 8.8 2 5.5A2.6 2.6 0 0 1 7 4.4a2.6 2.6 0 0 1 5 1.1C12 8.8 7 12 7 12z"/>', e: '<path d="m7 1.8 1.6 3.3 3.6.5-2.6 2.5.6 3.6L7 10l-3.2 1.7.6-3.6L1.8 5.6l3.6-.5z"/>' };
-const X = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>';
 const glyph = (k: Ev['k'], size = 14) => {
   const sp = mk('span', 'nw-gl');
   sp.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${GLYPH[k]}</svg>`;

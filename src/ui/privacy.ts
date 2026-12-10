@@ -36,7 +36,7 @@ const PERMS: Record<string, string> = {
   search: 'Sends what you search for to your default search engine',
   favicon: 'Shows the site icons Chrome already has',
   sessions: 'Recently closed tabs widget: the tabs you closed',
-  tabs: 'Recently closed tabs widget: their names and addresses',
+  tabs: 'Recently closed tabs and Save open tabs: tab names and addresses',
   topSites: 'Most visited widget: the sites you open most',
 };
 const OPTIONAL = ['sessions', 'tabs', 'topSites'];

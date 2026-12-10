@@ -98,3 +98,14 @@
 .nw a.nw-link, .nw a.nw-tile { text-decoration: none; color: var(--ink); }
 .nw a.nw-link small { text-decoration: none; }
 .nw[data-z="s"] .nw-tiles.c2 { gap: 0; } .nw[data-z="s"] .nw-tiles.c2 .nw-ic.lg { width: 36px; height: 36px; }
+
+/* Pomodoro: focus time by day, and the Focus screen over the whole page */
+.nwt-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 72px; margin-top: 4px; }
+.nwt-day { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.nwt-day i { width: 100%; min-height: 2px; border-radius: 4px; background: var(--accent); }
+.nwt-day small { font-size: 11px; color: var(--ink-muted); }
+.nwf { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg); color: var(--fg); --wa: var(--accent); --on-wa: var(--on-acc); --ink: var(--fg); --ink-muted: var(--muted); }
+.nwf .nw-k { font-size: 15px; }
+.nwf-time { font-size: clamp(96px, 22vw, 260px); font-weight: 650; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.nwf .nw-pom i { width: 12px; height: 12px; }
+.nwf .w-btn2 { min-width: 96px; }

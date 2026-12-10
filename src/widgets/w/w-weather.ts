@@ -4,7 +4,7 @@
 import './more.css';
 import { btn, col, field, grow, kick, mk, onEnter, put, row, s, str, type Face, type Widget } from '../kit';
 import { seg } from '../widgets';
-import { ago, forget, getJSON, offline, type Got } from './net';
+import { ago, forget, getJSON, type Got } from './net';
 import { cleanPlace, type Place } from './sun';
 
 type D = { city: Place | null; unit: '' | 'c' | 'f' };
@@ -87,7 +87,7 @@ function paint(card: HTMLElement, w: Widget, got: Got<Wx>): void {
 async function load(card: HTMLElement, w: Widget): Promise<void> {
   const d = w.d as D;
   const got = await getJSON(KEY, url(d.city!), 30 * 6e4, readWx);
-  if (!got) return put(card.querySelector('.nw-wbody') ?? card, s(offline() ? 'Offline is on in Settings, Privacy.' : 'Weather could not be loaded. It will try again soon.'));
+  if (!got) return put(card.querySelector('.nw-wbody') ?? card, s('Weather could not be loaded. It will try again soon.'));
   card.replaceChildren();
   paint(card, w, got);
 }

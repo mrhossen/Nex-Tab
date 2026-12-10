@@ -111,9 +111,16 @@ back when you remove it:
 
 - `sessions` and `tabs`: Recently closed lists the tabs and windows you closed and reopens one when you
   click it. The list is read when the page draws and is not kept.
+- `tabs`: Save open tabs, in Project links, asks for it the first time you press it. It then reads the
+  addresses and titles of the web pages open in that window, once, and saves them as a project like any
+  other. Settings, Privacy can give the permission back.
 - `topSites`: Most visited shows Chrome's own list of your most visited sites. Sites you hide are kept
   in your widget settings. The first-run card's "Add your most visited" button asks for it too, reads the
   list once to add those sites as bookmarks, and gives the permission back right after.
+
+The Colors widget's Pick from screen uses Chrome's eyedropper: it reads the color of the one spot you
+click, and only after you press the button. The Timetable widget never goes online; a join link opens only
+when you press Join.
 
 Nex Tab has no background process, no access to the websites you visit, no analytics and no ads.
 Free photos, Weather and Exchange rate need no extra permission, because these services allow

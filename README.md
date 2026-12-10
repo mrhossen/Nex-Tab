@@ -33,7 +33,8 @@ glass look. It is built to weigh almost nothing.
   designs and six styles (Card, Tinted, Solid, Clear, Photo, Pattern) and colors: clock, multi-city clock,
   calendar, notes, sticky notes, birthdays and events, to-do, today's focus, countdown, Pomodoro timer, habit
   dots, calculator (with units), water and breaks, weather, moon and sun, prayer times, exchange rate, recently
-  closed, most visited, reading list, quote or word of the day, your own lines, year progress and project links. The gallery shows each one in every shape before you add it.
+  closed, most visited, reading list, quote or word of the day, your own lines, year progress, project links, timetable and colors. The gallery shows each one in every shape before you add it.
+  The to-do list holds up to four lists with due dates; the Pomodoro timer adds up your focus time and has a Focus screen; Project links can save the window's open tabs as a project; the timetable shows what is on now and next with a Join button; Colors copies a color as HEX, RGB or HSL and picks one from the screen.
   Drag one and it snaps to the nearest corner. Off by default; the page holds 8 small squares of widgets.
 
 ## How light it is
