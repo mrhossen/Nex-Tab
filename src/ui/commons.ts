@@ -2,7 +2,8 @@
 // for a daily photo or the photo browser. It asks the Commons API (commons.wikimedia.org) about photos and
 // downloads pictures from the two hosts Commons serves them from. Requests carry no cookies and no
 // referrer. Commons sees the computer's IP address, as any website would, and nothing else of yours.
-import { app, setPotd } from '../app';
+import { app } from '../app';
+import { setPotd } from '../save';
 import { COMMONS, type Credit } from '../core/paint';
 import type { Cat } from '../core/settings';
 import { offline } from '../core/flags';

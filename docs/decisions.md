@@ -594,3 +594,31 @@ Plan steps 16 to 21, built on 10 December 2026 after 0.22.0.
 - **Weight.** The widgets line goes from 78 to 84 KB, as planned (83.5 used; the small Delete cross is now shared from kit.ts). Ready-made looks moved out of the
   settings panel into their own file, loaded when Background opens (0.9 of 1.5 KB), which brings all code to
   56.4 of 57 KB. First paint 24.8 of 25 KB.
+
+## Import, drop a link, page schedule, background per page (0.24.0)
+
+Plan steps 22 to 24, built on 10 December 2026 after 0.23.0. The last release of the plan.
+
+- **Import file.** Settings, Bookmarks reads the Netscape bookmark file every browser exports. Strict: the file must
+  start with its `<!DOCTYPE NETSCAPE-Bookmark-file-1>` line and be under 5 MB; `DOMParser` builds a document that
+  runs nothing and loads nothing (not even the icons in the file); only `http` and `https` addresses up to 2048
+  characters are kept; at most 40 folders, 8 deep. Each folder in the file is listed with Add here (to the page on
+  screen, leaving out links already there, as many as fit) and As a folder (up to 12, as one Nex Tab folder), each
+  with Undo. Addresses are saved the way the bookmark form saves them. The reading is `core/bmfile.ts`, the screen
+  `ui/import.ts`, loaded when a file is chosen (its own 2.5 KB line).
+- **Drop a link.** A link dragged from another tab or app onto the page opens the add form with it, like paste to
+  add, when the page has room. Drags of the page's own tiles are left alone. Dropping a link no longer opens it in
+  the tab, which is Chrome's default.
+- **Background per page.** A page can keep `look` (background, the style before Photo, palette, time of day colors,
+  photo number, ready-made photo and dim). The page's settings are the shared ones, then its layout, then its look.
+  While a page has one, changes in Background go to it. The switch "Only on this page" shows with two or more pages.
+  The cached first-frame settings already hold the page's look, so there is no flash.
+- **Page schedule.** A page can keep `at` = days (a 7-bit mask, Sunday first), start and end minute; an end before
+  the start runs past midnight, and today's day counts after midnight. `cacheOpen` keeps `nx-sched` on this computer:
+  each schedule with the settings that page paints. The first-paint script picks the first one that covers the
+  moment, paints it, and marks the stage, and the page code opens on it. That page is not saved as the last page,
+  so after its hours a new tab opens as set under Switching. The first page in the list wins when two overlap.
+- **Weight.** The saving code (`saveSettings`, `setSettings`, photos) moved from `app.ts` to `save.ts`, used only by
+  parts that load on demand, which keeps first paint at 24.9 of 25 KB with the schedule check in it. All code goes
+  from 57 to 58 KB (57.6 used). The schedule editor has its own 1 KB line (0.8 used).
+

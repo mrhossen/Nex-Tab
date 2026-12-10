@@ -4,7 +4,7 @@
 import { CATS } from '../core/settings';
 
 const sw = (id: string, label: string, key = id) =>
-  `<div class="row"><label class="group-label" for="${id}">${label}</label><span class="switch"><input type="checkbox" id="${id}" data-key="${key}"><span></span></span></div>`;
+  `<div class="row"><label class="group-label" for="${id}">${label}</label><span class="switch"><input type="checkbox" id="${id}"${key ? ` data-key="${key}"` : ''}><span></span></span></div>`;
 /** A choice. With pick, each option is a small drawing over its name. */
 const seg = (key: string, label: string, pick = '') => `<div class="group-label">${label}</div><div class="${pick ? 'picks' : 'seg'}" data-seg="${key}" role="radiogroup" aria-label="${label}"></div>`;
 const sect = (title: string, rows: string, attrs = '') => `<section class="sect"${attrs}>${title ? `<h3 class="sect-title">${title}</h3>` : ''}<div class="card">${rows}</div></section>`;
@@ -50,6 +50,7 @@ const HOME =
 
 const BG =
   sect('Ready-made looks', item('<div class="looks" id="looks"></div>' + note('One press sets the theme, background and bookmark style. Bookmarks and widgets stay as they are.', ' id="looksNote" aria-live="polite"'))) +
+  sect('', item(sw('pgLook', 'Only on this page', '') + note('This page keeps its own background and colors. The other pages share theirs.')), ' data-pg2') +
   sect('', item(note('Colors, scenes and photos come with the Glass theme.') + '<button class="cta" id="toGlass" type="button">Turn on Glass</button>' +
     note('Or <button class="linkish" id="wpMinimal" type="button">choose a photo</button> or <button class="linkish" data-browse type="button">browse free photos</button>.')), ' data-minimal-only') +
   '<div class="seg" role="radiogroup" aria-label="Kind of background" data-glass-only>' +
@@ -90,7 +91,9 @@ const SEARCH =
 
 const BOOKMARKS =
   note('Up to 12 sites you add yourself. Use + at the bottom left to add one, and hover a tile to edit or remove it.') +
-  sect('', item(btn('Well-known sites, ready to add.', 'bmSites', 'Popular sites'))) +
+  sect('', item(btn('Well-known sites, ready to add.', 'bmSites', 'Popular sites')) +
+    item(btn("Bring in bookmarks you exported from Chrome or another browser, as an .html file.", 'bmImport', 'Import file') +
+      '<input type="file" id="bmImportFile" accept=".html,.htm,text/html" hidden><div id="bmImportList"></div>')) +
   sect('Look',
     item(seg('bmShape', 'Shape', '1')) + item(seg('bmSize', 'Size')) + item(seg('bmCols', 'Per row'), ' id="bmColsBox"') + item(seg('bmFill', 'Tile color', '1')) +
     item(seg('bmIcon', 'Icon') + note("Site icon shows each website's own icon, and falls back to the letter when there is none.")) +
@@ -107,7 +110,7 @@ const PAGES =
   sect('Your pages',
     item(seg('pgMarks', 'Show pages as'), ' data-pg2') +
     item('<ol class="pg-list" id="pgList"></ol>', ' data-pg2') +
-    item(btn('Each page has its own bookmarks, widgets and layout. The dock and the background are shared.', 'pgAdd', 'Add a page'))) +
+    item(btn('Each page has its own bookmarks, widgets and layout. The dock is shared, and so is the background unless a page has its own.', 'pgAdd', 'Add a page'))) +
   sect('Page bar', item(seg('pgBack', 'Bar background')) + item(seg('pgSide', 'Side')) + item(sw('pgHide', 'Hide the bar until the pointer is near')), ' data-pg2') +
   sect('Switching', item(sw('pgScroll', 'Scroll to change page')) + item(seg('pgOpen', 'New tab opens on')), ' data-pg2');
 

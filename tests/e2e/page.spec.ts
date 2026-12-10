@@ -1983,9 +1983,9 @@ test.describe('0.17.0', () => {
     await newtab.click('#gear');
     await go(newtab, 'pages');
     await expect(newtab.locator('#pgList li')).toHaveCount(2);
-    await expect(newtab.locator('#pgList [aria-expanded]')).toHaveCount(0);
+    await expect(newtab.locator('#pgList [aria-expanded]:not(.pg-at)')).toHaveCount(0);
     await newtab.click('label[for="set-pgMarks-icon"]');
-    const ic = newtab.locator('#pgList [aria-expanded]');
+    const ic = newtab.locator('#pgList [aria-expanded]:not(.pg-at)');
     await expect(ic).toHaveCount(2);
     await ic.nth(1).click();
     await expect(ic.nth(1)).toHaveAttribute('aria-expanded', 'true');

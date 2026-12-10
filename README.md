@@ -12,6 +12,10 @@ glass look. It is built to weigh almost nothing.
 - **Folders**: drop one bookmark on the middle of another and the two make a folder, in the grid or the dock. A folder holds up to 12 and opens into a card where you rename it, add to it, open all of it, drag a bookmark out, or ungroup it. Number keys, site shortcuts and the bar's suggestions reach the bookmarks inside.
 - **Cover**: the eye button beside the gear turns bookmarks and widgets into plain shapes, for sharing your screen. Press it again to show them. Only that computer remembers it.
 - **Undo**: removing a bookmark shows Undo for 8 seconds.
+- **Import file** (Settings, Bookmarks): bring in the bookmarks file Chrome or another browser exports (an .html file). Nex Tab lists the folders in it; add one to the page on screen, or add it as one folder, with Undo. Only web links are read, and only as many as fit.
+- **Drop a link** from another tab or app onto the page, and the Add bookmark form opens with it filled in, like paste to add.
+- **A background for one page**: with two or more pages, Background has an "Only on this page" switch, so a page keeps its own background, colors and dim while the others share theirs. It shows from the first frame.
+- **Page schedule**: in Settings, Pages, the clock beside a page opens it by itself on the days and between the times you pick, such as Work on weekdays from 9 to 5. You can still change page; after those hours, a new tab opens as before.
 - **Bar tools**: type `=` and a sum or a unit change (`= 18% of 240`, `5 kg in lb`) to see the answer; Enter copies it. Type `>` and a word to run a command: `> dark`, `> glass`, `> cover`, `> add`, `> dock`, `> page work`, `> settings` and more.
 - **Shortcut sheet**: press `?` to see every key.
 - **Ready-made looks**: ten whole looks (Paper, Ink, Aurora, Lagoon, Peach, Sage, Rose, Graphite, Night sky, Nebula) at the top of Background. One press sets the theme, background and bookmark style, with Undo. Also `> looks`.

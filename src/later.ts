@@ -1,5 +1,5 @@
 // The parts of the page that wait until after the first frame: reading sync storage and following changes from
-// other tabs and devices, paste to add, the bar's address check and uploaded icons (the last two are passed on from
+// other tabs and devices, paste or drop a link to add, the bar's address check and uploaded icons (the last two are passed on from
 // here, so they come in this one file rather than two more small ones), and the note when sync storage is full.
 import { app, BASE_CACHE, bookmarks, cacheOpen, DOCK_CACHE, effOf, FOLDERS_CACHE, FREE_CACHE, isField, node, PAGES_CACHE, stage } from './app';
 import { cleanFolder, cleanItems, MAX_BOOKMARKS, readSets } from './core/bookmarks';
@@ -22,6 +22,17 @@ document.addEventListener('paste', (e) => {
   if (!url) return;
   e.preventDefault();
   void loadEditor().then((m) => m.openEditor(-1, url));
+});
+/* Drop a link from another tab or app on the page: the add form opens with it filled in, as with paste. */
+const outside = (e: DragEvent) => !app.drag && !!e.dataTransfer?.types.includes('text/uri-list') && !document.querySelector('dialog[open]');
+document.addEventListener('dragover', (e) => {
+  if (outside(e)) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  if (!outside(e)) return;
+  e.preventDefault();
+  const url = webAddress(e.dataTransfer!.getData('text/uri-list').split(/\r?\n/).find((l) => l && l[0] !== '#') ?? '');
+  if (url && app.s.bookmarks && bookmarks().length < MAX_BOOKMARKS) void loadEditor().then((m) => m.openEditor(-1, url));
 });
 
 /* Chrome's sync storage is full: say so once, since the change on screen did not save. */

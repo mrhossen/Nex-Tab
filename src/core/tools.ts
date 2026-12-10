@@ -1,7 +1,8 @@
 // The bar's own tools, loaded with the suggestions list when they are first used:
 //   = and a sum or a unit change ("= 18% of 240", "5 kg in lb") shows the answer, and Enter copies it.
 //   > and a word runs a command ("> dark", "> cover", "> page work"). Nothing leaves the computer.
-import { $, app, setSettings, showPage } from '../app';
+import { $, app, showPage } from '../app';
+import { setSettings } from '../save';
 import { loadEditor, loadKeys, loadPanel, loadSites } from '../lazy';
 import type { Pane } from '../ui/markup';
 import { calc } from '../widgets/w/calc';

@@ -1,7 +1,8 @@
 // Arrange the page: move, resize and hide the greeting, the search bar and the bookmarks. Loads only when
 // Arrange the page is opened. Placing itself is CSS (see core/layout.ts), so a normal new tab never loads this.
 import './arrange.css';
-import { $, app, freeOf, saveFree, setSettings, stage } from '../app';
+import { $, app, freeOf, stage } from '../app';
+import { saveFree, setSettings } from '../save';
 import { cleanLayout, LAYOUTS, PARTS, placeParts, WIDTHS, type Layout, type Part } from '../core/layout';
 import { CHOICES } from '../core/settings';
 import { loadPanel } from '../lazy';

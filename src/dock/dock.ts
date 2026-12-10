@@ -2,7 +2,8 @@
 // Its icons are bookmark tiles, so shape, color, site icons and your own icons all carry over.
 // Loads only when the dock is on.
 import './dock.css';
-import { $, app, setSettings, stage } from '../app';
+import { $, app, stage } from '../app';
+import { setSettings } from '../save';
 import { CHOICES } from '../core/settings';
 
 stage.insertAdjacentHTML(

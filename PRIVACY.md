@@ -19,6 +19,9 @@ or turn them on, and the Weather and Exchange rate widgets, which ask only once 
 - An icon you upload for a bookmark is shrunk to 128 x 128 and saved on this computer only
   (`storage.local`). It never syncs and never leaves the device.
 - A small copy of your look is kept in the page's local storage so the page paints correctly at once.
+- A bookmarks file you import is read on this computer only and never uploaded or kept; only the links you
+  choose to add are saved, like bookmarks you add by hand. A page's own background and its schedule sync
+  with your pages.
 - Folders sync like your bookmarks, each folder as its own item. Cover (the eye button) is kept in the
   page's local storage on this computer only, and never syncs.
 - **This computer only** (Settings, Privacy) keeps your settings, bookmarks and widget contents in

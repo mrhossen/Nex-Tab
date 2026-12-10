@@ -1,7 +1,8 @@
 // The settings panel. It loads the first time the gear is pressed. Every change applies at once,
 // saves to chrome.storage.sync, and shows in every open new tab.
 import '../styles/panel.css';
-import { $, app, effOf, flat, FOLDERS_CACHE, FREE_CACHE, node, resetSettings, saveDock, savePages, saveSet, saveSettings, setSettings, stage, toPhoto } from '../app';
+import { $, app, effOf, flat, FOLDERS_CACHE, FREE_CACHE, node, saveDock, savePages, saveSet, stage } from '../app';
+import { resetSettings, saveSettings, setSettings, toPhoto } from '../save';
 import { cleanItems, readFolders, readSets } from '../core/bookmarks';
 import { getIcons, ICON_ID_RE, loadAll, putIcon } from '../later';
 import { readPages } from '../core/pages';
@@ -10,7 +11,7 @@ import { BGS, CHOICES, DEFAULTS, greeting, isScene, PERIODS, periodOf, readSetti
 import { loadScenes } from '../core/paint';
 import { cache, drop, put } from '../core/store';
 import { cleanLayout } from '../core/layout';
-import { loadArrange, loadDock, loadLooks, loadPages, loadPhoto, loadPrivacy, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
+import { loadArrange, loadDock, loadImport, loadLooks, loadPages, loadPhoto, loadPrivacy, loadSites, loadTheme, loadWallpaper, loadWidgets } from '../lazy';
 import { localOnly, offline } from '../core/flags';
 import { ROOM, widgetCounts } from '../widgets/types';
 import { PANEL_HTML, type Pane } from './markup';
@@ -192,6 +193,9 @@ $('arrOpen').addEventListener('click', () => void loadArrange().then((m) => m.ar
 
 /* ---------- Widgets ---------- */
 $('bmSites').addEventListener('click', () => void loadSites().then((m) => m.open()));
+// Import file: the reading and the list of folders found come in their own file.
+$('bmImport').addEventListener('click', () => $('bmImportFile').click());
+$('bmImportFile').addEventListener('change', (e) => void loadImport().then((m) => m.read(e.target as HTMLInputElement)));
 $('wGal').addEventListener('click', () => {
   togglePanel(false);
   void loadWidgets().then((m) => m.gallery());

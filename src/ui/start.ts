@@ -1,7 +1,8 @@
 // First run: a card under the search bar with three quick choices (look, sites, name). It shows once, on a computer
 // where nothing has been set up yet, and loads only then.
 import './start.css';
-import { $, app, node, saveSet, setSettings } from '../app';
+import { $, app, node, saveSet } from '../app';
+import { setSettings } from '../save';
 import { hostOf, MAX_BOOKMARKS } from '../core/bookmarks';
 import { faviconUrl } from '../core/favicon';
 import { loadAll } from '../later';

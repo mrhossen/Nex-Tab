@@ -80,3 +80,11 @@
 .pg-list .pg-icons button { width: auto; height: 32px; }
 .pg-icons button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .pg-icons button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* A page's schedule: its clock in the list, lit while on, and the days and times under it. */
+.pg-list .pg-at { width: 30px; height: 30px; border: 0; color: inherit; }
+.pg-list .pg-at[data-on] { color: var(--accent); }
+.pg-list .pg-at-box { flex: 1; display: grid; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--seg-track); }
+.pg-days { display: flex; gap: 4px; }
+.pg-days button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--ink-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.pg-days [aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.pg-at-box .row.start { gap: 8px; color: var(--ink-muted); font-size: 13px; }

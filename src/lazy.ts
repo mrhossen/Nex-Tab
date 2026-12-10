@@ -21,3 +21,4 @@ export const loadKeys = lazy(() => import('./ui/keys'));
 export const loadMenu = lazy(() => import('./ui/menu'));
 export const loadLooks = lazy(() => import('./ui/looks-ui'));
 export const loadPrivacy = lazy(() => import('./ui/privacy'));
+export const loadImport = lazy(() => import('./ui/import'));

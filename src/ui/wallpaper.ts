@@ -1,7 +1,8 @@
 // The wallpaper controls in the Look tab: your photos, Fit, focus point, Blur, Change photo, the dark mode
 // photo, and the Daily photo choice. Loaded with the settings panel, as its own small file.
 import '../styles/wallpaper.css';
-import { $, app, node, photoNow, setSettings, toPhoto } from '../app';
+import { $, app, node, photoNow } from '../app';
+import { setSettings, toPhoto } from '../save';
 import { CHOICES, PRESETS } from '../core/settings';
 import { loadBrowse } from '../lazy';
 import { addPhoto, creditLine, MAX_PHOTOS, removePhoto, urlOf } from './photo';

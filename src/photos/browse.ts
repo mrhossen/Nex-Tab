@@ -5,7 +5,8 @@
 // This file does not go online itself: every request is in ui/commons.ts.
 import './frame.css';
 import './browse.css';
-import { $, app, node, stage, toPhoto } from '../app';
+import { $, app, node, stage } from '../app';
+import { toPhoto } from '../save';
 import { COMMONS } from '../core/paint';
 import { CATS, type Cat } from '../core/settings';
 import { byTitles, download, picked, search, type Pic } from '../ui/commons';

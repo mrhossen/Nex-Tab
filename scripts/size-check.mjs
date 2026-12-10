@@ -12,8 +12,10 @@ const FIRST_PAINT_BUDGET = 25 * 1024;
 // then to 53 KB for 0.17.0: the settings redesign, a home list and nine screens in place of tabs (plan, Settings redesign; Rahat, 9 December 2026).
 // then to 54 KB for 0.18.0: ready-made site icons on a bookmark and in its form (Rahat, 9 December 2026).
 // then to 57 KB for 0.20.0: folder tiles and their hooks, Cover and Undo, and later.js, which now holds what waits
-// until after the first frame (plan, Next features, steps 1 to 6; Rahat, 10 December 2026).
-const TOTAL_BUDGET = 57 * 1024;
+// until after the first frame (plan, Next features, steps 1 to 6; Rahat, 10 December 2026),
+// then to 58 KB for 0.24.0: per-page backgrounds and schedules, Import file, drop a link, and save.js, which takes the
+// saving code out of the first paint file (plan, Next features, steps 22 to 24).
+const TOTAL_BUDGET = 58 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -99,7 +101,12 @@ const PRIVACY_BUDGET = 2 * 1024;
 // Ready-made looks: ten looks and their buttons, loaded when Background first opens (0.22.0).
 const LOOKS = ['assets/looks-ui.js'];
 const LOOKS_BUDGET = 1.5 * 1024;
-const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...PRIVACY, ...LOOKS, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
+// Import a bookmarks file, and a page's schedule: each loads only when first used.
+const IMPORT = ['assets/import.js', 'assets/import.css'];
+const IMPORT_BUDGET = 2.5 * 1024;
+const SCHED = ['assets/sched.js'];
+const SCHED_BUDGET = 1 * 1024;
+const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...PRIVACY, ...LOOKS, ...IMPORT, ...SCHED, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -219,7 +226,7 @@ for (const [label, list, budget] of [['Popular sites screen, loaded only when it
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
   }
 }
-for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET], ['Privacy screen, loaded when it opens', PRIVACY, PRIVACY_BUDGET], ['Ready-made looks, loaded when Background opens', LOOKS, LOOKS_BUDGET]]) {
+for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET], ['Privacy screen, loaded when it opens', PRIVACY, PRIVACY_BUDGET], ['Ready-made looks, loaded when Background opens', LOOKS, LOOKS_BUDGET], ['Import a bookmarks file, loaded when a file is chosen', IMPORT, IMPORT_BUDGET], ['Page schedule, loaded when its clock is pressed', SCHED, SCHED_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);
