@@ -3,7 +3,15 @@ import { listOf, node, stage, type Where } from '../app';
 import { loadEditor, loadFolder } from '../lazy';
 
 const menu = node('div', { className: 'cmenu surface', id: 'cmenu', role: 'menu' });
-menu.popover = 'auto';
+// A manual popover that closes itself: on Mac and Linux the menu opens while the right button is still down, and an
+// auto popover would take the button's release as a press outside and close at once.
+menu.popover = 'manual';
+const hide = () => {
+  if (menu.matches(':popover-open')) menu.hidePopover();
+};
+addEventListener('pointerdown', (e) => menu.contains(e.target as Node) || hide(), true);
+addEventListener('blur', hide);
+addEventListener('resize', hide);
 stage.append(menu);
 const css = document.createElement('style');
 css.textContent =
@@ -36,7 +44,7 @@ export function open(li: HTMLElement, where: Where, e: MouseEvent): void {
     btn.setAttribute('role', 'menuitem');
     btn.addEventListener('click', () => {
       back = null;
-      menu.hidePopover();
+      hide();
       run();
     });
     return btn;
@@ -57,6 +65,12 @@ menu.addEventListener('keydown', (e) => {
     e.preventDefault();
     all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
   } else if (e.key === 'Tab') e.preventDefault();
+  else if (e.key === 'Escape') {
+    // Only the menu closes, not an open folder card under it.
+    e.preventDefault();
+    e.stopPropagation();
+    hide();
+  }
 });
 menu.addEventListener('toggle', (e) => {
   if ((e as ToggleEvent).newState === 'closed' && back?.isConnected) back.focus();

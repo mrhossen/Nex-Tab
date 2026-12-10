@@ -95,6 +95,11 @@ test.describe('right-click menu', () => {
     await newtab.locator('#tiles .tile').first().click({ button: 'right' });
     await newtab.keyboard.press('Escape');
     await expect(newtab.locator('#cmenu')).toBeHidden();
+    // A press anywhere else closes it too, and a second right-click opens it again and keeps it open.
+    await newtab.locator('#tiles .tile').first().click({ button: 'right' });
+    await expect(newtab.locator('#cmenu')).toBeVisible();
+    await newtab.locator('body').click({ position: { x: 5, y: 5 } });
+    await expect(newtab.locator('#cmenu')).toBeHidden();
     const before = context.pages().length;
     await newtab.locator('#tiles .tile').first().click({ button: 'right' });
     await newtab.locator('#cmenu button', { hasText: 'Open in a new tab' }).click();
