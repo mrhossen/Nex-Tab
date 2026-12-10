@@ -82,7 +82,16 @@ const SITE_ICON_LIMIT = 4.5 * 1024;
 // another. It loads on the first press of a folder or the first drop. The folder tile itself is in the main files.
 const FOLDER = ['assets/folder.js', 'assets/folder.css'];
 const FOLDER_BUDGET = 3 * 1024;
-const OWN = [SCENES, ...FOLDER, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
+// 0.21.0 (plan, Next features, steps 7 to 9). The list under the bar with its tools (= sums, > commands) and the
+// sum parser it shares with the Calculator widget load on the first key typed; the shortcut sheet and the right-click
+// menu load on first use. Each has its own line.
+const BAR = ['assets/suggest.js', 'assets/suggest.css', 'assets/calc.js'];
+const BAR_BUDGET = 5 * 1024;
+const KEYS = ['assets/keys.js'];
+const KEYS_BUDGET = 1.5 * 1024;
+const MENU = ['assets/menu.js'];
+const MENU_BUDGET = 1.5 * 1024;
+const OWN = [SCENES, ...FOLDER, ...BAR, ...KEYS, ...MENU, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -191,6 +200,18 @@ if (wFiles.length) {
   }
 }
 for (const [label, list, budget] of [['Popular sites screen, loaded only when it opens', SITE_PICK, SITE_PICK_BUDGET], ['Arrange the page, loaded only when it opens', LAYOUT, LAYOUT_BUDGET], ['Page bar, loaded only with two or more pages (inside all code)', PAGES, PAGES_BUDGET], ['Page icons, loaded only with Icons on (inside all code)', PG_ICONS, PG_ICONS_BUDGET]]) {
+  const have = list.filter((f) => files.includes(f));
+  if (!have.length) continue;
+  const t = have.reduce((n, f) => n + gz(f), 0);
+  console.log(`${label}: ${kb(t)} of ${kb(budget)}`);
+  if (t > budget) problems.push(`${label.split(',')[0]} is ${kb(t)}, over ${kb(budget)}`);
+  for (const f of have.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+for (const [label, list, budget] of [['Bar list and tools, loaded on the first key typed', BAR, BAR_BUDGET], ['Shortcut sheet, loaded on ?', KEYS, KEYS_BUDGET], ['Right-click menu, loaded on first use', MENU, MENU_BUDGET]]) {
   const have = list.filter((f) => files.includes(f));
   if (!have.length) continue;
   const t = have.reduce((n, f) => n + gz(f), 0);

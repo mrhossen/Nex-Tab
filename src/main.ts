@@ -9,7 +9,7 @@ import { go, openUrl } from './core/nav';
 import { paintStage, SETS_CACHE } from './core/paint';
 import { greeting } from './core/settings';
 import { cache } from './core/store';
-import { loadDock, loadEditor, loadFolder, loadPages, loadPanel, loadPhoto, loadSuggest } from './lazy';
+import { loadDock, loadEditor, loadFolder, loadKeys, loadMenu, loadPages, loadPanel, loadPhoto, loadSuggest } from './lazy';
 
 const input = $<HTMLInputElement>('q');
 const result = $('result');
@@ -225,6 +225,13 @@ function bindList(ul: HTMLElement, where: Where): void {
     app.drag = null;
     clear();
   });
+  // Right-click (or the menu key) on a tile: open, edit, copy, remove; for a folder, open all or ungroup.
+  ul.addEventListener('contextmenu', (e) => {
+    const li = wrapOf(e.target);
+    if (!li) return;
+    e.preventDefault();
+    void loadMenu().then((m) => m.open(li, where, e));
+  });
   ul.addEventListener('keydown', (e) => {
     const li = wrapOf(e.target);
     if (!li || !e.altKey || !(e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
@@ -274,7 +281,8 @@ let sug: Awaited<ReturnType<typeof loadSuggest>> | null = null;
 input.addEventListener('input', () => {
   if (!cls) void loadCls().then(refreshBar);
   refreshBar();
-  if (app.s.suggest || sug) void loadSuggest().then((m) => (sug = m).update(input.value));
+  // The list also carries the bar's own tools: = and a sum, > and a command.
+  if (app.s.suggest || sug || /^\s*[=>\d]/.test(input.value)) void loadSuggest().then((m) => (sug = m).update(input.value));
 });
 $('bar').addEventListener('submit', (e) => e.preventDefault());
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -283,6 +291,8 @@ input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
     const tab = app.s.openIn === 'new' || (isMac ? e.metaKey : e.altKey);
+    // > and = belong to the bar's tools: with nothing to run, Enter does nothing rather than search for them.
+    if (/^\s*[>=]/.test(input.value)) return;
     void loadCls().then(() => {
       const hit = resolve(input.value);
       if (hit) go(hit, tab);
@@ -365,6 +375,7 @@ document.addEventListener('keydown', (e) => {
     input.select();
     return;
   }
+  if (e.key === '?' && !typing && !panelOpen) return void loadKeys().then((m) => m.show());
   // Page keys work only outside fields and with no modifier, so they never fight typing or Chrome's shortcuts.
   const where = numTarget();
   if (typing || panelOpen || e.metaKey || e.ctrlKey || e.altKey || !where) return;

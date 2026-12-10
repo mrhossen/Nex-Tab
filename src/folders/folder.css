@@ -12,5 +12,5 @@
 .fold-foot .btn:disabled { opacity: .45; }
 .fold-card .btn { height: 34px; padding: 0 13px; border-radius: 10px; border: 0; background: var(--seg-track); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); }
 .fold-card .btn-quiet { background: none; }
-.fold-card .btn-primary { background: var(--accent); color: var(--on-acc, #fff); }
+.fold-card .btn-primary { background: var(--accent); color: var(--on-acc); }
 @media (max-width: 420px) { .fold-foot { flex-wrap: wrap; } }

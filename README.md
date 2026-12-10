@@ -12,6 +12,9 @@ glass look. It is built to weigh almost nothing.
 - **Folders**: drop one bookmark on the middle of another and the two make a folder, in the grid or the dock. A folder holds up to 12 and opens into a card where you rename it, add to it, open all of it, drag a bookmark out, or ungroup it. Number keys, site shortcuts and the bar's suggestions reach the bookmarks inside.
 - **Cover**: the eye button beside the gear turns bookmarks and widgets into plain shapes, for sharing your screen. Press it again to show them. Only that computer remembers it.
 - **Undo**: removing a bookmark shows Undo for 8 seconds.
+- **Bar tools**: type `=` and a sum or a unit change (`= 18% of 240`, `5 kg in lb`) to see the answer; Enter copies it. Type `>` and a word to run a command: `> dark`, `> glass`, `> cover`, `> add`, `> dock`, `> page work`, `> settings` and more.
+- **Shortcut sheet**: press `?` to see every key.
+- **Right-click** a bookmark to open it in a new tab, edit, copy its address or remove it; a folder to open, open all or ungroup.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
 - **Popular sites**: 242 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
 - **Ready-made icons** for 190 of those sites: a one-color icon on the site's color. A bookmark's form offers it when its address is one of them. The drawings ship with Nex Tab, so nothing is fetched. See the note on logos below.
@@ -41,9 +44,11 @@ only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
-| First paint, compressed | 25 KB | ~24.7 KB |
-| All code, compressed | 57 KB | ~56.7 KB |
+| First paint, compressed | 25 KB | ~24.8 KB |
+| All code, compressed | 57 KB | ~55 KB |
 | Folder card, loaded on the first press of a folder | 3 KB | ~2.2 KB |
+| Bar list and tools (= sums, > commands), loaded on the first key typed | 5 KB | ~4.1 KB |
+| Shortcut sheet and right-click menu, each loaded on first use | 1.5 KB each | ~1.2 KB each |
 | Popular sites screen and list, loaded only when used | 4 KB and 5 KB | ~2.2 KB and ~3.4 KB |
 | Wallpaper (photos), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
 | Wikimedia Commons code, loaded only for a daily photo or the photo browser | 2 KB | ~2 KB |

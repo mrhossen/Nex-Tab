@@ -1,13 +1,15 @@
 // Suggestions under the search bar: your own links that match what you type, from every page, the dock, Project
-// links and the Reading list. Nothing leaves the computer. Loads on the first key typed in the bar.
+// links and the Reading list, and the bar's own tools (= sums, > commands) above them. Nothing leaves the computer.
+// Loads on the first key typed in the bar.
 import './suggest.css';
 import { $, app, flat, node } from '../app';
 import { hostOf } from './bookmarks';
 import { faviconUrl } from './favicon';
 import { openUrl } from './nav';
 import { loadAll } from './store';
+import { tools, type Tool } from './tools';
 
-type It = { n: string; u: string; from: string };
+type It = { n: string; u: string; from: string; run?: Tool['run'] };
 const MAX = 6;
 const input = $<HTMLInputElement>('q');
 const list = node('ul', { className: 'sugg surface', id: 'sugg', role: 'listbox', hidden: true });
@@ -72,13 +74,18 @@ export function close(): void {
   input.setAttribute('aria-expanded', 'false');
   mark(-1);
 }
+/** True when the first row is a tool that Enter runs without picking it first (= sums and > commands). */
+let auto = false;
 export function update(q: string): void {
-  shown = app.s.suggest && (app.s.bookmarks || app.s.dock || extra.length) ? rank(every(), q) : [];
+  const t = tools(q);
+  auto = t.auto && !!t.list.length;
+  const links = !q.trim().startsWith('>') && app.s.suggest && (app.s.bookmarks || app.s.dock || extra.length) ? rank(every(), q) : [];
+  shown = [...t.list.map((x) => ({ n: x.n, u: '', from: x.m, run: x.run })), ...links].slice(0, MAX);
   list.replaceChildren(...shown.map((it, i) => {
-    const li = node('li', { id: 'sugg-' + i, className: 'sugg-it' }, [
-      node('img', { src: faviconUrl(it.u, 32), alt: '', width: 16, height: 16 }),
-      node('span', { className: 'sugg-n', textContent: it.n }),
-      node('span', { className: 'sugg-m', textContent: hostOf(it.u) + (it.from ? ' · ' + it.from : '') }),
+    const li = node('li', { id: 'sugg-' + i, className: 'sugg-it' + (it.run ? ' sugg-tool' : '') }, [
+      it.run ? node('span', { className: 'sugg-ic', textContent: it.n[0] }) : node('img', { src: faviconUrl(it.u, 32), alt: '', width: 16, height: 16 }),
+      node('span', { className: 'sugg-n', textContent: it.run ? it.n.slice(2) : it.n }),
+      node('span', { className: 'sugg-m', textContent: it.run ? it.from : hostOf(it.u) + (it.from ? ' · ' + it.from : '') }),
     ]);
     li.setAttribute('role', 'option');
     li.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -90,12 +97,17 @@ export function update(q: string): void {
   // Under the bar, whatever size the page gives it. Outside the bar, so its glass does not hold the list.
   list.style.top = $('bar').offsetTop + $('bar').offsetHeight + 8 + 'px';
   input.setAttribute('aria-expanded', String(!!shown.length));
-  mark(-1);
+  mark(auto ? 0 : -1);
 }
 function go(i: number, e: KeyboardEvent | MouseEvent): void {
   const it = shown[i];
   if (!it) return;
   close();
+  if (it.run) {
+    // A command clears the bar; an answer stays in it.
+    if (it.n.startsWith('>')) $<HTMLInputElement>('q').value = '';
+    return it.run();
+  }
   openUrl(it.u, app.s.openIn === 'new' || e.metaKey || e.ctrlKey || e.altKey);
 }
 /** Arrow keys move through the list, Enter opens the one picked, Esc closes it. True when the key was used here. */

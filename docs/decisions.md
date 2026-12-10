@@ -519,3 +519,26 @@ open choices were left to the plan's defaults, listed here so they can be change
 - **Weight.** Folder card 2.2 KB of its own 3 KB line. All code 53.6 to 56.7 KB, so its cap goes from 54 to 57 KB:
   about 1.4 KB of folder hooks in the main files, 0.5 KB for Cover, 0.4 KB for Undo, and the rest is the cost of
   `later.js` being compressed on its own.
+
+## Bar tools, shortcut sheet and right-click menu (0.21.0)
+
+Plan steps 7 to 10, built on 10 December 2026 after 0.20.0.
+
+- **Answers.** The list under the bar now starts with the bar's own tools. A sum or a unit change shows its answer
+  as you type, using the Calculator widget's own parser (`calc.ts`, never eval): `18% of 240`, `200 + 10%`,
+  `5 kg in lb`, `30 c in f`. Only text that starts like a sum is tried, so a year such as `2026` is left alone.
+  With `=` in front the answer is picked, and Enter copies it and leaves it in the bar for the next sum; without
+  `=`, Enter still searches. If Chrome refuses the copy, the answer still goes in the bar.
+- **Commands.** `>` and a word lists matching commands, the best first and already picked, so Enter runs it:
+  dark, light, auto, glass, minimal, cover, add, sites, dock, zen, bookmarks, greeting, settings, background,
+  widgets, pages, backup, shortcuts, and `page <name>` for each other page. A `>` or `=` with nothing to run does
+  nothing on Enter, rather than search for it. Commands work with link suggestions turned off.
+- **Own shortcut words** for commands were in the plan's step 8; they are left for later, since the commands
+  already match the first letters typed.
+- **Shortcut sheet.** `?` outside a field, or `> shortcuts`, opens a card listing every key.
+- **Right-click menu.** On a bookmark: Open in a new tab, Edit, Copy address, Remove (with Undo). On a folder:
+  Open, Open all in new tabs, Ungroup. It works in the grid, the dock and inside a folder's card, opens with the
+  keyboard's menu key too, and moves with the arrow keys. It is a popover, so a press outside or Esc closes it.
+- **Weight.** The suggestions list, its tools and the shared sum parser now have their own line (4.1 of 5 KB)
+  instead of counting in all code, like the dock and the popular sites screen. The sheet and the menu have a
+  1.5 KB line each (1.2 used). All code 55.1 of 57 KB; first paint 24.8 of 25 KB.

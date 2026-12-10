@@ -7,3 +7,5 @@
 .sugg-it img { flex: none; width: 16px; height: 16px; border-radius: 4px; }
 .sugg-n { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .sugg-m { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: 13px; }
+.sugg-ic { flex: none; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 5px; background: var(--seg-track); font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+.sugg-tool .sugg-n { max-width: 60%; }

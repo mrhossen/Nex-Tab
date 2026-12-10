@@ -203,16 +203,20 @@ $('bmPop').addEventListener('click', () => {
 });
 // Removing can be undone for a few seconds. An uploaded icon is deleted only once that chance has passed.
 $('bmRemove').addEventListener('click', () => {
-  const before = snap(), [gone] = listOf(where).splice(editing, 1);
+  removeAt(where, editing);
+  returnTo = where.startsWith('f:') && document.getElementById('folder')?.hasAttribute('open') ? null : $('addBtn');
+  close();
+});
+/** Removes a bookmark, with Undo for a few seconds. */
+export function removeAt(at: Where, i: number): void {
+  const before = snap(), [gone] = listOf(at).splice(i, 1);
   if (!gone) return;
-  saveList(where);
+  saveList(at);
   app.apply();
   offerUndo(`Removed ${gone.name}.`, before, () => {
     if (gone.ic && !flat([...app.sets.flatMap((s) => s.items), ...app.dock]).some((b) => b.ic === gone.ic)) void dropIcon(gone.ic);
   });
-  returnTo = where.startsWith('f:') && document.getElementById('folder')?.hasAttribute('open') ? null : $('addBtn');
-  close();
-});
+}
 const pageSel = $<HTMLSelectElement>('bmPage');
 pageSel.addEventListener('change', () => {
   const v = pageSel.value, dock = v === 'd', to = dock ? listOf('dock') : app.sets[Number(v)]?.items;

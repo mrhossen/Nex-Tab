@@ -66,27 +66,33 @@ nameEl.addEventListener('keydown', (e) => {
 });
 
 $('foldAdd').addEventListener('click', () => void loadEditor().then((m) => m.openEditor(-1, undefined, here())));
+/** Opens every bookmark in a folder, each in a new background tab. */
+export function openAll(id: string): void {
+  for (const b of app.folders[id] ?? []) void chrome.tabs.create({ url: b.url, active: false });
+}
 $('foldOpen').addEventListener('click', () => {
-  for (const b of app.folders[fd] ?? []) void chrome.tabs.create({ url: b.url, active: false });
+  openAll(fd);
   dlg.close();
 });
 $('foldDone').addEventListener('click', () => dlg.close());
 // Ungroup: the bookmarks go back into the list, where the folder was.
-$('foldUngroup').addEventListener('click', () => {
-  const home = homeOf(fd), items = app.folders[fd] ?? [];
+export function ungroup(id: string): void {
+  const home = homeOf(id), items = app.folders[id] ?? [];
   if (!home) return;
   const room = MAX_BOOKMARKS - home.list.length + 1;
   if (items.length > room) {
+    open(id);
     noteEl.textContent = `There is room for ${room} more ${home.list === app.dock ? 'in the dock' : 'on this page'}. Take some out first.`;
     return;
   }
   home.list.splice(home.i, 1, ...items);
-  app.folders[fd] = [];
-  saveFolder(fd);
+  app.folders[id] = [];
+  saveFolder(id);
   home.save();
-  dlg.close();
+  if (dlg.open) dlg.close();
   app.apply();
-});
+}
+$('foldUngroup').addEventListener('click', () => ungroup(fd));
 
 /* Outside the card: a press closes it, and a bookmark dropped there leaves the folder. */
 const outside = (e: MouseEvent): boolean => {
