@@ -1,15 +1,15 @@
 // Shared page state. The first-paint code and the parts loaded on demand (settings panel, editor,
 // photo, widgets) all read and change settings through here.
-import { cleanItems, MAX_BOOKMARKS, readSets, type Bookmark, type BookmarkSet } from './core/bookmarks';
+import { cleanItems, MAX_BOOKMARKS, readFolders, readSets, type Bookmark, type BookmarkSet } from './core/bookmarks';
 import { cleanLayout, LAY_CACHE, type Layout } from './core/layout';
 import { pick, readPages, type Page } from './core/pages';
 import { cachedLib, cachedPotd, cachedPre, cachedSettings, loadCached, PHOTO_META, photoFor, POTD_META, PRE_META, SETS_CACHE, SETTINGS_CACHE, tabCount, type PhotoMeta } from './core/paint';
 import { DEFAULTS, readSettings, type Settings } from './core/settings';
-import { cache, put, stable } from './core/store';
+import { cache, drop, put, stable } from './core/store';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 export const stage = $('stage');
-export const DOCK_CACHE = 'nx-dock';
+export const DOCK_CACHE = 'nx-dock', FOLDERS_CACHE = 'nx-folders';
 /** On this computer: the shared settings, the page list, the shared Custom layout, and the page last shown.
  *  "nx-settings" holds the settings of the page a new tab opens on, so the first frame needs no page code. */
 export const BASE_CACHE = 'nx-base', PAGES_CACHE = 'nx-pages', FREE_CACHE = 'nx-free', PAGE_NOW = 'nx-page';
@@ -32,6 +32,8 @@ export const app = {
   sets: loadCached(SETS_CACHE, readSets) as BookmarkSet[],
   /** The dock's own list, separate from the sets. Synced as the item "dock". */
   dock: loadCached(DOCK_CACHE, (v) => cleanItems((v as { items?: unknown } | null)?.items)),
+  /** What each folder holds, by folder id. Each folder is synced as its own item, f_<id>. */
+  folders: loadCached(FOLDERS_CACHE, readFolders),
   /** Builds one bookmark tile. Set by main.ts, so the grid and the dock share it. */
   tile: (() => document.createElement('li')) as (b: Bookmark, i: number, where: Where) => HTMLLIElement,
   /** Adds drag and Alt+arrow moves to a list of tiles. Set by main.ts. */
@@ -120,19 +122,49 @@ export function resetSettings(): void {
   app.apply();
 }
 
-/** Which list a bookmark lives in: the grid under the search bar, or the dock. */
-export type Where = 'grid' | 'dock';
-export const listOf = (where: Where): Bookmark[] => (where === 'dock' ? app.dock : bookmarks());
+/** Which list a bookmark lives in: the grid under the search bar, the dock, or a folder (f: and its id). */
+export type Where = 'grid' | 'dock' | `f:${string}`;
+const fdOf = (where: Where): string => (where.startsWith('f:') ? where.slice(2) : '');
+export const listOf = (where: Where): Bookmark[] => {
+  const fd = fdOf(where);
+  return fd ? (app.folders[fd] ??= []) : where === 'dock' ? app.dock : bookmarks();
+};
+/** A list with each folder swapped for the bookmarks in it. */
+export const flat = (list: Bookmark[]): Bookmark[] => list.flatMap((b) => (b.fd ? app.folders[b.fd] ?? [] : [b]));
 export function saveDock(): void {
   const v = { name: 'Dock', items: app.dock };
   cache(DOCK_CACHE, v);
   put('dock', v);
 }
-export const saveList = (where: Where): void => (where === 'dock' ? saveDock() : saveSet(app.s.set));
-/** Moves a bookmark within its list, or to the other one (to -1 means the end). */
+/** The list a folder sits in, with the way to save it: a page's list or the dock. */
+export function homeOf(fd: string): { list: Bookmark[]; i: number; save: () => void } | null {
+  for (const [n, set] of app.sets.entries()) {
+    const i = set.items.findIndex((b) => b.fd === fd);
+    if (i >= 0) return { list: set.items, i, save: () => saveSet(n) };
+  }
+  const i = app.dock.findIndex((b) => b.fd === fd);
+  return i >= 0 ? { list: app.dock, i, save: saveDock } : null;
+}
+/** Saves a folder. An empty folder goes away, from its list too. */
+export function saveFolder(fd: string): void {
+  const items = app.folders[fd];
+  if (items?.length) put('f_' + fd, { items });
+  else {
+    delete app.folders[fd];
+    drop('f_' + fd);
+    const home = homeOf(fd);
+    if (home) {
+      home.list.splice(home.i, 1);
+      home.save();
+    }
+  }
+  cache(FOLDERS_CACHE, app.folders);
+}
+export const saveList = (where: Where): void => (fdOf(where) ? saveFolder(fdOf(where)) : where === 'dock' ? saveDock() : saveSet(app.s.set));
+/** Moves a bookmark within its list, or to another one (to -1 means the end). A folder never goes into a folder. */
 export function moveItem(fw: Where, from: number, tw: Where, to: number): void {
   const a = listOf(fw), b = listOf(tw);
-  if (from < 0 || from >= a.length || (fw === tw ? from === to : b.length >= MAX_BOOKMARKS)) return;
+  if (from < 0 || from >= a.length || (fw === tw ? from === to : b.length >= MAX_BOOKMARKS || (a[from].fd && fdOf(tw)))) return;
   const [it] = a.splice(from, 1);
   b.splice(to < 0 ? b.length : to, 0, it);
   saveList(fw);

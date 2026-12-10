@@ -1,0 +1,16 @@
+/* The card a folder opens into. Loaded with it. */
+.fold-card { width: min(420px, calc(100vw - 32px)); padding: 18px 18px 16px; border-radius: 26px; color: var(--ink); }
+.fold-card::backdrop { background: rgb(0 0 0 / .28); transition: background .15s; }
+.fold-card[data-out]::backdrop { background: rgb(0 0 0 / .14); }
+.fold-name { width: 100%; height: 38px; margin: 0 0 14px; padding: 0 10px; border: 1px solid transparent; border-radius: 11px; background: none; font: inherit; font-size: 18px; font-weight: 700; text-align: center; color: var(--ink); }
+.fold-name:hover { border-color: var(--surface-edge); }
+.fold-name:focus { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--seg-track); }
+.fold-list.tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fold-note { margin: 12px 0 0; min-height: 16px; font-size: 12px; text-align: center; color: var(--ink-muted); }
+.fold-foot { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.fold-foot .spacer { flex: 1; }
+.fold-foot .btn:disabled { opacity: .45; }
+.fold-card .btn { height: 34px; padding: 0 13px; border-radius: 10px; border: 0; background: var(--seg-track); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); }
+.fold-card .btn-quiet { background: none; }
+.fold-card .btn-primary { background: var(--accent); color: var(--on-acc, #fff); }
+@media (max-width: 420px) { .fold-foot { flex-wrap: wrap; } }

@@ -47,7 +47,7 @@ function tile(e: Entry): HTMLElement {
   b.addEventListener('click', () => {
     const list = listOf(where), old = find(e);
     if (old) list.splice(list.indexOf(old), 1);
-    else if (list.length >= MAX_BOOKMARKS) return say(`${where === 'dock' ? 'The dock' : 'This page'} has 12 bookmarks already. Remove one to add another.`);
+    else if (list.length >= MAX_BOOKMARKS) return say(`${where === 'dock' ? 'The dock' : where === 'grid' ? 'This page' : 'This folder'} has 12 bookmarks already. Remove one to add another.`);
     else {
       const item: Bookmark = { name: e.name, url: 'https://' + e.host };
       if (e.si) item.si = e.si;
@@ -81,7 +81,7 @@ function draw(): void {
   }));
   grid.replaceChildren(...sites.map(tile));
   say(q ? (sites.length ? `${sites.length} of ${GROUPS.reduce((n, g) => n + g[1].length, 0)} sites` : 'No site matches. Any site can be added with the + button.') : '');
-  $('spRoom').textContent = `${listOf(where).length} of ${MAX_BOOKMARKS} ${where === 'dock' ? 'in the dock' : 'on this page'}.`;
+  $('spRoom').textContent = `${listOf(where).length} of ${MAX_BOOKMARKS} ${where === 'dock' ? 'in the dock' : where === 'grid' ? 'on this page' : 'in this folder'}.`;
 }
 input.addEventListener('input', draw);
 

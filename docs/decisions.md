@@ -486,3 +486,36 @@ icon and with no color under it. The picture itself is added when Rahat sends it
 his word, after the note that a torrent site in the list could cause trouble in the Chrome Web Store review.
 Download sites stay out of the list. 242 sites.
 
+
+## Folders, Cover and Undo (0.20.0)
+
+From the next-features plan of 10 December 2026 (steps 1 to 6), built the same day at Rahat's "build that". His
+open choices were left to the plan's defaults, listed here so they can be changed.
+
+- **Folders.** Drop a bookmark on the middle of another (the inner part of its icon) and the two become a folder
+  named Folder, in the other one's place. Dropped near the edge, a tile still goes before the other, as before.
+  A tile dropped on a folder goes in. A folder holds up to 12, counts as one of the 12 places in its list, works in
+  the dock too, and never holds another folder. A press (or its number key) opens a card: rename at the top, the
+  bookmarks in the grid's own look, Add, Open all (each in a new background tab), Ungroup (back in the folder's
+  place, if the list has room), and Done. A bookmark dragged out of the card goes to the end of the folder's list;
+  the form's Move to has "Out of the folder" too. The last bookmark out takes the folder away.
+- **Saved data.** The folder in its list is `{ name, url: '', fd: '<8 letters>' }`; what it holds is its own sync
+  item `f_<id>` = `{ items }`, because Chrome allows 8 KB per item and a page's list must stay small. Both are
+  written in the same batch. A local copy, `nx-folders`, draws the folder's small icons in the first frame. When
+  the page reads sync storage it drops any `f_` item no list points to (left by a change cut short). Shortcuts,
+  suggestions, uploaded icons and the backup file all reach inside folders. A folder whose item has not arrived
+  yet shows empty rather than being removed, since sync can deliver the two at different moments.
+- **Cover.** An eye button beside the gear. Bookmark icons and names and widget contents become plain shapes;
+  the greeting, the bar and the background stay. It is kept in local storage on that computer only (`nx-cover`),
+  never synced, and `boot.js` sets it before the first frame, so a reload while sharing shows nothing. No key
+  for it yet; the shortcut sheet in 0.21.0 is the place to decide one.
+- **Undo.** Removing a bookmark shows "Removed X. Undo" for 8 seconds. Undo puts back only the lists the removal
+  changed (a folder emptied by it comes back too). An uploaded icon is deleted only when the 8 seconds pass.
+- **First paint trim.** Reading sync storage and following other tabs, paste to add, the "storage is full" note,
+  uploaded icons and the bar's address check (`classify.ts`) now load just after the first frame, all in one file,
+  `later.js` (2.5 KB). The form, settings and two widgets take the address check and icon code from it, so they
+  stay in that one file rather than two more small ones. The first frame is drawn from local copies as before; Enter waits for the address
+  check if it has not arrived. First paint went from 24.8 to 24.7 of 25 KB with folders and Cover in.
+- **Weight.** Folder card 2.2 KB of its own 3 KB line. All code 53.6 to 56.7 KB, so its cap goes from 54 to 57 KB:
+  about 1.4 KB of folder hooks in the main files, 0.5 KB for Cover, 0.4 KB for Undo, and the rest is the cost of
+  `later.js` being compressed on its own.

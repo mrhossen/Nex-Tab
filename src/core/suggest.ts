@@ -1,7 +1,7 @@
 // Suggestions under the search bar: your own links that match what you type, from every page, the dock, Project
 // links and the Reading list. Nothing leaves the computer. Loads on the first key typed in the bar.
 import './suggest.css';
-import { $, app, node } from '../app';
+import { $, app, flat, node } from '../app';
 import { hostOf } from './bookmarks';
 import { faviconUrl } from './favicon';
 import { openUrl } from './nav';
@@ -39,8 +39,8 @@ input.addEventListener('focus', () => void readExtra().then(() => input.value &&
 
 function every(): It[] {
   const many = app.pages.length > 1, out: It[] = [];
-  for (const p of app.pages) for (const b of app.sets[p.n].items) out.push({ n: b.name, u: b.url, from: many ? app.sets[p.n].name : '' });
-  if (app.s.dock) for (const b of app.dock) out.push({ n: b.name, u: b.url, from: 'Dock' });
+  for (const p of app.pages) for (const b of flat(app.sets[p.n].items)) out.push({ n: b.name, u: b.url, from: many ? app.sets[p.n].name : '' });
+  if (app.s.dock) for (const b of flat(app.dock)) out.push({ n: b.name, u: b.url, from: 'Dock' });
   return [...out, ...extra];
 }
 

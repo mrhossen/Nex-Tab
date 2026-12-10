@@ -11,7 +11,9 @@ const FIRST_PAINT_BUDGET = 25 * 1024;
 // then to 51 KB for 0.16.0: link suggestions in the bar, the first-run card, Find a setting and the storage meter (review, 5 December 2026).
 // then to 53 KB for 0.17.0: the settings redesign, a home list and nine screens in place of tabs (plan, Settings redesign; Rahat, 9 December 2026).
 // then to 54 KB for 0.18.0: ready-made site icons on a bookmark and in its form (Rahat, 9 December 2026).
-const TOTAL_BUDGET = 54 * 1024;
+// then to 57 KB for 0.20.0: folder tiles and their hooks, Cover and Undo, and later.js, which now holds what waits
+// until after the first frame (plan, Next features, steps 1 to 6; Rahat, 10 December 2026).
+const TOTAL_BUDGET = 57 * 1024;
 // Welcome message fonts are not code and load only when picked, one at a time, so each has its own limit.
 const FONT_BUDGET = 40 * 1024;
 
@@ -76,7 +78,11 @@ const SITE_PICK_BUDGET = 4 * 1024;
 const SITE_ICONS = files.filter((f) => f.startsWith('sites/'));
 const SITE_ICONS_BUDGET = 200 * 1024;
 const SITE_ICON_LIMIT = 4.5 * 1024;
-const OWN = [SCENES, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
+// Folders (plan, Next features, steps 2 to 4): the card a folder opens into, and making one by dropping a tile on
+// another. It loads on the first press of a folder or the first drop. The folder tile itself is in the main files.
+const FOLDER = ['assets/folder.js', 'assets/folder.css'];
+const FOLDER_BUDGET = 3 * 1024;
+const OWN = [SCENES, ...FOLDER, ...THEME, ...WALLPAPER, NET_FILE, ...BROWSE, ...LISTS, ...DOCK, ...WIDGETS, ...LAYOUT, SITE_LIST, ...SITE_PICK];
 const code = files.filter((f) => /\.(js|css|html)$/.test(f) && !OWN.includes(f));
 const html = readFileSync(join(DIST, 'newtab.html'), 'utf8');
 const linked = [...html.matchAll(/(?:src|href)="\.?\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -191,6 +197,17 @@ for (const [label, list, budget] of [['Popular sites screen, loaded only when it
   console.log(`${label}: ${kb(t)} of ${kb(budget)}`);
   if (t > budget) problems.push(`${label.split(',')[0]} is ${kb(t)}, over ${kb(budget)}`);
   for (const f of have.filter((f) => f.endsWith('.js'))) {
+    const src = readFileSync(join(DIST, f), 'utf8');
+    if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
+    if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);
+  }
+}
+const folderFiles = FOLDER.filter((f) => files.includes(f));
+if (folderFiles.length) {
+  const t = folderFiles.reduce((n, f) => n + gz(f), 0);
+  console.log(`Folders, loaded on the first press of a folder: ${kb(t)} of ${kb(FOLDER_BUDGET)}`);
+  if (t > FOLDER_BUDGET) problems.push(`the folder card is ${kb(t)}, over ${kb(FOLDER_BUDGET)}`);
+  for (const f of folderFiles.filter((f) => f.endsWith('.js'))) {
     const src = readFileSync(join(DIST, f), 'utf8');
     if (NETWORK.test(src)) problems.push(`${f} contains a network call`);
     if (/\beval\s*\(|new Function\s*\(/.test(src)) problems.push(`${f} evaluates code at runtime`);

@@ -1,18 +1,15 @@
 // The page at first paint: the search bar, the bookmark tiles and the keys that drive them.
 // Everything else (settings panel, editor, photo, widgets) loads only when it is first used.
 import './styles/core.css';
-import { $, app, BASE_CACHE, bookmarks, cacheOpen, DOCK_CACHE, effOf, FREE_CACHE, freeOf, isField, listOf, moveItem, node, PAGES_CACHE, photoNow, stage, type Where } from './app';
-import { cleanItems, hostOf, hueOf, MAX_BOOKMARKS, readSets, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
-import { classify, webAddress, type Hit } from './core/classify';
+import { $, app, bookmarks, flat, freeOf, isField, listOf, moveItem, node, photoNow, stage, type Where } from './app';
+import { hostOf, hueOf, inkOn, MAX_BOOKMARKS, siteSearchUrl, type Bookmark, styleTileIcon } from './core/bookmarks';
+import type { Hit } from './core/classify';
 import { faviconUrl, isRealIcon } from './core/favicon';
-import { getIcons, onIconChange } from './core/icons';
 import { go, openUrl } from './core/nav';
-import { cleanLayout } from './core/layout';
-import { readPages } from './core/pages';
 import { paintStage, SETS_CACHE } from './core/paint';
-import { greeting, readSettings } from './core/settings';
-import { cache, drop, loadAll, onRemoteChange, stable } from './core/store';
-import { loadDock, loadEditor, loadPages, loadPanel, loadPhoto, loadStart, loadSuggest, loadWidgets } from './lazy';
+import { greeting } from './core/settings';
+import { cache } from './core/store';
+import { loadDock, loadEditor, loadFolder, loadPages, loadPanel, loadPhoto, loadSuggest } from './lazy';
 
 const input = $<HTMLInputElement>('q');
 const result = $('result');
@@ -58,6 +55,7 @@ function makeTile(b: Bookmark, i: number, where: Where): HTMLLIElement {
   const s = app.s;
   const li = node('li', { className: 'tile-wrap' });
   li.dataset.i = String(i);
+  if (b.fd) return folderTile(li, b, where);
   const a = node('a', { className: 'tile', href: tileHref(b), title: hostOf(b.url) + (b.key ? ` · shortcut ${b.key}` : '') });
   if (s.openIn === 'new') a.target = '_blank';
   a.draggable = true;
@@ -77,12 +75,57 @@ function makeTile(b: Bookmark, i: number, where: Where): HTMLLIElement {
     '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="6" r="1.2"/><circle cx="6" cy="6" r="1.2"/><circle cx="10" cy="6" r="1.2"/></svg>';
   edit.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(i, undefined, where)));
   li.append(a, edit);
-  if (s.numKeys && i < 9 && numTarget() === where) {
+  return withNum(li, i, where);
+}
+function withNum(li: HTMLLIElement, i: number, where: Where): HTMLLIElement {
+  if (app.s.numKeys && i < 9 && numTarget() === where) {
     const num = node('span', { className: 'tile-num', textContent: String(i + 1) });
     num.setAttribute('aria-hidden', 'true');
     li.append(num);
   }
   return li;
+}
+/** A folder: up to four small icons of what it holds. A press opens it. */
+const openFolder = (fd: string) => void loadFolder().then((m) => m.open(fd));
+function folderTile(li: HTMLLIElement, b: Bookmark, where: Where): HTMLLIElement {
+  const fd = b.fd as string, items = app.folders[fd] ?? [];
+  const btn = node('button', { type: 'button', className: 'tile tile-folder', title: `${b.name} · ${items.length} ${items.length === 1 ? 'bookmark' : 'bookmarks'}` });
+  btn.draggable = true;
+  btn.setAttribute('aria-haspopup', 'dialog');
+  const icon = node('span', { className: 'tile-icon surface fold' }, items.slice(0, 4).map(mini));
+  btn.append(icon, node('span', { className: 'tile-name', textContent: b.name }));
+  btn.addEventListener('click', () => openFolder(fd));
+  li.dataset.fd = fd;
+  li.append(btn);
+  return withNum(li, Number(li.dataset.i), where);
+}
+function mini(b: Bookmark): HTMLElement {
+  const m = node('i', { textContent: (b.name.trim()[0] || '?').toUpperCase() });
+  m.style.setProperty('--hue', String(hueOf(hostOf(b.url))));
+  if (b.bg) {
+    m.style.background = b.bg;
+    m.style.color = inkOn(b.bg);
+  }
+  const src = b.ic && ownIcons[b.ic] ? ownIcons[b.ic] : b.si?.includes('.') ? 'sites/' + b.si : '';
+  if (src || b.si) {
+    const el = node(src ? 'img' : 'span', { className: 'mini-pic', alt: '', draggable: false });
+    const file = src || `sites/${b.si}.svg`, letter = m.textContent;
+    if (src) (el as HTMLImageElement).src = src;
+    else el.style.mask = `url(${file}) center/contain no-repeat`;
+    m.replaceChildren(el);
+    // A file that is no longer shipped gives the letter back.
+    node('img', { src: file }).onerror = () => (m.textContent = letter);
+  } else if (app.s.bmIcon === 'site') {
+    const img = node('img', { className: 'mini-pic', alt: '', draggable: false, src: faviconUrl(b.url) });
+    img.hidden = true;
+    m.append(img);
+    void isRealIcon(img).then((real) => {
+      if (!real) return img.remove();
+      img.hidden = false;
+      if (m.firstChild?.nodeType === Node.TEXT_NODE) m.firstChild.remove();
+    });
+  }
+  return m;
 }
 app.tile = makeTile;
 
@@ -90,23 +133,24 @@ app.tile = makeTile;
 const ownIcons: Record<string, string> = {};
 const asked = new Set<string>();
 function loadOwnIcons(): void {
-  const ids = [...app.sets.flatMap((set) => set.items), ...app.dock].map((b) => b.ic).filter((id): id is string => !!id && !asked.has(id));
+  const ids = flat([...app.sets.flatMap((set) => set.items), ...app.dock]).map((b) => b.ic).filter((id): id is string => !!id && !asked.has(id));
   if (!ids.length) return;
   ids.forEach((id) => asked.add(id));
-  void getIcons(ids).then((got) => {
+  void import('./later').then((m) => m.getIcons(ids)).then((got) => {
     if (!Object.keys(got).length) return;
     Object.assign(ownIcons, got);
     apply();
   });
 }
-onIconChange((ids) => {
+/** Icons changed in another tab on this device. */
+function iconsChanged(ids: string[]): void {
   ids.forEach((id) => {
     asked.delete(id);
     delete ownIcons[id];
   });
   apply();
   loadOwnIcons();
-});
+}
 function addOwnIcon(icon: HTMLElement, src: string): void {
   icon.classList.add('has-fav', 'has-own');
   const img = node('img', { className: 'tile-own', alt: '', draggable: false, src });
@@ -142,10 +186,17 @@ function addIcon(icon: HTMLElement, url: string): void {
   });
 }
 
-/** Drag a tile to a new spot, in its own list or across to the dock. Alt with the arrow keys moves it too. */
+/** Drag a tile to a new spot, in its own list or across to the dock. Dropped on the middle of another tile, the two
+ *  make a folder, or it goes into that folder. Alt with the arrow keys moves it too. */
 const wrapOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('.tile-wrap') : null);
+function intoOf(e: DragEvent, li: HTMLElement | null, where: Where): boolean {
+  const d = app.drag, icon = li?.querySelector('.tile-icon');
+  if (!d || !icon || where.startsWith('f:') || listOf(d.w)[d.i]?.fd || (d.w === where && Number(li?.dataset.i) === d.i)) return false;
+  const r = icon.getBoundingClientRect(), dx = Math.abs(e.clientX - (r.left + r.width / 2)), dy = Math.abs(e.clientY - (r.top + r.height / 2));
+  return dx < r.width * 0.32 && dy < r.height * 0.32;
+}
 function bindList(ul: HTMLElement, where: Where): void {
-  const clear = () => document.querySelectorAll('.dragging, .drop-before').forEach((x) => x.classList.remove('dragging', 'drop-before'));
+  const clear = () => document.querySelectorAll('.dragging, .drop-before, .drop-into').forEach((x) => x.classList.remove('dragging', 'drop-before', 'drop-into'));
   ul.addEventListener('dragstart', (e) => {
     const li = wrapOf(e.target);
     if (!li) return;
@@ -156,15 +207,18 @@ function bindList(ul: HTMLElement, where: Where): void {
   ul.addEventListener('dragover', (e) => {
     if (!app.drag) return;
     e.preventDefault();
-    const li = wrapOf(e.target);
-    ul.querySelectorAll('.drop-before').forEach((x) => x !== li && x.classList.remove('drop-before'));
-    li?.classList.add('drop-before');
+    const li = wrapOf(e.target), into = intoOf(e, li, where);
+    ul.querySelectorAll('.drop-before, .drop-into').forEach((x) => x !== li && x.classList.remove('drop-before', 'drop-into'));
+    li?.classList.toggle('drop-into', into);
+    li?.classList.toggle('drop-before', !into);
   });
   ul.addEventListener('drop', (e) => {
     const d = app.drag, li = wrapOf(e.target);
     if (!d) return;
     e.preventDefault();
-    moveItem(d.w, d.i, where, li ? Number(li.dataset.i) : -1);
+    e.stopPropagation();
+    if (li && intoOf(e, li, where)) void loadFolder().then((m) => m.combine(d, where, Number(li.dataset.i)));
+    else moveItem(d.w, d.i, where, li ? Number(li.dataset.i) : -1);
     clear();
   });
   ul.addEventListener('dragend', () => {
@@ -187,15 +241,18 @@ app.bindList = bindList;
 /* ---------- Search bar ---------- */
 /** The bookmark that owns a shortcut, on any page. Shortcuts are unique across all pages. */
 const keyOwner = (key: string): Bookmark | null => {
-  for (const p of app.pages) for (const b of app.sets[p.n].items) if (b.key === key) return b;
-  if (app.s.dock) for (const b of app.dock) if (b.key === key) return b;
+  for (const p of app.pages) for (const b of flat(app.sets[p.n].items)) if (b.key === key) return b;
+  if (app.s.dock) for (const b of flat(app.dock)) if (b.key === key) return b;
   return null;
 };
+/* What the bar holds: an address or a search. Its code comes just after the first frame. */
+let cls: typeof import('./later') | null = null;
+const loadCls = () => import('./later').then((m) => (cls = m));
 /** Site shortcuts: a bookmark's shortcut as the first word searches that site; alone it opens the site. */
 function resolve(raw: string): Hit | null {
   const m = /^(\S+)(?:\s+([\s\S]+))?$/.exec(raw.trim());
   const b = m && (app.s.bookmarks || app.s.dock) ? keyOwner(m[1].toLowerCase()) : null;
-  if (!m || !b) return classify(raw);
+  if (!m || !b) return cls ? cls.classify(raw) : null;
   if (!m[2]) return { kind: 'address', url: b.url };
   const text = m[2].trim();
   return { kind: 'site', name: b.name, host: hostOf(b.url), text, url: siteSearchUrl(b.url, text) ?? '' };
@@ -215,6 +272,7 @@ function refreshBar(): void {
 /* Your own links that match, in a list under the bar. Its code loads on the first key typed. */
 let sug: Awaited<ReturnType<typeof loadSuggest>> | null = null;
 input.addEventListener('input', () => {
+  if (!cls) void loadCls().then(refreshBar);
   refreshBar();
   if (app.s.suggest || sug) void loadSuggest().then((m) => (sug = m).update(input.value));
 });
@@ -224,8 +282,11 @@ input.addEventListener('keydown', (e) => {
   if (sug?.key(e)) return;
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
-    const hit = resolve(input.value);
-    if (hit) go(hit, app.s.openIn === 'new' || (isMac ? e.metaKey : e.altKey));
+    const tab = app.s.openIn === 'new' || (isMac ? e.metaKey : e.altKey);
+    void loadCls().then(() => {
+      const hit = resolve(input.value);
+      if (hit) go(hit, tab);
+    });
   } else if (e.key === 'Escape' && input.value) {
     e.stopPropagation();
     input.value = '';
@@ -314,7 +375,9 @@ document.addEventListener('keydown', (e) => {
     const tile = (where === 'dock' ? $('dockList') : tiles)?.children[Number(e.key) - 1]?.querySelector('.tile');
     tile?.classList.add('pressed');
     setTimeout(() => tile?.classList.remove('pressed'), 220);
-    openUrl(list[Number(e.key) - 1].url, app.s.openIn === 'new');
+    const b = list[Number(e.key) - 1];
+    if (b.fd) openFolder(b.fd);
+    else openUrl(b.url, app.s.openIn === 'new');
   }
 });
 document.addEventListener('keyup', (e) => {
@@ -322,24 +385,21 @@ document.addEventListener('keyup', (e) => {
 });
 addEventListener('blur', () => delete stage.dataset.hints);
 
-/* Paste to add: a link pasted anywhere on the page opens the add form with it filled in. */
-document.addEventListener('paste', (e) => {
-  if (document.querySelector('dialog[open]') || !app.s.bookmarks || isField(e.target) || bookmarks().length >= MAX_BOOKMARKS) return;
-  const text = (e.clipboardData?.getData('text') || '').trim();
-  const url = text && !/\s/.test(text) ? webAddress(text) : null;
-  if (!url) return;
-  e.preventDefault();
-  void loadEditor().then((m) => m.openEditor(-1, url));
+/* Cover: bookmarks and widgets turn into plain shapes, for sharing the screen. Only this computer remembers it. */
+const coverBtn = $('coverBtn');
+const showCover = () => {
+  const on = 'cover' in stage.dataset;
+  coverBtn.setAttribute('aria-pressed', String(on));
+  coverBtn.setAttribute('aria-label', on ? 'Show the page' : 'Cover the page');
+  coverBtn.title = on ? 'Show the page again' : 'Cover the page, for screen sharing';
+};
+coverBtn.addEventListener('click', () => {
+  const on = stage.toggleAttribute('data-cover');
+  if (on) localStorage.setItem('nx-cover', '1');
+  else localStorage.removeItem('nx-cover');
+  showCover();
 });
-
-/* Chrome's sync storage is full: say so once, since the change on screen did not save. */
-addEventListener('nexchrome:full', () => {
-  const more = node('button', { type: 'button', className: 'linkish', textContent: 'See storage' });
-  const t = node('p', { className: 'toast surface', role: 'alert' }, ['Sync storage is full, so your last change was not saved. ', more]);
-  more.addEventListener('click', () => void loadPanel().then((m) => m.togglePanel(true, 'more')));
-  t.addEventListener('click', () => t.remove());
-  stage.append(t);
-});
+showCover();
 
 addBtn.addEventListener('click', () => void loadEditor().then((m) => m.openEditor(-1)));
 gear.addEventListener('click', () => void loadPanel().then((m) => m.togglePanel()));
@@ -352,58 +412,5 @@ apply();
 refreshBar();
 if (params.has('f') && app.s.search) input.focus();
 
-/* Sync storage is the source of truth: read it once, then follow changes from other tabs and devices. */
-function takeRemote(data: Record<string, unknown>): void {
-  const was = stable([app.s, app.pages]);
-  // A page list nobody has changed yet follows the old Bookmark sets setting.
-  const plain = stable(app.pages) === stable(readPages(null, Number(app.base.sets)));
-  if ('settings' in data) {
-    app.base = readSettings(data.settings ?? null);
-    cache(BASE_CACHE, app.base);
-  }
-  if ('pages' in data || ('settings' in data && plain)) {
-    app.pages = readPages(data.pages, Number(app.base.sets));
-    cache(PAGES_CACHE, app.pages);
-  }
-  if ('layout' in data) {
-    app.free = data.layout ? cleanLayout(data.layout) : null;
-    cache(FREE_CACHE, app.free);
-  }
-  let changed = 'layout' in data;
-  if ('dock' in data) {
-    const items = cleanItems((data.dock as { items?: unknown } | null)?.items);
-    if (stable(items) !== stable(app.dock)) {
-      app.dock = items;
-      cache(DOCK_CACHE, { name: 'Dock', items });
-      changed = true;
-    }
-  }
-  if (app.sets.some((_, i) => 'set' + i in data)) {
-    const merged = readSets(app.sets.map((set, i) => ('set' + i in data ? data['set' + i] : set)));
-    if (stable(merged) !== stable(app.sets)) {
-      app.sets = merged;
-      changed = true;
-    }
-  }
-  // A page deleted elsewhere falls back to the first page.
-  app.s = effOf(app.s.set);
-  cacheOpen();
-  const turned = stable([app.s, app.pages]) !== was;
-  if (changed || turned) apply();
-  if (turned) app.onPage();
-  if (Object.keys(data).some((k) => k === 'wl' || k === 'ev' || k.startsWith('w_') || k.startsWith('p_'))) {
-    void loadWidgets().then((m) => m.takeRemote(data));
-  }
-}
-void loadAll().then((all) => {
-  if (!all) return;
-  const sets = Object.fromEntries(app.sets.map((_, i) => ['set' + i, all['set' + i]]));
-  takeRemote({ settings: all.settings ?? null, pages: all.pages ?? null, ...sets, dock: all.dock ?? null, layout: all.layout ?? null });
-  // Saved themes from versions 0.2 to 0.4, which had a theme feature. Unknown settings are already ignored.
-  if (all.themes) drop('themes');
-  if (Array.isArray(all.wl) && all.wl.length) void loadWidgets().then((m) => m.start(all));
-  // A computer with nothing set up yet gets the first-run card, once.
-  const fresh = !all.settings && !(Array.isArray(all.wl) && all.wl.length) && !app.dock.length && app.sets.every((set) => !set.items.length);
-  if (fresh && !localStorage.getItem('nx-start')) void loadStart().then((m) => m.show());
-});
-onRemoteChange(takeRemote);
+/* Reading sync storage, following other tabs and devices, paste to add: after the first frame. */
+void loadCls().then((m) => m.onIconChange(iconsChanged));

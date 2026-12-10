@@ -1,6 +1,6 @@
 {
   "name": "nex-tab",
-  "version": "0.19.2",
+  "version": "0.20.0",
   "private": true,
   "description": "A minimal, lightweight new tab page for Chrome with an optional frosted glass theme.",
   "type": "module",

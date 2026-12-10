@@ -1666,7 +1666,8 @@ test.describe('dock', () => {
   test('drag a bookmark from the grid onto the dock, and Alt with an arrow reorders the dock', async ({ newtab }) => {
     await seed(newtab, { settings: { dock: true }, set0: two, dock: { name: 'Dock', items: [bm('C', 'https://c.example.com')] } });
     await expect(newtab.locator('#dockList .tile')).toHaveCount(1);
-    await newtab.locator('#tiles .tile').first().dragTo(newtab.locator('#dockList .tile-wrap').first());
+    // Dropped at the edge of a tile it goes before it. The middle of a tile makes a folder (see Folders).
+    await newtab.locator('#tiles .tile').first().dragTo(newtab.locator('#dockList .tile-wrap').first(), { targetPosition: { x: 2, y: 10 } });
     await expect(newtab.locator('#dockList .tile-name')).toHaveText(['A', 'C']);
     await expect(newtab.locator('#tiles .tile-name')).toHaveText(['B']);
     await newtab.locator('#dockList .tile').first().focus();

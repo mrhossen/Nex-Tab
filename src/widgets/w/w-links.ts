@@ -3,7 +3,7 @@
 // keeps the project order and the project on screen. Projects and links are edited on the card's edit page.
 import { app } from '../../app';
 import { hostOf, hueOf } from '../../core/bookmarks';
-import { webAddress } from '../../core/classify';
+import { webAddress } from '../../later';
 import { faviconUrl, isRealIcon } from '../../core/favicon';
 import { drop, put as store, stable } from '../../core/store';
 import { btn, col, field, mk, onEnter, put, row, str, type Ctx, type Face, type Widget } from '../kit';

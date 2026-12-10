@@ -9,6 +9,9 @@ glass look. It is built to weigh almost nothing.
 - **First run**: a card with three quick choices (Minimal or Glass, popular sites or your most visited, your name). It shows once.
 - **Bookmarks** you add by hand, with the site's own icon or a colored letter, in four sizes and 4 to 6 columns, or an icon you upload (kept on that computer). Up to 3 sets of 12.
 - **Welcome message**: good morning, afternoon, evening or night above the bar, with your name if you add one. A slider sets its size from 60% to 200%, 14 fonts change its look (11 ship with Nex Tab and load only when picked), and it can be turned off.
+- **Folders**: drop one bookmark on the middle of another and the two make a folder, in the grid or the dock. A folder holds up to 12 and opens into a card where you rename it, add to it, open all of it, drag a bookmark out, or ungroup it. Number keys, site shortcuts and the bar's suggestions reach the bookmarks inside.
+- **Cover**: the eye button beside the gear turns bookmarks and widgets into plain shapes, for sharing your screen. Press it again to show them. Only that computer remembers it.
+- **Undo**: removing a bookmark shows Undo for 8 seconds.
 - **Each bookmark** can have its own background color (10 presets or any color) and icon size (50% to 150%).
 - **Popular sites**: 242 well-known sites in 14 groups, with a search box. One press adds a site as a bookmark. It opens from the Add bookmark form and from Bookmarks in settings.
 - **Ready-made icons** for 190 of those sites: a one-color icon on the site's color. A bookmark's form offers it when its address is one of them. The drawings ship with Nex Tab, so nothing is fetched. See the note on logos below.
@@ -38,8 +41,9 @@ only when used. `npm run size` enforces the budget in CI.
 
 | Measure | Budget | Now |
 | --- | --- | --- |
-| First paint, compressed | 25 KB | ~24.5 KB |
-| All code, compressed | 54 KB | ~53.5 KB |
+| First paint, compressed | 25 KB | ~24.7 KB |
+| All code, compressed | 57 KB | ~56.7 KB |
+| Folder card, loaded on the first press of a folder | 3 KB | ~2.2 KB |
 | Popular sites screen and list, loaded only when used | 4 KB and 5 KB | ~2.2 KB and ~3.4 KB |
 | Wallpaper (photos), loaded only with Photo or the settings panel | 8 KB | ~8 KB |
 | Wikimedia Commons code, loaded only for a daily photo or the photo browser | 2 KB | ~2 KB |
